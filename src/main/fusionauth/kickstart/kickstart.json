@@ -1,7 +1,7 @@
 {
   "variables": {
     "apiKey": "ee01acf1-674b-44dc-bd3d-be4a60a3ff85-not-for-prod",
-    "asymmetricKeyId": "#{UUID()}",
+    "accessTokenKeyId": "#{UUID()}",
     "applicationId": "878677c9-39bc-4a3b-9b65-5c6976caf905",
     "clientSecret": "super-secret-secret-that-should-be-regenerated-for-production",
     "defaultTenantId": "ae44a6d6-737f-4207-af7b-9586420a0953",
@@ -9,6 +9,10 @@
     "adminEmail": "admin@fusionauth.io",
     "adminPassword": "password",
     "adminUserId": "#{UUID()}",
+    "advancedThemeId": "b8f6a1d4-3c2e-4f7a-9d15-6e0c8a2b7f31",
+    "appURL": "http://localhost:8080",
+    "defaultThemeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
+    "idTokenKeyId": "#{UUID()}",
     "ordinaryEmail": "test@fusionauth.io",
     "ordinaryPassword": "password",
     "ordinaryUserId": "#{UUID()}"
@@ -22,12 +26,45 @@
   "requests": [
     {
       "method": "POST",
-      "url": "/api/key/generate/#{asymmetricKeyId}",
+      "url": "/api/key/generate/#{accessTokenKeyId}",
       "body": {
         "key": {
-          "algorithm": "RS256",
-          "name": "For FusionAuth Free Cloud",
-          "length": 2048
+          "algorithm": "ES384",
+          "name": "FusionAuth Free Cloud access token"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/key/generate/#{idTokenKeyId}",
+      "body": {
+        "key": {
+          "algorithm": "ES384",
+          "name": "FusionAuth Free Cloud ID token"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/theme/#{advancedThemeId}",
+      "body": {
+        "sourceThemeId": "#{defaultThemeId}",
+        "theme": {
+          "name": "FusionAuth Free Cloud"
+        }
+      }
+    },
+    {
+      "method": "PATCH",
+      "url": "/api/theme/#{advancedThemeId}",
+      "body": {
+        "theme": {
+          "stylesheet": "@{theme/stylesheet.css}",
+          "templates": {
+            "helpers": "@{theme/helpers.ftl}",
+            "oauth2Authorize": "@{theme/oauth2Authorize.ftl}",
+            "oauth2Error": "@{theme/oauth2Error.ftl}"
+          }
         }
       }
     },
@@ -36,7 +73,8 @@
       "url": "/api/tenant/#{defaultTenantId}",
       "body": {
         "tenant": {
-          "issuer": "http://localhost:9017"
+          "issuer": "http://localhost:9017",
+          "themeId": "#{advancedThemeId}"
         }
       }
     },
@@ -77,8 +115,8 @@
           },
           "jwtConfiguration": {
             "enabled": true,
-            "accessTokenKeyId": "#{asymmetricKeyId}",
-            "idTokenKeyId": "#{asymmetricKeyId}"
+            "accessTokenKeyId": "#{accessTokenKeyId}",
+            "idTokenKeyId": "#{idTokenKeyId}"
           },
           "lambdaConfiguration": {
             "accessTokenPopulateId": "#{accessTokenPopulateLambdaId}"

@@ -1,0 +1,615 @@
+/*
+ * FusionAuth Free Cloud theme.
+ *
+ * FusionAuth's own stylesheet styles the forms, buttons, and alerts. This file sets its variables, then adds the split
+ * layout for the login and registration pages and the account app's shell for the self-service account pages.
+ * helpers.ftl sets data-fafc-context on <html> to setup, returning, account, or index.
+ */
+
+/* ---------- FusionAuth variables ---------- */
+
+:root {
+  --font-color: #334155;
+  --link-color: #f97316;
+  --link-color-focus: #c2410c;
+  --normal-font: Inter, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --page-background: #ffffff;
+  --panel-background: #ffffff;
+  --primary-button: #4f46e5;
+  --primary-button-focus: #4338ca;
+  --primary-button-text: #ffffff;
+  --rounded: 4px;
+}
+
+html[data-fafc-context="account"] {
+  --link-color: #6366f1;
+  --link-color-focus: #4338ca;
+  --page-background: #f1f5f9;
+}
+
+/* ---------- Split layout: login, registration, and the pages around them ---------- */
+
+.fafc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+.fafc-pane {
+  align-items: center;
+  background-color: #fff;
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1.5rem 5rem;
+}
+
+.fafc-form {
+  max-width: 400px;
+  width: 100%;
+}
+
+.fafc-title {
+  color: #334155;
+  font-size: 1.875rem;
+  font-weight: 400;
+  line-height: 2.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.fafc-locale {
+  margin-top: 2rem;
+  width: min-content;
+}
+
+/* The default templates center "Forgot your password?" and the links like it. The split layout left-aligns them with
+   the heading and the fields. Full-width buttons in the same rows are unaffected. */
+.fafc-form form .flex.flex-col.items-center {
+  align-items: flex-start;
+}
+
+.fafc-form form .flex.justify-center {
+  justify-content: flex-start;
+}
+
+.fafc-form form .text-center {
+  text-align: left;
+}
+
+/* The rule helpers.ftl adds between a form's submit button and the links after it. */
+.fafc-actions-rule {
+  border: 0;
+  border-top: 1px solid rgb(226 232 240);
+  margin-block: 1.75rem;
+  width: 100%;
+}
+
+/* The templates space their rows differently from page to page. Dropping the margin of the row above the rule leaves
+   the rule's own margin as the only space on each side, so it is the same above and below on every page. */
+.fafc-form :has(+ .fafc-actions-rule) {
+  margin-block-end: 0;
+}
+
+/* The links under the rule sit close together. A template sometimes wraps the button, the rule, and the first link in
+   one row, so that row and the rows after it are tightened as well. */
+.fafc-form .fafc-actions-rule ~ :not(:last-child),
+.fafc-form fieldset > :has(> .fafc-actions-rule),
+.fafc-form fieldset > :has(> .fafc-actions-rule) ~ :not(:last-child) {
+  margin-block-end: 0.5rem;
+}
+
+/* The error page keeps FusionAuth's JSON error body closed until it is asked for. */
+.fafc-error-details {
+  font-size: 0.875rem;
+  margin-top: 1.25rem;
+}
+
+.fafc-error-details summary {
+  color: var(--color-link);
+  cursor: pointer;
+  width: fit-content;
+}
+
+.fafc-error-details summary:hover {
+  color: var(--color-link-hover);
+}
+
+.fafc-error-details pre {
+  background-color: rgb(248 250 252);
+  border: 1px solid rgb(226 232 240);
+  border-radius: 4px;
+  color: rgb(51 65 85);
+  font-size: 0.75rem;
+  margin-top: 0.75rem;
+  overflow-x: auto;
+  padding: 0.75rem;
+}
+
+.fafc-error-details[open] .fafc-when-closed,
+.fafc-error-details:not([open]) .fafc-when-open {
+  display: none;
+}
+
+/* Taller fields and buttons than the FusionAuth default, to match the account app. */
+.fafc-form button.bg-primary,
+.fafc-form a.bg-primary {
+  font-weight: 600;
+  height: 2.75rem;
+}
+
+.fafc-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.fafc-form select {
+  min-height: 2.5rem;
+}
+
+.fafc-brand {
+  background-color: rgb(15 23 42);
+  background-image: var(--fafc-pattern),
+  radial-gradient(circle at 100% 0%, rgb(124 4 170 / 0.55), rgb(92 0 210 / 0.35) 40%, rgb(15 23 42 / 0) 75%),
+  linear-gradient(226deg, rgb(55 48 163), rgb(21 32 58) 54%, rgb(15 23 42));
+  /* Pushed further into the corner on small screens so it stays clear of the logo. */
+  background-position: right -24rem top -27rem, 0 0, 0 0;
+  background-repeat: no-repeat;
+  background-size: 40rem auto, auto, auto;
+  color: rgb(203 213 225);
+  display: flex;
+  overflow: hidden;
+  padding: 1.5rem;
+}
+
+.fafc-brand-inner {
+  display: flex;
+  flex-direction: column;
+  margin: 0 auto;
+  max-width: 34rem;
+  width: 100%;
+}
+
+.fafc-brand-logo {
+  width: 9.5rem;
+}
+
+/* Below the desktop breakpoint the branding panel is a short band with the logo. */
+.fafc-brand-eyebrow,
+.fafc-brand-title,
+.fafc-brand-lead,
+.fafc-brand-art,
+.fafc-brand-points {
+  display: none;
+}
+
+.fafc-brand-eyebrow {
+  align-items: center;
+  align-self: flex-start;
+  background-color: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 9999px;
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  letter-spacing: 0.05em;
+  margin-top: auto;
+  padding: 0.375rem 0.875rem;
+  text-transform: uppercase;
+}
+
+.fafc-brand-eyebrow i {
+  color: rgb(249 115 22);
+}
+
+.fafc-brand-title {
+  color: #fff;
+  font-size: clamp(2rem, 3.2vw, 3rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-top: 1.25rem;
+}
+
+.fafc-brand-title b {
+  color: rgb(249 115 22);
+  font-weight: 600;
+}
+
+.fafc-brand-lead {
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  margin-top: 1rem;
+  max-width: 30rem;
+}
+
+.fafc-brand-art {
+  align-self: center;
+  filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.35));
+  margin: 2rem 0;
+  max-height: 38vh;
+  max-width: 100%;
+  object-fit: contain;
+  width: auto;
+}
+
+.fafc-brand-points {
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  font-size: 0.9375rem;
+  margin-bottom: auto;
+  padding-top: 1.25rem;
+}
+
+.fafc-brand-points li {
+  align-items: flex-start;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.375rem 0;
+}
+
+.fafc-brand-points i {
+  color: rgb(165 180 252);
+  margin-top: 0.25rem;
+}
+
+.fafc-brand-points code {
+  color: #fff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.875em;
+}
+
+@media (min-width: 1024px) {
+  .fafc-split {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-rows: none;
+  }
+
+  /* Flipped: the form is on the left and the branding panel on the right. */
+  html[data-fafc-flip="true"] .fafc-split {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  html[data-fafc-flip="true"] .fafc-brand {
+    order: 2;
+  }
+
+  .fafc-brand {
+    background-position: right -18rem top -23rem, 0 0, 0 0;
+    padding: 3rem;
+  }
+
+  .fafc-brand-eyebrow {
+    display: inline-flex;
+  }
+
+  .fafc-brand-title,
+  .fafc-brand-lead,
+  .fafc-brand-art,
+  .fafc-brand-points {
+    display: block;
+  }
+}
+
+/* ---------- Registration stepper ---------- */
+
+.fafc-stepper {
+  display: flex;
+  margin-bottom: 2.5rem;
+}
+
+.fafc-stepper li {
+  align-items: center;
+  color: rgb(148 163 184);
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  font-size: 0.75rem;
+  font-weight: 600;
+  gap: 0.5rem;
+  letter-spacing: 0.05em;
+  position: relative;
+  text-transform: uppercase;
+}
+
+/* The line from the previous dot to this one. */
+.fafc-stepper li + li:before {
+  background-color: rgb(226 232 240);
+  content: "";
+  height: 2px;
+  position: absolute;
+  right: 50%;
+  top: calc(0.75rem - 1px);
+  width: 100%;
+}
+
+.fafc-stepper-dot {
+  align-items: center;
+  background-color: #fff;
+  border: 2px solid rgb(203 213 225);
+  border-radius: 9999px;
+  display: flex;
+  height: 1.5rem;
+  justify-content: center;
+  position: relative;
+  width: 1.5rem;
+  z-index: 1;
+}
+
+.fafc-stepper li.is-active {
+  color: rgb(51 65 85);
+}
+
+.fafc-stepper li.is-active .fafc-stepper-dot {
+  border-color: rgb(234 88 12);
+  box-shadow: 0 0 0 4px rgb(234 88 12 / 0.18);
+}
+
+.fafc-stepper li.is-active .fafc-stepper-dot:after {
+  background-color: rgb(234 88 12);
+  border-radius: 9999px;
+  content: "";
+  height: 0.5rem;
+  position: absolute;
+  width: 0.5rem;
+}
+
+/* The registration template's own "Step 1 of 1" counter. It has no class, and the stepper above replaces it. */
+html[data-fafc-context="setup"] .fafc-form form div.text-right.text-sm[style*="flex"] {
+  display: none;
+}
+
+/* ---------- Flip control ---------- */
+
+/* The split layout only has two halves to swap at the desktop breakpoint. */
+.fafc-flip-zone {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  /* The corner of the page that reveals the control. */
+  .fafc-flip-zone {
+    align-items: flex-end;
+    bottom: 0;
+    display: flex;
+    height: 9rem;
+    justify-content: flex-end;
+    padding: 1rem;
+    position: fixed;
+    right: 0;
+    width: 16rem;
+    z-index: 40;
+  }
+
+  .fafc-flip {
+    align-items: center;
+    background-color: rgb(30 41 59);
+    border: 1px solid rgb(71 85 105);
+    border-radius: 9999px;
+    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.25);
+    display: flex;
+    gap: 0.125rem;
+    opacity: 0;
+    padding: 0.25rem;
+    transform: translateY(0.25rem);
+    transition: opacity 200ms, transform 200ms;
+  }
+
+  .fafc-flip-zone:hover .fafc-flip,
+  .fafc-flip:focus-within {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fafc-flip-label {
+  color: rgb(148 163 184);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0 0.5rem 0 0.75rem;
+  text-transform: uppercase;
+}
+
+.fafc-flip button {
+  border-radius: 9999px;
+  color: rgb(226 232 240);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  padding: 0.375rem 0.75rem;
+  transition: background-color 200ms;
+  white-space: nowrap;
+}
+
+.fafc-flip button:hover {
+  background-color: rgb(51 65 85);
+}
+
+.fafc-flip button[aria-pressed="true"] {
+  background-color: rgb(79 70 229);
+  color: #fff;
+}
+
+.fafc-flip button:focus-visible {
+  outline: 2px solid rgb(165 180 252);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fafc-flip {
+    transition: none;
+  }
+}
+
+/* ---------- Account pages: the account app's sidebar and top bar ---------- */
+
+.fafc-aside {
+  background-color: #fff;
+  color: #334155;
+  height: 0;
+  left: 0;
+  overflow: hidden;
+  position: absolute;
+  top: 56px;
+  transition: height 500ms;
+  width: 100%;
+  z-index: 30;
+}
+
+.fafc-aside.is-open {
+  height: auto;
+  padding-bottom: 1rem;
+}
+
+.fafc-aside-logo {
+  display: none;
+}
+
+.fafc-avatar {
+  align-items: center;
+  background-color: rgb(51 65 85);
+  border-radius: 9999px;
+  color: #fff;
+  display: flex;
+  font-size: 2.25rem;
+  font-weight: 500;
+  height: 100px;
+  justify-content: center;
+  margin: 1.5rem auto;
+  text-transform: uppercase;
+  width: 100px;
+}
+
+.fafc-aside-email {
+  font-size: 1.125rem;
+  margin-bottom: 1rem;
+  overflow: hidden;
+  padding: 0 0.75rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fafc-aside hr {
+  border-color: rgb(226 232 240);
+  margin: 0 0.75rem 1rem;
+}
+
+.fafc-aside nav a {
+  align-items: center;
+  border-radius: 0 9999px 9999px 0;
+  display: flex;
+  font-size: 0.875rem;
+  margin: 0 2rem 1rem 0;
+  padding: 0.5rem 0 0.5rem 2.25rem;
+}
+
+.fafc-aside nav a:hover,
+.fafc-aside nav a[aria-current="page"] {
+  background-color: rgb(226 232 240);
+}
+
+.fafc-aside nav a i {
+  font-size: 1.25rem;
+  margin-right: 0.75rem;
+}
+
+.fafc-aside-footer {
+  color: rgb(100 116 139);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.fafc-topbar {
+  align-items: center;
+  background-color: rgb(30 41 59);
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  display: flex;
+  height: 56px;
+  justify-content: space-between;
+  left: 0;
+  padding: 0 1.25rem;
+  position: fixed;
+  top: 0;
+  width: 100%;
+  z-index: 30;
+}
+
+.fafc-topbar nav {
+  display: none;
+}
+
+.fafc-topbar nav ul {
+  display: flex;
+}
+
+.fafc-topbar nav li {
+  color: #fff;
+  font-size: 1rem;
+  margin-right: 1.75rem;
+}
+
+.fafc-topbar-logo {
+  height: 35px;
+}
+
+.fafc-nav-button {
+  border-radius: 0.25rem;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.75rem;
+  padding: 0.25rem;
+}
+
+/* The page's own content. The account templates center a narrow column. The account app left-aligns its panels. */
+html[data-fafc-context="account"] body > main {
+  align-items: flex-start;
+  margin-top: 56px;
+  min-height: calc(100vh - 56px);
+  padding: 1.5rem;
+}
+
+/* Panels use the account app's shadow instead of a border. */
+html[data-fafc-context="account"] body > main .bg-panel-bg {
+  border-width: 0;
+  box-shadow: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
+}
+
+@media (min-width: 1024px) {
+  .fafc-aside {
+    box-shadow: 0 0 6px 0 rgb(0 0 0 / 0.2);
+    height: 100%;
+    position: fixed;
+    top: 0;
+    width: 270px;
+  }
+
+  .fafc-aside-logo {
+    display: block;
+    margin: 1.5rem auto 2.5rem;
+    width: 180px;
+  }
+
+  .fafc-avatar {
+    margin-top: 0;
+  }
+
+  .fafc-aside-footer {
+    bottom: 0.75rem;
+    position: absolute;
+    width: 100%;
+  }
+
+  .fafc-topbar {
+    left: 270px;
+    width: calc(100% - 270px);
+  }
+
+  .fafc-topbar nav {
+    display: block;
+  }
+
+  .fafc-nav-button {
+    display: none;
+  }
+
+  html[data-fafc-context="account"] body > main {
+    padding: 3rem 3rem 3rem calc(270px + 3rem);
+  }
+}

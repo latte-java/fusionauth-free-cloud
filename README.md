@@ -36,6 +36,29 @@ latte run
 
 To apply a kickstart change, recreate FusionAuth with `docker compose down -v && docker compose up -d`.
 
+### Themes
+
+Kickstart creates the `FusionAuth Free Cloud` theme next to FusionAuth's default theme and assigns it to the tenant.
+
+| Theme                 | Kickstart variable | Looks like                                                        |
+|-----------------------|--------------------|-------------------------------------------------------------------|
+| FusionAuth Free Cloud | `advancedThemeId`  | Split login and registration pages, account pages in the app shell |
+| FusionAuth (default)  | `defaultThemeId`   | The stock FusionAuth pages                                         |
+
+To switch, set `tenant.themeId` in `src/main/fusionauth/kickstart/kickstart.json` to `#{advancedThemeId}` or
+`#{defaultThemeId}` and recreate FusionAuth.
+
+The theme is four files in `src/main/fusionauth/kickstart/theme`. Every other template is copied from the default theme.
+
+| File                  | What it is                                                                                |
+|-----------------------|-------------------------------------------------------------------------------------------|
+| `helpers.ftl`         | The default helpers template with the layout macros changed. Its header lists which ones.  |
+| `oauth2Authorize.ftl` | The default login template with its own heading and registration link.                     |
+| `oauth2Error.ftl`     | The error page, with a neutral panel and the JSON error body behind a toggle.              |
+| `stylesheet.css`      | FusionAuth's color and font variables, the split layout, and the account shell.             |
+
+The theme loads its images from the app at the `appURL` kickstart variable, so the app must be running for them to show.
+
 ## Targets
 
 | Task                         | Command               |
