@@ -12,16 +12,38 @@
   <script src="js/prototype.js"></script>
 </head>
 <body class="bg-login h-full text-gray-700" data-page="cloud-id">
-<main class="auth h-full grid grid-cols-1 place-items-center">
-  <section class="bg-white rounded-md shadow-panel w-full md:w-[420px]">
-    <div class="overflow-hidden rounded-t-md">
+<main class="auth login-layout h-full grid grid-cols-1 place-items-center">
+  <!-- Shown only by the split layouts. The layout picker in the bottom right switches between them. -->
+  <aside class="login-brand" aria-label="FusionAuth Free Cloud">
+    <div class="login-brand-inner">
+      <img src="images/fusionauth-io/logo-white-orange.svg" class="login-brand-logo" alt="FusionAuth">
+      <p class="login-brand-eyebrow"><i class="fas fa-cloud"></i> FusionAuth Free Cloud</p>
+      <h2 class="login-brand-title">Your own <b>FusionAuth</b>, free in the cloud.</h2>
+      <p class="login-brand-lead">Pick a hostname and get a hosted FusionAuth instance in minutes. No servers to run, no credit card.</p>
+      <img src="images/fusionauth-io/cloud-hero.png" class="login-brand-art" alt="">
+      <ul class="login-brand-points">
+        <li><i class="fas fa-fw fa-globe"></i><span>Your instance at <code>{your-name}.fusionauth-free.cloud</code></span></li>
+        <li><i class="fas fa-fw fa-shield-halved"></i><span>Login, registration, SSO, and MFA out of the box</span></li>
+        <li><i class="fas fa-fw fa-code"></i><span>Every identity feature available by API</span></li>
+      </ul>
+    </div>
+  </aside>
+  <div class="login-pane">
+  <section class="login-card bg-white rounded-md shadow-panel w-full md:w-[420px]">
+    <div class="login-card-bar overflow-hidden rounded-t-md">
       <div class="step-bar" role="progressbar" aria-valuemin="1" aria-valuemax="2" aria-valuenow="2" aria-label="Registration progress">
         <div id="step-bar-fill" style="width: 75%"></div>
       </div>
     </div>
+    <!-- Progress for the split layouts. The card layout uses the color bar above. -->
+    <ol class="stepper" id="stepper" aria-label="Registration progress">
+      <li class="is-done"><span class="stepper-dot"><i class="fas fa-check"></i></span><span class="stepper-name">Account</span></li>
+      <li class="is-active" aria-current="step"><span class="stepper-dot"><i class="fas fa-check"></i></span><span class="stepper-name">Cloud id</span></li>
+      <li><span class="stepper-dot"><i class="fas fa-check"></i></span><span class="stepper-name">Instance</span></li>
+    </ol>
 
     <!-- Step 2: pick the cloud id -->
-    <div class="p-12" id="cloud-id-step">
+    <div class="login-card-body p-12" id="cloud-id-step">
       <img src="images/icon.svg" class="mb-5 mx-auto w-24" alt="FusionAuth Icon">
       <p class="step-label">Free Cloud &middot; Step 2 of 2</p>
       <h1 class="font-normal mb-3 text-3xl text-center">Choose your cloud id</h1>
@@ -72,7 +94,7 @@
     </div>
 
     <!-- Shown while the instance is created -->
-    <div class="p-12 hidden" id="provision-step">
+    <div class="login-card-body p-12 hidden" id="provision-step">
       <img src="images/icon.svg" class="mb-5 mx-auto w-24" alt="FusionAuth Icon">
       <h1 class="font-normal mb-3 text-3xl text-center">Creating your instance</h1>
       <p class="mb-10 text-center text-sm text-gray-500" data-host>acme.fusionauth-free.cloud</p>
@@ -84,6 +106,7 @@
       </ul>
     </div>
   </section>
+  </div>
 </main>
 </body>
 </html>

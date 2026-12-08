@@ -11,6 +11,76 @@
   var STORE_KEY = 'fusionauth-free-cloud-prototype';
   var DEFAULTS = {email: 'you@example.com', cloudId: 'acme'};
 
+  // Login page layouts. Kept under its own key so "Restart prototype" does not reset the choice.
+  var LAYOUT_KEY = 'fusionauth-free-cloud-prototype-login-layout';
+  var LAYOUTS = [
+    {id: 'card', label: 'Card', title: 'Centered card (production)'},
+    {id: 'split-50', label: '50 / 50', title: 'Branding 50%, login 50%'},
+    {id: 'split-40', label: '40 / 60', title: 'Branding 40%, login 60%'},
+    {id: 'split-60', label: '60 / 40', title: 'Branding 60%, login 40%'}
+  ];
+
+  function readLayout() {
+    var id = new URLSearchParams(window.location.search).get('layout');
+    if (!id) {
+      try {
+        id = window.localStorage.getItem(LAYOUT_KEY);
+      } catch (e) {
+        // Ignore
+      }
+    }
+    return LAYOUTS.some(function(layout) {
+      return layout.id === id;
+    }) ? id : 'card';
+  }
+
+  function applyLayout(id) {
+    document.documentElement.setAttribute('data-login-layout', id);
+  }
+
+  // Flipped puts the form on the left of a split layout. ?flip=1 or ?flip=0 overrides the stored choice.
+  var FLIP_KEY = 'fusionauth-free-cloud-prototype-login-flip';
+
+  function readFlip() {
+    var flip = new URLSearchParams(window.location.search).get('flip');
+    if (flip === null) {
+      try {
+        flip = window.localStorage.getItem(FLIP_KEY);
+      } catch (e) {
+        // Ignore
+      }
+    }
+    return flip === '1' || flip === 'true';
+  }
+
+  function applyFlip(flipped) {
+    document.documentElement.setAttribute('data-login-flip', flipped ? 'true' : 'false');
+  }
+
+  // Primary button color in the split layouts. ?accent=orange or ?accent=purple overrides the stored choice.
+  var ACCENT_KEY = 'fusionauth-free-cloud-prototype-login-accent';
+
+  function readAccent() {
+    var accent = new URLSearchParams(window.location.search).get('accent');
+    if (!accent) {
+      try {
+        accent = window.localStorage.getItem(ACCENT_KEY);
+      } catch (e) {
+        // Ignore
+      }
+    }
+    return accent === 'orange' ? 'orange' : 'purple';
+  }
+
+  function applyAccent(accent) {
+    document.documentElement.setAttribute('data-login-accent', accent);
+  }
+
+  // Set before the body renders so the page does not flash the card layout first.
+  applyLayout(readLayout());
+  applyFlip(readFlip());
+  applyAccent(readAccent());
+
   // Cloud ids that the mock availability check reports as taken.
   var TAKEN = ['account', 'admin', 'api', 'app', 'auth', 'cloud', 'demo', 'fusionauth', 'login', 'test', 'www'];
   var FREE_EMAIL_DOMAINS = ['gmail', 'googlemail', 'yahoo', 'hotmail', 'outlook', 'icloud', 'me', 'aol', 'proton', 'protonmail', 'live', 'msn'];
@@ -346,6 +416,18 @@
       provision(input.value);
     });
 
+    // Marks the steps before `active` as done. Pass the step count to finish them all.
+    function setStepper(active) {
+      $all('#stepper li').forEach(function(step, i) {
+        step.className = i < active ? 'is-done' : (i === active ? 'is-active' : '');
+        if (i === active) {
+          step.setAttribute('aria-current', 'step');
+        } else {
+          step.removeAttribute('aria-current');
+        }
+      });
+    }
+
     function provision(id) {
       var steps = $all('#provision-list li');
       var index = 0;
@@ -354,6 +436,7 @@
       $('#cloud-id-step').classList.add('hidden');
       $('#provision-step').classList.remove('hidden');
       $('#step-bar-fill').style.width = '100%';
+      setStepper(2);
       $all('[data-host]').forEach(function(element) {
         element.textContent = hostFor(id);
       });
@@ -365,6 +448,7 @@
         }
 
         if (index === steps.length) {
+          setStepper(3);
           window.setTimeout(function() {
             window.location.href = 'account.html?welcome=1&cloudId=' + encodeURIComponent(id);
           }, 500);
@@ -382,6 +466,88 @@
 
     input.value = state.cloudId || suggestCloudId(state.email);
     check();
+  }
+
+  // ---------- Layout picker (login and registration pages) ----------
+
+  function initLayoutPicker() {
+    var picker = document.createElement('div');
+    picker.className = 'layout-picker';
+    picker.setAttribute('role', 'radiogroup');
+    picker.setAttribute('aria-label', 'Page layout');
+
+    var label = document.createElement('span');
+    label.className = 'layout-picker-label';
+    label.textContent = 'Layout';
+    picker.appendChild(label);
+
+    var flip = document.createElement('button');
+    flip.type = 'button';
+    flip.className = 'layout-picker-flip';
+    flip.title = 'Swap the form and branding sides';
+    flip.innerHTML = '<i class="fas fa-right-left"></i>&nbsp; Flip';
+    flip.addEventListener('click', function() {
+      var flipped = document.documentElement.getAttribute('data-login-flip') !== 'true';
+      applyFlip(flipped);
+      try {
+        window.localStorage.setItem(FLIP_KEY, flipped ? '1' : '0');
+      } catch (e) {
+        // Ignore
+      }
+      render();
+    });
+
+    var accent = document.createElement('button');
+    accent.type = 'button';
+    accent.className = 'layout-picker-accent';
+    accent.addEventListener('click', function() {
+      var next = document.documentElement.getAttribute('data-login-accent') === 'purple' ? 'orange' : 'purple';
+      applyAccent(next);
+      try {
+        window.localStorage.setItem(ACCENT_KEY, next);
+      } catch (e) {
+        // Ignore
+      }
+      render();
+    });
+
+    function render() {
+      var color = document.documentElement.getAttribute('data-login-accent');
+      accent.textContent = color === 'purple' ? 'Purple' : 'Orange';
+      accent.title = 'Button color: ' + color + '. Click to switch to ' + (color === 'purple' ? 'orange' : 'purple') + '.';
+      var current = document.documentElement.getAttribute('data-login-layout');
+      $all('[data-layout]', picker).forEach(function(button) {
+        button.setAttribute('aria-checked', button.dataset.layout === current ? 'true' : 'false');
+      });
+      flip.setAttribute('aria-pressed', document.documentElement.getAttribute('data-login-flip'));
+    }
+
+    LAYOUTS.forEach(function(layout) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('role', 'radio');
+      button.dataset.layout = layout.id;
+      button.title = layout.title;
+      button.textContent = layout.label;
+      button.addEventListener('click', function() {
+        applyLayout(layout.id);
+        try {
+          window.localStorage.setItem(LAYOUT_KEY, layout.id);
+        } catch (e) {
+          // Storage can be blocked for file:// pages. The choice then lasts until the page reloads.
+        }
+        render();
+      });
+      picker.appendChild(button);
+    });
+
+    var divider = document.createElement('span');
+    divider.className = 'layout-picker-divider';
+    picker.appendChild(divider);
+    picker.appendChild(flip);
+    picker.appendChild(accent);
+    document.body.appendChild(picker);
+    render();
   }
 
   // ---------- Login ----------
@@ -543,6 +709,10 @@
   document.addEventListener('DOMContentLoaded', function() {
     initPasswordToggles();
     initStubs();
+
+    if ($('.login-layout')) {
+      initLayoutPicker();
+    }
 
     var init = pages[document.body.dataset.page];
     if (init) {
