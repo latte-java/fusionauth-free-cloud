@@ -1,0 +1,32 @@
+# Timesheet
+
+All times are in minutes.
+
+## How time is counted
+
+| Person | Rule                                                                                         | Source                          |
+|--------|----------------------------------------------------------------------------------------------|---------------------------------|
+| Brian  | Time spent typing messages to Claude. Estimated: characters typed, at 40 words per minute and 5 characters per word (200 characters per minute) | Session records (message text) |
+| Claude | Time from when a message arrives to the end of Claude's work on it, including research agents | Session records (timestamps)    |
+
+Typing time is not recorded anywhere, so Brian's time is an estimate. The character counts are kept below so it can be recalculated with a different typing speed.
+
+## Totals
+
+| Person | Minutes |
+|--------|---------|
+| Brian  | 20      |
+| Claude | 23      |
+
+## 2026-12-07
+
+| Task                         | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
+|------------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
+| Clickable prototype          | 2               | 1,387             | 7              | 403             | 7               |
+| Architecture design document | 10              | 2,308             | 12             | 971             | 16              |
+| Timesheet request            | 1               | 233               | 1              | Not counted     | Not counted     |
+| **Total**                    | 13              | 3,928             | 20             | 1,374           | 23              |
+
+- The prototype prompt (1,375 characters) is counted as typed, even if it was written in an editor first.
+- The architecture task includes the questions and answers about PgBouncer, role limits, and durable names.
+- Claude's time on the timesheet itself is not counted. Claude's time covers the prototype and the design document only.
