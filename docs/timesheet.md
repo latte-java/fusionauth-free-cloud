@@ -1,58 +1,68 @@
 # Timesheet
 
-All times are in minutes.
+This file is generated from [timesheet.csv](timesheet.csv). Do not edit it by hand. To record time, append rows to the end of the CSV and regenerate this file before committing. If this file is out of date, rebuild it from the CSV.
+
+All times are in minutes unless the column says seconds.
 
 ## How time is counted
 
-| Person | Rule                                                                                         | Source                          |
-|--------|----------------------------------------------------------------------------------------------|---------------------------------|
+| Person | Rule                                                                                                                                             | Source                         |
+|--------|--------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------|
 | Brian  | Time spent typing messages to Claude. Estimated: characters typed, at 40 words per minute and 5 characters per word (200 characters per minute) | Session records (message text) |
-| Claude | Time from when a message arrives to the end of Claude's work on it, including research agents | Session records (timestamps)    |
+| Daniel | Same rule as Brian                                                                                                                               | Session records (message text) |
+| Claude | Time from when a message arrives to the end of Claude's work on it, including research agents                                                    | Session records (timestamps)   |
 
-Typing time is not recorded anywhere, so Brian's time is an estimate. The character counts are kept below so it can be recalculated with a different typing speed.
+- Stated minutes, such as code review, are figures the person gave. They replace the typing estimate for that row.
+- Typing time is not recorded anywhere, so a person's time is an estimate. The character counts are kept in the CSV so it can be recalculated with a different typing speed.
+- Time Claude spent waiting on a person or on a background run is left out of Claude's seconds and shown in the "Left out" column.
+- Claude's time on the timesheet itself is not counted.
+- Totals are calculated from the unrounded characters and seconds, so a total can differ by a minute from the sum of the rounded rows above it.
 
 ## Totals
 
 | Person | Minutes |
 |--------|---------|
 | Brian  | 97      |
-| Claude | 76      |
+| Daniel | 14      |
+| Claude | 87      |
 
 ## 2026-12-07
 
-| Task                         | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
-|------------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
-| Clickable prototype          | 2               | 1,387             | 7              | 403             | 7               |
-| Architecture design document | 10              | 2,308             | 32             | 971             | 16              |
-| Timesheet request            | 1               | 233               | 1              | Not counted     | Not counted     |
-| **Total**                    | 13              | 3,928             | 40             | 1,374           | 23              |
+| Person | Task                         | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Clickable prototype          | 2        | 1,387      |                | 7       | 403             | 7               |                   |
+| Brian  | Architecture design document | 10       | 2,308      | 32             | 32      | 971             | 16              |                   |
+| Brian  | Timesheet request            | 1        | 233        |                | 1       |                 |                 |                   |
+| **Brian total** |                     | 13       | 3,928      |                | 40      |                 |                 |                   |
+| **Claude total** |                    |          |            |                |         | 1,374           | 23              |                   |
 
-- The prototype prompt (1,375 characters) is counted as typed, even if it was written in an editor first.
-- The architecture task includes the questions and answers about PgBouncer, role limits, and durable names.
-- Claude's time on the timesheet itself is not counted. Claude's time covers the prototype and the design document only.
+- Brian, Clickable prototype: The prototype prompt (1,375 characters) is counted as typed, even if it was written in an editor first.
+- Brian, Architecture design document: Includes the questions and answers about PgBouncer, role limits, and durable names. The 32 minutes is carried over from the original timesheet; the typing rule gives 12. Brian to confirm.
+- Brian, Timesheet request: Claude's time on the timesheet is not counted.
 
 ## 2026-12-08
 
-| Task                        | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
-|-----------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
-| Application bootstrap       | 3               | 1,196             | 6              | 626             | 10              |
-| Code review                 | None            | None              | 40             | None            | None            |
-| Database and services       | 4               | 458               | 2              | 802             | 13              |
-| AWS bootstrap Terraform     | 3               | 543               | 3              | 938             | 16              |
-| FusionAuth memory reduction | 5               | 329               | 2              | 235             | 4               |
-| Organization onboarding     | 4               | 499               | 2              | 612             | 10              |
-| Timesheet requests          | 5               | 369               | 2              | Not counted     | Not counted     |
-| **Total**                   | 24              | 3,394             | 57             | 3,213           | 53              |
+| Person | Task                        | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|-----------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Application bootstrap       | 3        | 1,196      |                | 6       | 626             | 10              |                   |
+| Brian  | Code review                 |          |            | 40             | 40      |                 |                 |                   |
+| Brian  | Database and services       | 4        | 458        |                | 2       | 802             | 13              |                   |
+| Brian  | AWS bootstrap Terraform     | 3        | 543        |                | 3       | 938             | 16              | 42                |
+| Brian  | FusionAuth memory reduction | 5        | 329        |                | 2       | 235             | 4               | 21                |
+| Brian  | Organization onboarding     | 4        | 499        |                | 2       | 612             | 10              |                   |
+| Brian  | Timesheet requests          | 5        | 369        |                | 2       |                 |                 |                   |
+| Daniel | Login layout prototype      | 9        | 1,791      |                | 9       | 635             | 11              | 57                |
+| Daniel | Timesheet CSV conversion    | 10       | 1,035      |                | 5       |                 |                 |                   |
+| **Brian total** |                    | 24       | 3,394      |                | 57      |                 |                 |                   |
+| **Daniel total** |                   | 19       | 2,826      |                | 14      |                 |                 |                   |
+| **Claude total** |                   |          |            |                |         | 3,848           | 64              | 120               |
 
-- The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
-- Code review is Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave, not estimates from typing.
-- The database task covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on `main`.
-- The database task counts the `/complete-branch` command as 16 typed characters.
-- The Terraform task covers the research on AWS project account limits, the Terraform files in `src/main/terraform`, and the steps to run them.
-- The Terraform task leaves out 42 minutes when a question dialog was open and waiting for Brian.
-- The memory task covers the EKS capacity estimate, the breakdown of FusionAuth container memory, and the tests of four JVM settings.
-- The memory task leaves out 21 minutes when the test runs were going in the background.
-- The onboarding task covers the organization check, the create organization form, the deployment progress page, the commit, and landing the branch on `main`.
-- The onboarding task counts a 2-character message that was sent by accident.
-- The last timesheet request also asked for the conversation exports. Claude's time on the exports is not counted.
-- Claude's time on the timesheet itself is not counted.
+- Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
+- Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
+- Brian, Database and services: Covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on main. Counts the /complete-branch command as 16 typed characters.
+- Brian, AWS bootstrap Terraform: Covers the research on AWS project account limits, the Terraform files in src/main/terraform, and the steps to run them. Leaves out 42 minutes when a question dialog was open and waiting for Brian.
+- Brian, FusionAuth memory reduction: Covers the EKS capacity estimate, the breakdown of FusionAuth container memory, and the tests of four JVM settings. Leaves out 21 minutes when the test runs were going in the background.
+- Brian, Organization onboarding: Covers the organization check, the create organization form, the deployment progress page, the commit, and landing the branch on main. Counts a 2-character message that was sent by accident.
+- Brian, Timesheet requests: The last request also asked for the conversation exports. Claude's time on the timesheet and the exports is not counted.
+- Daniel, Login layout prototype: Covers the layout chooser on the login, registration, and cloud ID pages, the flipped split layout, the color swap button, the copy change, the commit, and landing the branch on main. Leaves out 57 minutes when commands were waiting for Daniel's permission.
+- Daniel, Timesheet CSV conversion: Covers moving the timesheet to this file and adding the agent rule. Claude's time on the timesheet is not counted.

@@ -1,0 +1,13 @@
+date,person,task,messages,characters,stated_minutes,claude_seconds,excluded_seconds,note
+2026-12-07,Brian,Clickable prototype,2,1387,,403,,"The prototype prompt (1,375 characters) is counted as typed, even if it was written in an editor first."
+2026-12-07,Brian,Architecture design document,10,2308,32,971,,"Includes the questions and answers about PgBouncer, role limits, and durable names. The 32 minutes is carried over from the original timesheet; the typing rule gives 12. Brian to confirm."
+2026-12-07,Brian,Timesheet request,1,233,,,,"Claude's time on the timesheet is not counted."
+2026-12-08,Brian,Application bootstrap,3,1196,,626,,"Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit."
+2026-12-08,Brian,Code review,,,40,,,"Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave."
+2026-12-08,Brian,Database and services,4,458,,802,,"Covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on main. Counts the /complete-branch command as 16 typed characters."
+2026-12-08,Brian,AWS bootstrap Terraform,3,543,,938,2520,"Covers the research on AWS project account limits, the Terraform files in src/main/terraform, and the steps to run them. Leaves out 42 minutes when a question dialog was open and waiting for Brian."
+2026-12-08,Brian,FusionAuth memory reduction,5,329,,235,1260,"Covers the EKS capacity estimate, the breakdown of FusionAuth container memory, and the tests of four JVM settings. Leaves out 21 minutes when the test runs were going in the background."
+2026-12-08,Brian,Organization onboarding,4,499,,612,,"Covers the organization check, the create organization form, the deployment progress page, the commit, and landing the branch on main. Counts a 2-character message that was sent by accident."
+2026-12-08,Brian,Timesheet requests,5,369,,,,"The last request also asked for the conversation exports. Claude's time on the timesheet and the exports is not counted."
+2026-12-08,Daniel,Login layout prototype,9,1791,,635,3399,"Covers the layout chooser on the login, registration, and cloud ID pages, the flipped split layout, the color swap button, the copy change, the commit, and landing the branch on main. Leaves out 57 minutes when commands were waiting for Daniel's permission."
+2026-12-08,Daniel,Timesheet CSV conversion,10,1035,,,,"Covers moving the timesheet to this file and adding the agent rule. Claude's time on the timesheet is not counted."
