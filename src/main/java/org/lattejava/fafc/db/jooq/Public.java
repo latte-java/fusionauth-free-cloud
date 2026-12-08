@@ -11,6 +11,7 @@ import org.jooq.Catalog;
 import org.jooq.Table;
 import org.jooq.impl.DSL;
 import org.jooq.impl.SchemaImpl;
+import org.lattejava.fafc.db.jooq.tables.Deployments;
 import org.lattejava.fafc.db.jooq.tables.Members;
 import org.lattejava.fafc.db.jooq.tables.Organizations;
 import org.lattejava.fafc.db.jooq.tables.Versions;
@@ -28,6 +29,11 @@ public class Public extends SchemaImpl {
      * The reference instance of <code>public</code>
      */
     public static final Public PUBLIC = new Public();
+
+    /**
+     * The table <code>public.deployments</code>.
+     */
+    public final Deployments DEPLOYMENTS = Deployments.DEPLOYMENTS;
 
     /**
      * The table <code>public.members</code>.
@@ -60,6 +66,7 @@ public class Public extends SchemaImpl {
     @Override
     public final List<Table<?>> getTables() {
         return Arrays.asList(
+            Deployments.DEPLOYMENTS,
             Members.MEMBERS,
             Organizations.ORGANIZATIONS,
             Versions.VERSIONS

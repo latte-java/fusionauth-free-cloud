@@ -16,6 +16,7 @@ module org.lattejava.fafc {
   exports org.lattejava.fafc.db;
   exports org.lattejava.fafc.error;
   exports org.lattejava.fafc.model;
+  exports org.lattejava.fafc.security;
   exports org.lattejava.fafc.service;
   exports org.lattejava.fafc.service.validation;
 

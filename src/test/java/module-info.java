@@ -11,6 +11,7 @@ module org.lattejava.fafc.tests {
   requires org.testng;
 
   opens org.lattejava.fafc.tests to org.testng;
+  opens org.lattejava.fafc.tests.controller to org.testng;
   opens org.lattejava.fafc.tests.db to org.testng;
   opens org.lattejava.fafc.tests.service to org.testng;
 }

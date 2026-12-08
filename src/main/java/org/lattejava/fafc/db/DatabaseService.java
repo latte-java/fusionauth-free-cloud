@@ -17,11 +17,13 @@ import org.jooq.DSLContext;
 import org.jooq.Records;
 import org.jooq.SQLDialect;
 import org.jooq.impl.DSL;
+import org.lattejava.fafc.db.jooq.tables.records.DeploymentsRecord;
 import org.lattejava.fafc.db.jooq.tables.records.MembersRecord;
 import org.lattejava.fafc.db.jooq.tables.records.OrganizationsRecord;
 import org.lattejava.fafc.model.Member;
 import org.lattejava.web.Configuration;
 
+import static org.lattejava.fafc.db.jooq.Tables.DEPLOYMENTS;
 import static org.lattejava.fafc.db.jooq.Tables.MEMBERS;
 import static org.lattejava.fafc.db.jooq.Tables.ORGANIZATIONS;
 
@@ -62,6 +64,10 @@ public class DatabaseService {
     this.dsl = DSL.using(dataSource, SQLDialect.POSTGRES);
   }
 
+  private static Deployment toDeployment(DeploymentsRecord r) {
+    return new Deployment(r.getOrganizationId(), r.getState(), r.getCreatedAt());
+  }
+
   private static Member toMember(MembersRecord r) {
     return new Member(
         r.getOrganizationId(),
@@ -93,7 +99,7 @@ public class DatabaseService {
   }
 
   /**
-   * Deletes the organization. Its members are deleted with it by the foreign key cascade.
+   * Deletes the organization. Its members and its deployment are deleted with it by the foreign key cascade.
    *
    * @param id The id of the organization.
    */
@@ -107,6 +113,12 @@ public class DatabaseService {
               .and(MEMBERS.ROLE.eq(Role.OWNER))
               .and(MEMBERS.STATE.eq(MembershipState.ACTIVE))
               .fetch(DatabaseService::toMember);
+  }
+
+  public Optional<Deployment> findDeployment(UUID organizationId) {
+    return dsl.selectFrom(DEPLOYMENTS)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .fetchOptional(DatabaseService::toDeployment);
   }
 
   public Optional<Member> findMember(UUID organizationId, UUID userId) {
@@ -126,6 +138,14 @@ public class DatabaseService {
     return dsl.selectFrom(ORGANIZATIONS)
               .where(ORGANIZATIONS.CLOUD_ID.eq(cloudId))
               .fetchOptional(DatabaseService::toOrganization);
+  }
+
+  public void insertDeployment(Deployment deployment) {
+    dsl.insertInto(DEPLOYMENTS)
+       .set(DEPLOYMENTS.ORGANIZATION_ID, deployment.organizationId())
+       .set(DEPLOYMENTS.STATE, deployment.state())
+       .set(DEPLOYMENTS.CREATED_AT, deployment.createdAt())
+       .execute();
   }
 
   public void insertMember(Member member) {

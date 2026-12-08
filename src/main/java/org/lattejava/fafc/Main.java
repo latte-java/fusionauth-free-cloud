@@ -73,9 +73,22 @@ public class Main {
        .get("/", this::slash)
        .get("/health", this::health)
        .prefix("/account", account -> {
+         DeploymentController deployment = new DeploymentController(templates);
          HomeController home = new HomeController(oidc, templates);
+         OrganizationController organizations = new OrganizationController(oidc, templates);
+         OrganizationSecurity organizationSecurity = new OrganizationSecurity(oidc);
+
+         // A user must have an organization to see anything but the form that creates one, and the organization's
+         // instance must be deployed for anything but the deployment progress.
          account.install(oidc.authenticated())
-                .get("/", home::home);
+                .get("/", home::home, organizationSecurity.deployed())
+                .prefix("/deployment", deploymentRoute ->
+                    deploymentRoute.install(organizationSecurity)
+                                   .get("/progress", deployment::progress)
+                                   .get("/status", deployment::status))
+                .prefix("/organizations", organizationsRoute ->
+                    organizationsRoute.get("/new", organizations::newForm)
+                                      .post("/new", organizations::create));
        })
        .start(port);
   }

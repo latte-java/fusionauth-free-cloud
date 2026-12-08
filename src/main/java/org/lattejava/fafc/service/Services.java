@@ -13,6 +13,7 @@ import org.lattejava.web.Configuration;
  */
 public class Services {
   private static DatabaseService databaseService;
+  private static DeploymentService deploymentService;
   private static MembershipService membershipService;
   private static OrganizationService organizationService;
 
@@ -20,10 +21,15 @@ public class Services {
     return databaseService;
   }
 
+  public static DeploymentService deploymentService() {
+    return deploymentService;
+  }
+
   public static void initialize(Configuration config) {
     // The database service owns the connection pool and the jOOQ context, so it must exist before any service that
     // uses it.
     databaseService = new DatabaseService(config);
+    deploymentService = new DeploymentService(databaseService);
     membershipService = new MembershipService(databaseService);
     organizationService = new OrganizationService(databaseService);
   }

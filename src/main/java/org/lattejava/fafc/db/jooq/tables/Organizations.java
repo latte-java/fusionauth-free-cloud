@@ -34,6 +34,7 @@ import org.jooq.impl.SQLDataType;
 import org.jooq.impl.TableImpl;
 import org.lattejava.fafc.db.jooq.Keys;
 import org.lattejava.fafc.db.jooq.Public;
+import org.lattejava.fafc.db.jooq.tables.Deployments.DeploymentsPath;
 import org.lattejava.fafc.db.jooq.tables.Members.MembersPath;
 import org.lattejava.fafc.db.jooq.tables.records.OrganizationsRecord;
 
@@ -154,6 +155,19 @@ public class Organizations extends TableImpl<OrganizationsRecord> {
     @Override
     public List<UniqueKey<OrganizationsRecord>> getUniqueKeys() {
         return Arrays.asList(Keys.ORGANIZATIONS_CLOUD_ID_KEY);
+    }
+
+    private transient DeploymentsPath _deployments;
+
+    /**
+     * Get the implicit to-many join path to the <code>public.deployments</code>
+     * table
+     */
+    public DeploymentsPath deployments() {
+        if (_deployments == null)
+            _deployments = new DeploymentsPath(this, null, Keys.DEPLOYMENTS__DEPLOYMENTS_ORGANIZATION_ID_FKEY.getInverseKey());
+
+        return _deployments;
     }
 
     private transient MembersPath _members;

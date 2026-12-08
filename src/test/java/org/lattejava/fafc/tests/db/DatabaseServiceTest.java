@@ -19,20 +19,36 @@ import static org.testng.Assert.*;
 @Test
 public class DatabaseServiceTest extends BaseTest {
   @Test
-  public void deleteOrganization_cascadesToMembers() {
-    // Use case: Deleting an organization removes its members and leaves other organizations alone.
+  public void deleteOrganization_cascades() {
+    // Use case: Deleting an organization removes its members and its deployment, and leaves other organizations alone.
     Organization doomed = insertOrganization("doomed", "Doomed");
     Organization kept = insertOrganization("kept", "Kept");
     UUID userId = UUID.randomUUID();
     insertMember(doomed, userId, Role.OWNER, MembershipState.ACTIVE);
     insertMember(kept, userId, Role.OWNER, MembershipState.ACTIVE);
+    insertDeployment(doomed, DeploymentState.DONE);
+    Deployment keptDeployment = insertDeployment(kept, DeploymentState.DONE);
 
     db.deleteOrganization(doomed.id());
 
     assertTrue(db.findOrganization(doomed.id()).isEmpty());
     assertTrue(db.listMembers(doomed.id()).isEmpty());
+    assertTrue(db.findDeployment(doomed.id()).isEmpty());
     assertEquals(db.findOrganization(kept.id()).orElseThrow(), kept);
     assertEquals(db.listMembers(kept.id()).size(), 1);
+    assertEquals(db.findDeployment(kept.id()).orElseThrow(), keptDeployment);
+  }
+
+  @Test
+  public void findDeployment_absent() {
+    // Use case: Looking up the deployment of an organization that has none returns empty.
+    Organization organization = insertOrganization("undeployed", "Undeployed");
+    assertTrue(db.findDeployment(organization.id()).isEmpty());
+  }
+
+  @DataProvider
+  public Object[][] deploymentStates() {
+    return Arrays.stream(DeploymentState.values()).map(state -> new Object[]{state}).toArray(Object[][]::new);
   }
 
   @Test
@@ -54,6 +70,35 @@ public class DatabaseServiceTest extends BaseTest {
     // Use case: Looking up an organization that does not exist returns empty, by id and by cloud id.
     assertTrue(db.findOrganization(UUID.randomUUID()).isEmpty());
     assertTrue(db.findOrganizationByCloudId("missing").isEmpty());
+  }
+
+  @Test(dataProvider = "deploymentStates")
+  public void insertDeployment_allStates(DeploymentState state) {
+    // Use case: A deployment round-trips in every state.
+    Organization organization = insertOrganization("deployed", "Deployed");
+    Deployment deployment = new Deployment(organization.id(), state, Instant.ofEpochMilli(1714867200003L));
+    db.insertDeployment(deployment);
+
+    assertEquals(db.findDeployment(organization.id()).orElseThrow(), deployment);
+  }
+
+  @Test
+  public void insertDeployment_duplicate() {
+    // Use case: An organization can only have one deployment.
+    Organization organization = insertOrganization("once", "Once");
+    insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+
+    RuntimeException e = expectThrows(RuntimeException.class, () -> insertDeployment(organization, DeploymentState.DONE));
+    assertTrue(e.getMessage().contains("deployments_pkey"), e.getMessage());
+  }
+
+  @Test
+  public void insertDeployment_unknownOrganization() {
+    // Use case: A deployment cannot be added for an organization that does not exist.
+    Organization missing = new Organization(UUID.randomUUID(), "missing", "Missing", Instant.ofEpochMilli(1L));
+
+    RuntimeException e = expectThrows(RuntimeException.class, () -> insertDeployment(missing, DeploymentState.CREATING_DATABASE));
+    assertTrue(e.getMessage().contains("deployments_organization_id_fkey"), e.getMessage());
   }
 
   @Test
@@ -152,7 +197,7 @@ public class DatabaseServiceTest extends BaseTest {
       }
     }
 
-    assertEquals(versions, List.of("0.1.0"));
+    assertEquals(versions, List.of("0.1.0", "0.1.1"));
   }
 
   @Test

@@ -9,9 +9,10 @@ import module org.lattejava.fafc;
 import module org.lattejava.http;
 import module org.lattejava.web;
 
+/**
+ * The account home page. It needs {@link OrganizationSecurity} to have run.
+ */
 public class HomeController {
-  // Cloud ids are not stored yet, so every account shows this one until provisioning is built.
-  private static final String PLACEHOLDER_CLOUD_ID = "acme";
   private final OIDC<User> oidc;
   private final JTETemplates templates;
 
@@ -22,9 +23,11 @@ public class HomeController {
 
   public void home(HTTPRequest req, HTTPResponse res) throws IOException {
     User user = oidc.user();
+    Organization organization = OrganizationSecurity.organization(req);
+    LocalDate created = LocalDate.ofInstant(organization.createdAt(), ZoneOffset.UTC);
     templates.html("pages/home.jte", req, res,
         Map.of(
-            "view", new HomeView(user, PLACEHOLDER_CLOUD_ID, LocalDate.now())
+            "view", new HomeView(user, organization.cloudId(), created)
         )
     );
   }

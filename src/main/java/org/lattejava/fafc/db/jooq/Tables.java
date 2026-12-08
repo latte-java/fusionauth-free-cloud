@@ -4,6 +4,7 @@
 package org.lattejava.fafc.db.jooq;
 
 
+import org.lattejava.fafc.db.jooq.tables.Deployments;
 import org.lattejava.fafc.db.jooq.tables.Members;
 import org.lattejava.fafc.db.jooq.tables.Organizations;
 import org.lattejava.fafc.db.jooq.tables.Versions;
@@ -14,6 +15,11 @@ import org.lattejava.fafc.db.jooq.tables.Versions;
  */
 @SuppressWarnings({ "all", "unchecked", "rawtypes", "this-escape" })
 public class Tables {
+
+    /**
+     * The table <code>public.deployments</code>.
+     */
+    public static final Deployments DEPLOYMENTS = Deployments.DEPLOYMENTS;
 
     /**
      * The table <code>public.members</code>.

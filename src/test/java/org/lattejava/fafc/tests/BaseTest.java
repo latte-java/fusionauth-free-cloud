@@ -60,6 +60,42 @@ public abstract class BaseTest {
   }
 
   /**
+   * Creates an organization for the logged in user by submitting the form, then puts its deployment in the given
+   * state. A null state removes the deployment.
+   */
+  public static Organization createOrganization(String cloudId, DeploymentState state) {
+    test.withForm(Map.of("cloud_id", cloudId, "name", "Test Organization"))
+        .post("/account/organizations/new")
+        .assertRedirect(303, "/account/deployment/progress")
+        .reset(ResetItem.Request);
+
+    Organization organization = db.findOrganizationByCloudId(cloudId).orElseThrow();
+    String sql = state == null ? "DELETE FROM deployments WHERE organization_id = ?" : "UPDATE deployments SET state = ? WHERE organization_id = ?";
+    try (Connection c = connection(); PreparedStatement s = c.prepareStatement(sql)) {
+      int index = 1;
+      if (state != null) {
+        s.setString(index++, state.name());
+      }
+
+      s.setObject(index, organization.id());
+      assertEquals(s.executeUpdate(), 1);
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to set the deployment state", e);
+    }
+
+    return organization;
+  }
+
+  /**
+   * Inserts a deployment directly, bypassing the services.
+   */
+  public static Deployment insertDeployment(Organization organization, DeploymentState state) {
+    Deployment deployment = new Deployment(organization.id(), state, Instant.ofEpochMilli(3_000L));
+    db.insertDeployment(deployment);
+    return deployment;
+  }
+
+  /**
    * Inserts a membership directly, bypassing the services.
    */
   public static Member insertMember(Organization organization, UUID userId, Role role, MembershipState state) {
@@ -81,6 +117,7 @@ public abstract class BaseTest {
   private static void resetDatabase() {
     // Wipe all rows, child tables first. DatabaseService intentionally exposes no bulk delete.
     try (Connection c = connection(); Statement s = c.createStatement()) {
+      s.execute("DELETE FROM deployments");
       s.execute("DELETE FROM members");
       s.execute("DELETE FROM organizations");
     } catch (SQLException e) {
@@ -95,6 +132,7 @@ public abstract class BaseTest {
 
   @BeforeMethod
   public void beforeMethod() {
+    test.clearRequestState();
     resetDatabase();
   }
 }

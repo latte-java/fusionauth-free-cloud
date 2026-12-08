@@ -10,9 +10,11 @@ import org.jooq.UniqueKey;
 import org.jooq.impl.DSL;
 import org.jooq.impl.Internal;
 import org.jooq.impl.QOM.ForeignKeyRule;
+import org.lattejava.fafc.db.jooq.tables.Deployments;
 import org.lattejava.fafc.db.jooq.tables.Members;
 import org.lattejava.fafc.db.jooq.tables.Organizations;
 import org.lattejava.fafc.db.jooq.tables.Versions;
+import org.lattejava.fafc.db.jooq.tables.records.DeploymentsRecord;
 import org.lattejava.fafc.db.jooq.tables.records.MembersRecord;
 import org.lattejava.fafc.db.jooq.tables.records.OrganizationsRecord;
 import org.lattejava.fafc.db.jooq.tables.records.VersionsRecord;
@@ -29,6 +31,7 @@ public class Keys {
     // UNIQUE and PRIMARY KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final UniqueKey<DeploymentsRecord> DEPLOYMENTS_PKEY = Internal.createUniqueKey(Deployments.DEPLOYMENTS, DSL.name("deployments_pkey"), new TableField[] { Deployments.DEPLOYMENTS.ORGANIZATION_ID }, true);
     public static final UniqueKey<MembersRecord> MEMBERS_PKEY = Internal.createUniqueKey(Members.MEMBERS, DSL.name("members_pkey"), new TableField[] { Members.MEMBERS.ORGANIZATION_ID, Members.MEMBERS.USER_ID }, true);
     public static final UniqueKey<OrganizationsRecord> ORGANIZATIONS_CLOUD_ID_KEY = Internal.createUniqueKey(Organizations.ORGANIZATIONS, DSL.name("organizations_cloud_id_key"), new TableField[] { Organizations.ORGANIZATIONS.CLOUD_ID }, true);
     public static final UniqueKey<OrganizationsRecord> ORGANIZATIONS_PKEY = Internal.createUniqueKey(Organizations.ORGANIZATIONS, DSL.name("organizations_pkey"), new TableField[] { Organizations.ORGANIZATIONS.ID }, true);
@@ -38,5 +41,6 @@ public class Keys {
     // FOREIGN KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final ForeignKey<DeploymentsRecord, OrganizationsRecord> DEPLOYMENTS__DEPLOYMENTS_ORGANIZATION_ID_FKEY = Internal.createForeignKey(Deployments.DEPLOYMENTS, DSL.name("deployments_organization_id_fkey"), new TableField[] { Deployments.DEPLOYMENTS.ORGANIZATION_ID }, Keys.ORGANIZATIONS_PKEY, new TableField[] { Organizations.ORGANIZATIONS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
     public static final ForeignKey<MembersRecord, OrganizationsRecord> MEMBERS__MEMBERS_ORGANIZATION_ID_FKEY = Internal.createForeignKey(Members.MEMBERS, DSL.name("members_organization_id_fkey"), new TableField[] { Members.MEMBERS.ORGANIZATION_ID }, Keys.ORGANIZATIONS_PKEY, new TableField[] { Organizations.ORGANIZATIONS.ID }, true, ForeignKeyRule.CASCADE, ForeignKeyRule.NO_ACTION);
 }
