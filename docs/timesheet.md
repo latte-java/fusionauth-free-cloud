@@ -15,8 +15,8 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 58      |
-| Claude | 46      |
+| Brian  | 64      |
+| Claude | 66      |
 
 ## 2026-12-07
 
@@ -33,16 +33,22 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 ## 2026-12-08
 
-| Task                  | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
-|-----------------------|-----------------|-------------------|----------------|-----------------|-----------------|
-| Application bootstrap | 3               | 1,196             | 6              | 626             | 10              |
-| Code review           | None            | None              | 10             | None            | None            |
-| Database and services | 4               | 458               | 2              | 802             | 13              |
-| Timesheet requests    | 2               | 92                | 0              | Not counted     | Not counted     |
-| **Total**             | 9               | 1,746             | 18             | 1,428           | 23              |
+| Task                        | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
+|-----------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
+| Application bootstrap       | 3               | 1,196             | 6              | 626             | 10              |
+| Code review                 | None            | None              | 10             | None            | None            |
+| Database and services       | 4               | 458               | 2              | 802             | 13              |
+| AWS bootstrap Terraform     | 3               | 543               | 3              | 938             | 16              |
+| FusionAuth memory reduction | 5               | 329               | 2              | 235             | 4               |
+| Timesheet requests          | 3               | 220               | 1              | Not counted     | Not counted     |
+| **Total**                   | 18              | 2,746             | 24             | 2,601           | 43              |
 
 - The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Code review is Brian's time reading the bootstrap code. It is a figure Brian gave, not an estimate from typing.
 - The database task covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on `main`.
 - The database task counts the `/complete-branch` command as 16 typed characters.
+- The Terraform task covers the research on AWS project account limits, the Terraform files in `src/main/terraform`, and the steps to run them.
+- The Terraform task leaves out 42 minutes when a question dialog was open and waiting for Brian.
+- The memory task covers the EKS capacity estimate, the breakdown of FusionAuth container memory, and the tests of four JVM settings.
+- The memory task leaves out 21 minutes when the test runs were going in the background.
 - Claude's time on the timesheet itself is not counted.
