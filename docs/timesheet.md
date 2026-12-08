@@ -15,8 +15,8 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 56      |
-| Claude | 33      |
+| Brian  | 58      |
+| Claude | 46      |
 
 ## 2026-12-07
 
@@ -37,9 +37,12 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 |-----------------------|-----------------|-------------------|----------------|-----------------|-----------------|
 | Application bootstrap | 3               | 1,196             | 6              | 626             | 10              |
 | Code review           | None            | None              | 10             | None            | None            |
-| Timesheet request     | 1               | 32                | 0              | Not counted     | Not counted     |
-| **Total**             | 4               | 1,228             | 16             | 626             | 10              |
+| Database and services | 4               | 458               | 2              | 802             | 13              |
+| Timesheet requests    | 2               | 92                | 0              | Not counted     | Not counted     |
+| **Total**             | 9               | 1,746             | 18             | 1,428           | 23              |
 
 - The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Code review is Brian's time reading the bootstrap code. It is a figure Brian gave, not an estimate from typing.
+- The database task covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on `main`.
+- The database task counts the `/complete-branch` command as 16 typed characters.
 - Claude's time on the timesheet itself is not counted.
