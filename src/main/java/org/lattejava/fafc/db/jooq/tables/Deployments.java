@@ -67,9 +67,24 @@ public class Deployments extends TableImpl<DeploymentsRecord> {
     public final TableField<DeploymentsRecord, UUID> ORGANIZATION_ID = createField(DSL.name("organization_id"), SQLDataType.UUID.nullable(false), this, "");
 
     /**
+     * The column <code>public.deployments.durable_id</code>.
+     */
+    public final TableField<DeploymentsRecord, String> DURABLE_ID = createField(DSL.name("durable_id"), SQLDataType.CLOB.nullable(false), this, "");
+
+    /**
      * The column <code>public.deployments.state</code>.
      */
     public final TableField<DeploymentsRecord, DeploymentState> STATE = createField(DSL.name("state"), SQLDataType.CLOB.nullable(false), this, "", Converter.ofNullable(String.class, DeploymentState.class, t -> t == null ? null : org.lattejava.fafc.model.DeploymentState.valueOf(t), u -> u == null ? null : u.name()));
+
+    /**
+     * The column <code>public.deployments.claimed_by</code>.
+     */
+    public final TableField<DeploymentsRecord, String> CLAIMED_BY = createField(DSL.name("claimed_by"), SQLDataType.CLOB, this, "");
+
+    /**
+     * The column <code>public.deployments.claim_expires_at</code>.
+     */
+    public final TableField<DeploymentsRecord, Instant> CLAIM_EXPIRES_AT = createField(DSL.name("claim_expires_at"), SQLDataType.BIGINT, this, "", Converter.ofNullable(Long.class, Instant.class, t -> t == null ? null : java.time.Instant.ofEpochMilli(t), u -> u == null ? null : u.toEpochMilli()));
 
     /**
      * The column <code>public.deployments.created_at</code>.
@@ -149,6 +164,11 @@ public class Deployments extends TableImpl<DeploymentsRecord> {
     }
 
     @Override
+    public List<UniqueKey<DeploymentsRecord>> getUniqueKeys() {
+        return Arrays.asList(Keys.DEPLOYMENTS_DURABLE_ID_KEY);
+    }
+
+    @Override
     public List<ForeignKey<DeploymentsRecord, ?>> getReferences() {
         return Arrays.asList(Keys.DEPLOYMENTS__DEPLOYMENTS_ORGANIZATION_ID_FKEY);
     }
@@ -169,7 +189,8 @@ public class Deployments extends TableImpl<DeploymentsRecord> {
     @Override
     public List<Check<DeploymentsRecord>> getChecks() {
         return Arrays.asList(
-            Internal.createCheck(this, DSL.name("deployments_state_check"), "((state = ANY (ARRAY['CREATING_DATABASE'::text, 'CREATING_SERVER'::text, 'STARTING_FUSIONAUTH'::text, 'DONE'::text])))", true)
+            Internal.createCheck(this, DSL.name("deployments_durable_id_check"), "((durable_id ~ '^[a-z0-9]{32}$'::text))", true),
+            Internal.createCheck(this, DSL.name("deployments_state_check"), "((state = ANY (ARRAY['CREATING_DATABASE'::text, 'CREATING_SERVER'::text, 'STARTING_FUSIONAUTH'::text, 'CONFIGURING_DNS'::text, 'DONE'::text, 'DELETING'::text])))", true)
         );
     }
 

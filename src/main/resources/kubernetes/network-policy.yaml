@@ -1,0 +1,45 @@
+# Only the gateway can call the instance. The instance can reach DNS, the database, and the internet, but nothing else
+# inside the VPC, so a customer cannot point a webhook or an SMTP setting at the platform's own network.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fusionauth
+  namespace: "{{namespace}}"
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: "{{gatewayNamespace}}"
+      ports:
+        - protocol: TCP
+          port: 9011
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The database
+    - to:
+        - ipBlock:
+            cidr: "{{vpcCIDR}}"
+      ports:
+        - protocol: TCP
+          port: 5432
+    # The internet, but not the VPC and not the link-local range that holds the instance metadata service
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - "{{vpcCIDR}}"
+              - 169.254.0.0/16

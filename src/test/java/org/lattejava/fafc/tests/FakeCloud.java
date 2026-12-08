@@ -1,0 +1,448 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc.tests;
+
+import module java.base;
+import module org.lattejava.fafc;
+import module org.lattejava.http;
+
+/**
+ * One local HTTP server that stands in for everything provisioning calls over HTTP: the Kubernetes API, CloudFront,
+ * Route 53, and Secrets Manager. None of them can run in a test. It records every request, and answers the way the
+ * real services do for the calls that provisioning makes.
+ *
+ * <p>The database is not faked. Provisioning tests create real databases and roles in the local PostgreSQL.
+ */
+public class FakeCloud implements Closeable {
+  public static final String CHANGE_ID = "C2682N5HXP0BZ4";
+  public static final String TENANT_ID = "dt_2wjDZi3hD1ivOXf6rpZJO1AB";
+  /**
+   * The answer to a request whose method and path start with a key, such as {@code PATCH /apis/apps}. The value is the
+   * HTTP status. Use a 4xx status, because the AWS SDK retries a 5xx.
+   */
+  public final Map<String, Integer> failures = new ConcurrentHashMap<>();
+  /**
+   * The CNAME records of the hosted zone: the name, without a dot at the end, and what it points at.
+   */
+  public final Map<String, String> records = new ConcurrentHashMap<>();
+  public final List<Request> requests = new CopyOnWriteArrayList<>();
+  /**
+   * The JSON document held by the admin secret.
+   */
+  public volatile String adminSecret = "{}";
+  /**
+   * How many times a pod, a tenant, or a DNS change reports that it is not ready before it reports that it is.
+   */
+  public volatile int notReadyReads = 1;
+  /**
+   * How many reads of the tenant, after a change to it, still show the tenant as it was before the change: deployed,
+   * and at the older version.
+   */
+  public volatile int staleTenantReads;
+  /**
+   * Called for every request, to record the state of the deployment at that moment.
+   */
+  public volatile Supplier<DeploymentState> stateProbe = () -> null;
+  // The paths of the namespaces that Kubernetes is still deleting
+  private final Set<String> deleting = ConcurrentHashMap.newKeySet();
+  private final Map<String, String> objects = new ConcurrentHashMap<>();
+  private final Map<String, AtomicInteger> reads = new ConcurrentHashMap<>();
+  private final HTTPServer server;
+  // The domains of the one tenant, in the order they were given. Empty means there is no tenant.
+  private final List<String> tenantDomains = new CopyOnWriteArrayList<>();
+  private volatile boolean tenantEnabled;
+  // How many reads of the tenant still show it as it was before the last change
+  private final AtomicInteger tenantStaleReads = new AtomicInteger();
+  // Changes with every change to the tenant. CloudFront calls it the ETag.
+  private final AtomicInteger tenantVersion = new AtomicInteger();
+
+  public FakeCloud() {
+    this.server = new HTTPServer().withHandler(this::handle).withListener(new HTTPListenerConfiguration(0));
+    this.server.start();
+  }
+
+  private static String cloudFrontError(String code) {
+    return """
+        <?xml version="1.0"?>
+        <ErrorResponse xmlns="http://cloudfront.amazonaws.com/doc/2020-05-31/">
+          <Error>
+            <Type>Sender</Type>
+            <Code>{{code}}</Code>
+            <Message>The fake cloud answered with this error.</Message>
+          </Error>
+          <RequestId>fake-request</RequestId>
+        </ErrorResponse>""".replace("{{code}}", code);
+  }
+
+  private static String route53Error(String code) {
+    return """
+        <?xml version="1.0"?>
+        <ErrorResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/">
+          <Error>
+            <Type>Sender</Type>
+            <Code>{{code}}</Code>
+            <Message>The fake cloud answered with this error.</Message>
+          </Error>
+          <RequestId>fake-request</RequestId>
+        </ErrorResponse>""".replace("{{code}}", code);
+  }
+
+  private static String text(String xml, String tag) {
+    Matcher matcher = Pattern.compile("<" + tag + ">([^<]*)</" + tag + ">").matcher(xml);
+    return matcher.find() ? matcher.group(1) : null;
+  }
+
+  /**
+   * @return The requests that applied a Kubernetes object, in order.
+   */
+  public List<Request> applied() {
+    return requests.stream().filter(request -> request.method().equals("PATCH")).toList();
+  }
+
+  @Override
+  public void close() {
+    server.close();
+  }
+
+  /**
+   * @param path The path of a Kubernetes object.
+   * @return The manifest that was last applied to the path, or null if none was.
+   */
+  public String object(String path) {
+    return objects.get(path);
+  }
+
+  /**
+   * Forgets everything, as if nothing had ever been created.
+   */
+  public void reset() {
+    adminSecret = "{}";
+    deleting.clear();
+    failures.clear();
+    notReadyReads = 1;
+    objects.clear();
+    reads.clear();
+    records.clear();
+    requests.clear();
+    staleTenantReads = 0;
+    stateProbe = () -> null;
+    tenantDomains.clear();
+    tenantEnabled = false;
+    tenantStaleReads.set(0);
+    tenantVersion.set(0);
+  }
+
+  /**
+   * @param method     The HTTP method.
+   * @param pathPrefix The start of the path.
+   * @return The requests that match, in order.
+   */
+  public List<Request> requests(String method, String pathPrefix) {
+    return requests.stream().filter(request -> request.method().equals(method) && request.path().startsWith(pathPrefix)).toList();
+  }
+
+  public String url() {
+    return "http://localhost:" + server.getActualPort();
+  }
+
+  private void changeRecords(Request request, HTTPResponse res) throws IOException {
+    String name = text(request.body(), "Name").replaceAll("\\.$", "");
+    String value = text(request.body(), "Value");
+
+    // Route 53 only deletes a record that is sent back exactly as it is stored, only creates a record for a name that
+    // has none, and replaces a record when asked to upsert
+    boolean changed = switch (text(request.body(), "Action")) {
+      case "CREATE" -> records.putIfAbsent(name, value) == null;
+      case "DELETE" -> records.remove(name, value);
+      default -> {
+        records.put(name, value);
+        yield true;
+      }
+    };
+    if (!changed) {
+      respond(res, 400, "text/xml", route53Error("InvalidChangeBatch"));
+      return;
+    }
+
+    reads.remove("change");
+    respond(res, 200, "text/xml", """
+        <?xml version="1.0"?>
+        <ChangeResourceRecordSetsResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/">
+          <ChangeInfo>
+            <Id>/change/{{id}}</Id>
+            <Status>PENDING</Status>
+            <SubmittedAt>2026-12-08T00:00:00.000Z</SubmittedAt>
+          </ChangeInfo>
+        </ChangeResourceRecordSetsResponse>""".replace("{{id}}", CHANGE_ID));
+  }
+
+  private void createTenant(Request request, HTTPResponse res) throws IOException {
+    Matcher domains = Pattern.compile("<Domain>([^<]+)</Domain>").matcher(request.body());
+    while (domains.find()) {
+      tenantDomains.add(domains.group(1));
+    }
+
+    tenantEnabled = true;
+    tenantVersion.set(1);
+    reads.remove("tenant");
+    res.setHeader("ETag", "E1");
+    respond(res, 201, "text/xml", tenant("InProgress"));
+  }
+
+  private void handle(HTTPRequest req, HTTPResponse res) throws IOException {
+    String method = req.getMethod().name();
+    String path = req.getPath();
+    Map<String, String> headers = new HashMap<>();
+    for (String name : List.of("Authorization", "Content-Type", "If-Match", "X-Amz-Target")) {
+      if (req.getHeader(name) != null) {
+        headers.put(name, req.getHeader(name));
+      }
+    }
+
+    Request request = new Request(method, path, req.getQueryString(), headers, new String(req.getBodyBytes(), StandardCharsets.UTF_8), stateProbe.get());
+    requests.add(request);
+
+    // A failure that a test asked for
+    for (Map.Entry<String, Integer> failure : failures.entrySet()) {
+      if ((method + " " + path).startsWith(failure.getKey())) {
+        boolean kubernetes = path.startsWith("/api");
+        respond(res, failure.getValue(), kubernetes ? "application/json" : "text/xml", kubernetes ? """
+            {"kind":"Status","status":"Failure","message":"The fake cloud answered with this error."}""" : cloudFrontError("AccessDenied"));
+        return;
+      }
+    }
+
+    if (path.startsWith("/api")) {
+      kubernetes(request, res);
+    } else if (path.equals("/2020-05-31/distribution-tenant") && method.equals("GET")) {
+      tenantByDomain(req, res);
+    } else if (path.equals("/2020-05-31/distribution-tenant") && method.equals("POST")) {
+      createTenant(request, res);
+    } else if (path.startsWith("/2020-05-31/distribution-tenant/")) {
+      tenantById(request, res);
+    } else if (path.startsWith("/2013-04-01/hostedzone/") && method.equals("POST")) {
+      changeRecords(request, res);
+    } else if (path.startsWith("/2013-04-01/hostedzone/") && method.equals("GET")) {
+      listRecords(req, res);
+    } else if (path.startsWith("/2013-04-01/change/")) {
+      respond(res, 200, "text/xml", """
+          <?xml version="1.0"?>
+          <GetChangeResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/">
+            <ChangeInfo>
+              <Id>/change/{{id}}</Id>
+              <Status>{{status}}</Status>
+              <SubmittedAt>2026-12-08T00:00:00.000Z</SubmittedAt>
+            </ChangeInfo>
+          </GetChangeResponse>""".replace("{{id}}", CHANGE_ID).replace("{{status}}", ready("change") ? "INSYNC" : "PENDING"));
+    } else if ("secretsmanager.GetSecretValue".equals(headers.get("X-Amz-Target"))) {
+      secret(res);
+    } else {
+      respond(res, 400, "text/plain", "The fake cloud does not know the request [" + method + " " + path + "]");
+    }
+  }
+
+  private void kubernetes(Request request, HTTPResponse res) throws IOException {
+    if (request.method().equals("PATCH")) {
+      // A changed Deployment has pods that must start again
+      if (!request.body().equals(objects.put(request.path(), request.body()))) {
+        reads.remove(request.path());
+      }
+
+      respond(res, 200, "application/json", "{}");
+      return;
+    }
+
+    if (!objects.containsKey(request.path())) {
+      respond(res, 404, "application/json", """
+          {"kind":"Status","status":"Failure","reason":"NotFound","code":404}""");
+      return;
+    }
+
+    // Kubernetes deletes a namespace in the background, and everything inside it goes with it
+    if (request.method().equals("DELETE")) {
+      deleting.add(request.path());
+      reads.remove(request.path());
+      respond(res, 202, "application/json", "{}");
+      return;
+    }
+
+    if (deleting.contains(request.path())) {
+      if (ready(request.path())) {
+        String namespace = request.path().substring(request.path().lastIndexOf("/namespaces/"));
+        objects.keySet().removeIf(path -> path.endsWith(namespace) || path.contains(namespace + "/"));
+        deleting.remove(request.path());
+        respond(res, 404, "application/json", """
+            {"kind":"Status","status":"Failure","reason":"NotFound","code":404}""");
+      } else {
+        respond(res, 200, "application/json", """
+            {
+              "status": {
+                "phase": "Terminating"
+              }
+            }""");
+      }
+
+      return;
+    }
+
+    respond(res, 200, "application/json", ready(request.path()) ? """
+        {
+          "metadata": {
+            "generation": 2
+          },
+          "status": {
+            "availableReplicas": 1,
+            "observedGeneration": 2,
+            "replicas": 1,
+            "updatedReplicas": 1
+          }
+        }""" : """
+        {
+          "metadata": {
+            "generation": 2
+          },
+          "status": {
+            "observedGeneration": 1,
+            "replicas": 1,
+            "updatedReplicas": 1
+          }
+        }""");
+  }
+
+  // Like Route 53, answers with the record of that name, or with the next record when there is none of that name.
+  private void listRecords(HTTPRequest req, HTTPResponse res) throws IOException {
+    String name = req.getURLParameter("name");
+    Optional<String> found = records.containsKey(name) ? Optional.of(name) : records.keySet().stream().sorted().findFirst();
+    String sets = found.map(record -> """
+        <ResourceRecordSet>
+          <Name>{{name}}.</Name>
+          <Type>CNAME</Type>
+          <TTL>300</TTL>
+          <ResourceRecords>
+            <ResourceRecord>
+              <Value>{{value}}</Value>
+            </ResourceRecord>
+          </ResourceRecords>
+        </ResourceRecordSet>""".replace("{{name}}", record).replace("{{value}}", records.get(record))).orElse("");
+    respond(res, 200, "text/xml", """
+        <?xml version="1.0"?>
+        <ListResourceRecordSetsResponse xmlns="https://route53.amazonaws.com/doc/2013-04-01/">
+          <ResourceRecordSets>{{sets}}</ResourceRecordSets>
+          <IsTruncated>false</IsTruncated>
+          <MaxItems>1</MaxItems>
+        </ListResourceRecordSetsResponse>""".replace("{{sets}}", sets));
+  }
+
+  // True once the thing has been read more times than it must report that it is not ready.
+  private boolean ready(String key) {
+    return reads.computeIfAbsent(key, k -> new AtomicInteger()).incrementAndGet() > notReadyReads;
+  }
+
+  private void respond(HTTPResponse res, int status, String contentType, String body) throws IOException {
+    res.setStatus(status);
+    res.setContentType(contentType);
+    res.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+  }
+
+  private void secret(HTTPResponse res) throws IOException {
+    // The secret's own JSON document is a string value, so its quotes, backslashes, and line breaks are escaped
+    String escaped = adminSecret.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
+    respond(res, 200, "application/x-amz-json-1.1", """
+        {
+          "ARN": "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin",
+          "Name": "admin",
+          "SecretString": "{{secret}}"
+        }""".replace("{{secret}}", escaped));
+  }
+
+  // The tenant in the form that CloudFront returns it.
+  private String tenant(String status) {
+    return tenant(status, tenantEnabled);
+  }
+
+  private String tenant(String status, boolean enabled) {
+    String domains = tenantDomains.stream().map(domain -> """
+        <member>
+          <Domain>{{domain}}</Domain>
+          <Status>active</Status>
+        </member>""".replace("{{domain}}", domain)).collect(Collectors.joining());
+    return """
+        <?xml version="1.0"?>
+        <DistributionTenant xmlns="http://cloudfront.amazonaws.com/doc/2020-05-31/">
+          <Id>{{id}}</Id>
+          <DistributionId>dist_test</DistributionId>
+          <Domains>{{domains}}</Domains>
+          <Parameters>
+            <member>
+              <Name>durableId</Name>
+              <Value>{{durableId}}</Value>
+            </member>
+          </Parameters>
+          <ConnectionGroupId>cg_test</ConnectionGroupId>
+          <Enabled>{{enabled}}</Enabled>
+          <Status>{{status}}</Status>
+        </DistributionTenant>""".replace("{{id}}", TENANT_ID)
+                                .replace("{{domains}}", domains)
+                                .replace("{{durableId}}", tenantDomains.getFirst().substring(0, tenantDomains.getFirst().indexOf('.')))
+                                .replace("{{enabled}}", String.valueOf(enabled))
+                                .replace("{{status}}", status);
+  }
+
+  private void tenantByDomain(HTTPRequest req, HTTPResponse res) throws IOException {
+    String domain = req.getURLParameter("domain");
+    if (tenantDomains.contains(domain)) {
+      res.setHeader("ETag", "E" + tenantVersion.get());
+      respond(res, 200, "text/xml", tenant("Deployed"));
+    } else {
+      respond(res, 404, "text/xml", cloudFrontError("EntityNotFound"));
+    }
+  }
+
+  // Reads, changes, or deletes the tenant. Like CloudFront, it refuses to delete a tenant that is turned on, or one
+  // at another version than the request names.
+  private void tenantById(Request request, HTTPResponse res) throws IOException {
+    if (tenantDomains.isEmpty()) {
+      respond(res, 404, "text/xml", cloudFrontError("EntityNotFound"));
+      return;
+    }
+
+    switch (request.method()) {
+      case "DELETE" -> {
+        if (!("E" + tenantVersion.get()).equals(request.headers().get("If-Match"))) {
+          respond(res, 412, "text/xml", cloudFrontError("PreconditionFailed"));
+        } else if (tenantEnabled) {
+          respond(res, 409, "text/xml", cloudFrontError("ResourceNotDisabled"));
+        } else {
+          tenantDomains.clear();
+          res.setStatus(204);
+        }
+      }
+      case "PUT" -> {
+        tenantEnabled = Boolean.parseBoolean(text(request.body(), "Enabled"));
+        tenantStaleReads.set(staleTenantReads);
+        reads.remove("tenant");
+        res.setHeader("ETag", "E" + tenantVersion.incrementAndGet());
+        respond(res, 200, "text/xml", tenant("InProgress"));
+      }
+      default -> {
+        if (tenantStaleReads.getAndUpdate(left -> Math.max(0, left - 1)) > 0) {
+          res.setHeader("ETag", "E" + (tenantVersion.get() - 1));
+          respond(res, 200, "text/xml", tenant("Deployed", !tenantEnabled));
+        } else {
+          res.setHeader("ETag", "E" + tenantVersion.get());
+          respond(res, 200, "text/xml", tenant(ready("tenant") ? "Deployed" : "InProgress"));
+        }
+      }
+    }
+  }
+
+  /**
+   * A request that the fake cloud received.
+   *
+   * @param state The state of the deployment when the request arrived, if a test set the probe.
+   */
+  public record Request(String method, String path, String query, Map<String, String> headers, String body, DeploymentState state) {
+  }
+}

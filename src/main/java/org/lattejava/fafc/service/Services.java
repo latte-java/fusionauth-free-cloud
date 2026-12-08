@@ -16,6 +16,7 @@ public class Services {
   private static DeploymentService deploymentService;
   private static MembershipService membershipService;
   private static OrganizationService organizationService;
+  private static ProvisioningService provisioningService;
 
   public static DatabaseService databaseService() {
     return databaseService;
@@ -29,9 +30,14 @@ public class Services {
     // The database service owns the connection pool and the jOOQ context, so it must exist before any service that
     // uses it.
     databaseService = new DatabaseService(config);
-    deploymentService = new DeploymentService(databaseService);
+    provisioningService = new ProvisioningService(config, databaseService);
+    deploymentService = new DeploymentService(databaseService, provisioningService);
     membershipService = new MembershipService(databaseService);
     organizationService = new OrganizationService(databaseService);
+
+    // Both run in the background and do nothing when provisioning is off
+    provisioningService.startImageCache();
+    provisioningService.resume();
   }
 
   public static MembershipService membershipService() {
@@ -42,7 +48,16 @@ public class Services {
     return organizationService;
   }
 
+  public static ProvisioningService provisioningService() {
+    return provisioningService;
+  }
+
   public static void shutdown() {
+    // Provisioning uses the database, so it stops first
+    if (provisioningService != null) {
+      provisioningService.close();
+    }
+
     if (databaseService != null) {
       databaseService.close();
     }

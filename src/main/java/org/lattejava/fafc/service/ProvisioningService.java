@@ -1,0 +1,468 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc.service;
+
+import module java.base;
+import module org.lattejava.fafc;
+import module software.amazon.awssdk.auth;
+import module software.amazon.awssdk.awscore;
+import module software.amazon.awssdk.core;
+import module software.amazon.awssdk.http;
+import module software.amazon.awssdk.http.urlconnection;
+import module software.amazon.awssdk.regions;
+import module software.amazon.awssdk.services.cloudfront;
+import module software.amazon.awssdk.services.route53;
+import module software.amazon.awssdk.services.secretsmanager;
+
+import org.lattejava.web.Configuration;
+
+/**
+ * Creates an organization's FusionAuth instance in AWS, and records each step in the deployment as it starts:
+ *
+ * <ol>
+ *   <li>The database and its role, in the shared RDS PostgreSQL server.</li>
+ *   <li>The namespace, the FusionAuth pod, and what the pod needs, in the EKS cluster.</li>
+ *   <li>A wait for FusionAuth to start.</li>
+ *   <li>The CloudFront tenant that holds the instance's names, and the DNS record of the cloud name.</li>
+ * </ol>
+ *
+ * <p>Every step can be run again for the same instance. A deployment that was interrupted starts again from the first
+ * step, which also replaces the database password, because the password is never stored by this app.
+ *
+ * <p>It also deletes an instance: the DNS record, the CloudFront tenant, the namespace, the database, and at the end
+ * the organization. Deleting can be run again in the same way.
+ *
+ * <p>The work runs in the background. Only one app process works on an instance at a time: a process first claims the
+ * deployment in the database, and renews the claim while it works. A timer starts again whatever is unfinished and
+ * unclaimed, which is how work that failed, or that belonged to a process that stopped, is tried again.
+ *
+ * <p>The service does nothing unless the {@code provisioning.enabled} setting is true.
+ */
+public class ProvisioningService {
+  private static final System.Logger LOG = System.getLogger(ProvisioningService.class.getName());
+  // The longest wait before work that keeps failing is tried again
+  private static final Duration MAX_RETRY_DELAY = Duration.ofMinutes(15);
+  private static final String PASSWORD_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  private static final int PASSWORD_LENGTH = 32;
+  private static final SecureRandom RANDOM = new SecureRandom();
+  private final List<AutoCloseable> closeables = new ArrayList<>();
+  private final ClusterProvisioner cluster;
+  private final DatabaseProvisioner database;
+  private final DatabaseService databaseService;
+  private final EdgeProvisioner edge;
+  private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+  // Names this app process in the claims that it holds. A new name for every start, so that a process that starts
+  // again never mistakes the claims of the one before it for its own.
+  private final String owner = UUID.randomUUID().toString();
+  // The organizations whose last try failed, and when each may be tried again
+  private final Map<UUID, Retry> retries = new ConcurrentHashMap<>();
+  // The organizations whose instance this process is working on right now, so that it never starts the same one twice
+  private final Map<UUID, Job> running = new ConcurrentHashMap<>();
+  private final ProvisioningSettings settings;
+  private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("provisioning-timer").factory());
+  private final AtomicBoolean timerStarted = new AtomicBoolean();
+
+  public ProvisioningService(Configuration config, DatabaseService databaseService) {
+    this.databaseService = databaseService;
+    this.settings = ProvisioningSettings.from(config);
+    if (!settings.enabled()) {
+      this.cluster = null;
+      this.database = null;
+      this.edge = null;
+      return;
+    }
+
+    // The default chain finds the credentials of an EKS pod, and of a developer who has logged in with the AWS CLI
+    AwsCredentialsProvider credentials = DefaultCredentialsProvider.builder().build();
+    SdkHttpClient http = UrlConnectionHttpClient.create();
+    Region region = Region.of(settings.awsRegion());
+    closeables.add(http);
+
+    // CloudFront and Route 53 are global services, which the SDK reaches through the global region
+    CloudFrontClient cloudFront = client(CloudFrontClient.builder(), credentials, http, Region.AWS_GLOBAL);
+    Route53Client route53 = client(Route53Client.builder(), credentials, http, Region.AWS_GLOBAL);
+    SecretsManagerClient secretsManager = client(SecretsManagerClient.builder(), credentials, http, region);
+
+    Poller poller = new Poller(settings.pollInterval(), settings.timeout());
+    EKSToken token = new EKSToken(credentials, settings.awsRegion(), settings.cluster());
+    KubernetesClient kubernetes = new KubernetesClient(settings.kubernetesURL(), settings.certificateAuthority(), token);
+    this.cluster = new ClusterProvisioner(settings, kubernetes, poller);
+    this.database = new DatabaseProvisioner(settings, secretsManager);
+    this.edge = new EdgeProvisioner(settings, cloudFront, route53, poller);
+  }
+
+  private static String newPassword() {
+    StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
+    for (int i = 0; i < PASSWORD_LENGTH; i++) {
+      password.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
+    }
+
+    return password.toString();
+  }
+
+  /**
+   * Stops the background work, gives it a short time to release its claims, and closes the AWS clients.
+   */
+  public void close() {
+    timer.shutdownNow();
+    executor.shutdownNow();
+    try {
+      if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+        LOG.log(System.Logger.Level.WARNING, "The background work did not stop in [5] seconds. Its claims end by themselves");
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+    }
+
+    for (AutoCloseable closeable : closeables) {
+      try {
+        closeable.close();
+      } catch (Exception e) {
+        LOG.log(System.Logger.Level.WARNING, "Unable to close an AWS client", e);
+      }
+    }
+  }
+
+  /**
+   * Deletes everything that {@link #provision(Organization, Deployment)} created for the instance, and then the
+   * organization. Returns when all of it is gone. The data in the instance's database cannot be recovered.
+   *
+   * @param organization The organization that the instance is for.
+   * @param deployment   The organization's deployment.
+   * @throws ProvisioningException If a step fails. Whatever was not deleted yet, and the organization, remain.
+   * @throws IllegalStateException If provisioning is not enabled.
+   */
+  public void delete(Organization organization, Deployment deployment) {
+    if (!settings.enabled()) {
+      throw new IllegalStateException("Provisioning is not enabled. Set [provisioning.enabled] to [true]");
+    }
+
+    Instance instance = new Instance(organization, deployment);
+
+    // The names go first, so that nothing sends a request to an instance that is partly gone
+    edge.deleteRecord(instance);
+    edge.deleteTenant(instance);
+
+    // The pod goes before its database, so that the database has no open connections
+    cluster.delete(instance);
+    database.drop(instance);
+
+    // The organization goes last. Until then, a restart of the app finds the deployment and deletes what is left.
+    databaseService.deleteOrganization(organization.id());
+  }
+
+  /**
+   * @return True if this app creates instances. False leaves every deployment on its first step.
+   */
+  public boolean enabled() {
+    return settings.enabled();
+  }
+
+  /**
+   * Creates the instance, and returns when it is reachable at its cloud name. The deployment's state is stored as each
+   * step starts, and is {@link DeploymentState#DONE} at the end.
+   *
+   * @param organization The organization that the instance is for.
+   * @param deployment   The organization's deployment.
+   * @throws ProvisioningException If a step fails. The deployment stays on the step that failed.
+   * @throws IllegalStateException If provisioning is not enabled.
+   */
+  public void provision(Organization organization, Deployment deployment) {
+    if (!settings.enabled()) {
+      throw new IllegalStateException("Provisioning is not enabled. Set [provisioning.enabled] to [true]");
+    }
+
+    Instance instance = new Instance(organization, deployment);
+    Progress progress = new Progress(deployment);
+    String password = newPassword();
+
+    progress.advance(DeploymentState.CREATING_DATABASE);
+    database.create(instance, password);
+
+    progress.advance(DeploymentState.CREATING_SERVER);
+    cluster.deploy(instance, database.url(instance), password);
+
+    progress.advance(DeploymentState.STARTING_FUSIONAUTH);
+    cluster.awaitReady(instance);
+
+    // The tenant comes before the record, so the cloud name never points at a CloudFront that does not know it
+    progress.advance(DeploymentState.CONFIGURING_DNS);
+    edge.createTenant(instance);
+    edge.createRecord(instance);
+
+    progress.advance(DeploymentState.DONE);
+  }
+
+  /**
+   * Starts, in the background, every unfinished deployment that no app process is working on: the ones being created,
+   * and the ones being deleted. It then keeps doing that on a timer. Call it once, when the app starts.
+   */
+  public void resume() {
+    if (!settings.enabled()) {
+      return;
+    }
+
+    startUnfinished();
+    startTimer();
+  }
+
+  /**
+   * Creates the instance in the background and returns at once. A failure is logged, and the work is tried again
+   * later. Does nothing if provisioning is not enabled, or if any app process is already working on the instance.
+   *
+   * @param organization The organization that the instance is for.
+   * @param deployment   The organization's deployment.
+   */
+  public void start(Organization organization, Deployment deployment) {
+    submit(organization, deployment, false);
+  }
+
+  /**
+   * Deletes the instance and the organization in the background and returns at once. A failure is logged, and the work
+   * is tried again later. If any app process is still working on the instance, this does nothing now, and the timer
+   * starts the deletion once that work has ended. Does nothing if provisioning is not enabled.
+   *
+   * @param organization The organization that the instance is for.
+   * @param deployment   The organization's deployment.
+   */
+  public void startDelete(Organization organization, Deployment deployment) {
+    submit(organization, deployment, true);
+  }
+
+  /**
+   * Makes every node of the cluster hold the FusionAuth image, in the background, so that new instances start faster.
+   * A failure is logged and does not stop the app. Call it once, when the app starts.
+   */
+  public void startImageCache() {
+    if (!settings.enabled()) {
+      return;
+    }
+
+    executor.execute(() -> {
+      try {
+        cluster.cacheImage();
+      } catch (Exception e) {
+        LOG.log(System.Logger.Level.ERROR, "Unable to cache the FusionAuth image [" + settings.image() + "] on the nodes", e);
+      }
+    });
+  }
+
+  private <B extends AwsClientBuilder<B, C> & SdkSyncClientBuilder<B, C>, C extends AutoCloseable> C client(B builder, AwsCredentialsProvider credentials, SdkHttpClient http, Region region) {
+    builder.credentialsProvider(credentials).region(region);
+    builder.httpClient(http);
+    if (settings.awsEndpoint() != null) {
+      builder.endpointOverride(settings.awsEndpoint());
+    }
+
+    C client = builder.build();
+    closeables.add(client);
+    return client;
+  }
+
+  // Notes that the work on an organization failed, and returns how long to wait before the next try. The wait doubles
+  // with every failure in a row.
+  private Duration failed(UUID organizationId) {
+    Retry retry = retries.compute(organizationId, (id, last) -> {
+      int failures = last == null ? 1 : last.failures() + 1;
+      Duration delay = settings.retryInterval().multipliedBy(1L << Math.min(failures - 1, 16));
+      return new Retry(failures, delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay, Instant.now());
+    });
+    return retry.delay();
+  }
+
+  // Gives up the claim on a deployment. The thread may have been interrupted to stop its work, which would also stop
+  // the database call, so the interrupt is put aside until the claim is released.
+  private void release(UUID organizationId) {
+    boolean interrupted = Thread.interrupted();
+    try {
+      databaseService.releaseDeploymentClaim(organizationId, owner);
+    } catch (RuntimeException e) {
+      LOG.log(System.Logger.Level.WARNING, "Unable to release the claim on the deployment of the organization [" + organizationId +
+          "]. The claim ends by itself in [" + settings.claimDuration().toSeconds() + "] seconds", e);
+    } finally {
+      if (interrupted) {
+        Thread.currentThread().interrupt();
+      }
+    }
+  }
+
+  // Keeps the claims of the work that is running here, and stops any work whose claim another process has taken.
+  // That can only happen when this process could not renew a claim for as long as the claim lasts.
+  private void renewClaims() {
+    try {
+      Set<UUID> claimed = new HashSet<>();
+      running.forEach((id, job) -> {
+        if (job.claimed) {
+          claimed.add(id);
+        }
+      });
+      if (claimed.isEmpty()) {
+        return;
+      }
+
+      Set<UUID> renewed = databaseService.renewDeploymentClaims(claimed, owner, Instant.now().plus(settings.claimDuration()));
+      for (UUID id : claimed) {
+        // A deployment that is gone was deleted by the work itself, which is about to end
+        Job job = running.get(id);
+        if (renewed.contains(id) || job == null || !job.claimed || databaseService.findDeployment(id).isEmpty()) {
+          continue;
+        }
+
+        LOG.log(System.Logger.Level.WARNING, "Another app process has claimed the deployment of the organization [" + id + "]. Stopping the work on it here");
+        job.task.cancel(true);
+      }
+    } catch (RuntimeException e) {
+      LOG.log(System.Logger.Level.ERROR, "Unable to renew the claims on the deployments that are being worked on", e);
+    }
+  }
+
+  private void startTimer() {
+    if (!timerStarted.compareAndSet(false, true)) {
+      return;
+    }
+
+    // A claim is renewed three times before it would end
+    long renew = Math.max(1, settings.claimDuration().toMillis() / 3);
+    long retry = settings.retryInterval().toMillis();
+    try {
+      timer.scheduleWithFixedDelay(this::renewClaims, renew, renew, TimeUnit.MILLISECONDS);
+      timer.scheduleWithFixedDelay(this::startUnfinished, retry, retry, TimeUnit.MILLISECONDS);
+    } catch (RejectedExecutionException e) {
+      // The service was closed
+    }
+  }
+
+  // Starts every unfinished deployment, except one that failed a short time ago. A deployment that this or another
+  // process is working on is skipped when it is started.
+  private void startUnfinished() {
+    try {
+      Instant now = Instant.now();
+      for (Deployment deployment : databaseService.listDeploymentsInProgress()) {
+        Retry retry = retries.get(deployment.organizationId());
+        if (retry != null && now.isBefore(retry.failedAt().plus(retry.delay()))) {
+          continue;
+        }
+
+        Optional<Organization> organization = databaseService.findOrganization(deployment.organizationId());
+        if (organization.isEmpty()) {
+          continue;
+        }
+
+        submit(organization.get(), deployment, deployment.state() == DeploymentState.DELETING);
+      }
+    } catch (RuntimeException e) {
+      LOG.log(System.Logger.Level.ERROR, "Unable to start the unfinished deployments", e);
+    }
+  }
+
+  // Claims the deployment and starts the work on it. Does nothing if this or another process is working on it.
+  private void submit(Organization organization, Deployment deployment, boolean deleting) {
+    if (!settings.enabled()) {
+      return;
+    }
+
+    UUID id = organization.id();
+    Job job = new Job(organization, deployment, deleting);
+    if (running.putIfAbsent(id, job) != null) {
+      return;
+    }
+
+    boolean started = false;
+    try {
+      Instant now = Instant.now();
+      if (!databaseService.claimDeployment(id, owner, now, now.plus(settings.claimDuration()))) {
+        return;
+      }
+
+      job.claimed = true;
+      startTimer();
+      executor.execute(job.task);
+      started = true;
+    } catch (RejectedExecutionException e) {
+      // The service was closed
+    } catch (RuntimeException e) {
+      LOG.log(System.Logger.Level.ERROR, "Unable to claim the deployment of the organization [" + id + "]. It is tried again by the timer", e);
+    } finally {
+      if (!started) {
+        if (job.claimed) {
+          job.claimed = false;
+          release(id);
+        }
+
+        running.remove(id, job);
+      }
+    }
+  }
+
+  // The work of one job: create or delete the instance, note a failure so that it is tried again, and give up the
+  // claim.
+  private void work(Job job, Organization organization, Deployment deployment, boolean deleting) {
+    UUID id = organization.id();
+    try {
+      if (deleting) {
+        delete(organization, deployment);
+        LOG.log(System.Logger.Level.INFO, "Deleted the instance [" + deployment.durableId() + "] of the cloud id [" + organization.cloudId() + "]");
+      } else {
+        provision(organization, deployment);
+        LOG.log(System.Logger.Level.INFO, "Created the instance [" + deployment.durableId() + "] for the cloud id [" + organization.cloudId() + "]");
+      }
+
+      retries.remove(id);
+    } catch (Exception e) {
+      Duration delay = failed(id);
+      LOG.log(System.Logger.Level.ERROR, "Unable to " + (deleting ? "delete" : "create") + " the instance [" + deployment.durableId() + "] " +
+          (deleting ? "of" : "for") + " the cloud id [" + organization.cloudId() + "]. It is tried again in [" + delay.toSeconds() + "] seconds", e);
+    } finally {
+      // The claim is renewed only while the job holds it, so the job lets go of it before it is released
+      job.claimed = false;
+      release(id);
+      running.remove(id, job);
+    }
+  }
+
+  /**
+   * The work on one instance that this process has started.
+   */
+  private class Job {
+    private final FutureTask<Void> task;
+    // True while this process holds the claim on the deployment for this job
+    private volatile boolean claimed;
+
+    private Job(Organization organization, Deployment deployment, boolean deleting) {
+      this.task = new FutureTask<>(() -> work(this, organization, deployment, deleting), null);
+    }
+  }
+
+  /**
+   * Stores the state of one deployment as its steps start. A deployment that is started again keeps the furthest
+   * state it has reached, so the progress page never goes backward.
+   */
+  private class Progress {
+    private final UUID organizationId;
+    private DeploymentState state;
+
+    private Progress(Deployment deployment) {
+      this.organizationId = deployment.organizationId();
+      this.state = deployment.state();
+    }
+
+    private void advance(DeploymentState next) {
+      if (next.ordinal() > state.ordinal()) {
+        databaseService.updateDeploymentState(organizationId, next);
+        state = next;
+      }
+    }
+  }
+
+  /**
+   * A failed try of the work on one organization.
+   *
+   * @param failures How many tries in a row have failed.
+   * @param delay    How long to wait before the next try.
+   * @param failedAt When the last try failed.
+   */
+  private record Retry(int failures, Duration delay, Instant failedAt) {
+  }
+}

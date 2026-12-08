@@ -86,6 +86,87 @@ public class OrganizationControllerTest extends BaseTest {
     assertTrue(db.findOrganizationByCloudId("anonymous").isEmpty());
   }
 
+  @Test
+  public void delete() throws Exception {
+    // Use case: An owner deletes their organization from the account home page. With provisioning off there is no
+    // instance to delete, so the organization is gone at once and the user is sent on to create a new one.
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("delete-test", DeploymentState.DONE);
+    Organization other = insertOrganization("other", "Other");
+    insertDeployment(other, DeploymentState.DONE);
+
+    test.post("/account/organizations/delete")
+        .assertRedirect(303, "/account/")
+        .reset(ResetItem.Request);
+
+    // The organization, its members, and its deployment are gone. Another organization is untouched.
+    assertTrue(db.findOrganization(organization.id()).isEmpty());
+    assertTrue(db.listMembers(organization.id()).isEmpty());
+    assertTrue(db.findDeployment(organization.id()).isEmpty());
+    assertTrue(db.findDeployment(other.id()).isPresent());
+
+    test.get("/account/")
+        .assertRedirect(303, "/account/organizations/new");
+  }
+
+  @Test
+  public void delete_noOrganization() throws Exception {
+    // Use case: A user without an organization has nothing to delete, and is sent to the form that creates one.
+    oidc.login("test@fusionauth.io", "password");
+    Organization other = insertOrganization("other", "Other");
+
+    test.post("/account/organizations/delete")
+        .assertRedirect(303, "/account/organizations/new");
+
+    assertTrue(db.findOrganization(other.id()).isPresent());
+  }
+
+  @Test(dataProvider = "unfinishedStates")
+  public void delete_notDeployed(DeploymentState state) throws Exception {
+    // Use case: An organization whose instance is still being created, or is already being deleted, cannot be
+    // deleted. The user is sent to the progress page and nothing changes.
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("delete-test", state);
+
+    test.post("/account/organizations/delete")
+        .assertRedirect(303, "/account/deployment/progress");
+
+    assertTrue(db.findOrganization(organization.id()).isPresent());
+    assertEquals(db.findDeployment(organization.id()).orElseThrow().state(), state);
+  }
+
+  @Test
+  public void delete_notLoggedIn() {
+    // Use case: A request without a login cannot delete anything. It is sent to the login path.
+    Organization organization = insertOrganization("delete-test", "Delete Test");
+    insertDeployment(organization, DeploymentState.DONE);
+
+    test.post("/account/organizations/delete")
+        .assertRedirect(302, "/login");
+
+    assertTrue(db.findOrganization(organization.id()).isPresent());
+  }
+
+  @Test(dataProvider = "notOwners")
+  public void delete_notOwner(Role role, MembershipState state) throws Exception {
+    // Use case: Only an owner that has accepted the membership may delete the organization. Anyone else is refused
+    // and nothing changes.
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("delete-test", DeploymentState.DONE);
+    try (var c = connection(); var s = c.prepareStatement("UPDATE members SET role = ?, state = ? WHERE organization_id = ?")) {
+      s.setString(1, role.name());
+      s.setString(2, state.name());
+      s.setObject(3, organization.id());
+      assertEquals(s.executeUpdate(), 1);
+    }
+
+    test.post("/account/organizations/delete")
+        .assertStatus(403);
+
+    assertTrue(db.findOrganization(organization.id()).isPresent());
+    assertEquals(db.findDeployment(organization.id()).orElseThrow().state(), DeploymentState.DONE);
+  }
+
   @DataProvider
   public Object[][] invalidForms() {
     return new Object[][]{
@@ -100,6 +181,26 @@ public class OrganizationControllerTest extends BaseTest {
         {Map.of("cloud_id", "acme_inc", "name", "Acme"), "The cloud id [acme_inc] is not valid. Use lowercase letters, numbers, and hyphens only.", "Acme", "acme_inc"},
         {Map.of("cloud_id", "durable", "name", "Acme"), "The cloud id [durable] is reserved.", "Acme", "durable"},
         {Map.of("cloud_id", "Taken", "name", "Acme"), "The cloud id [taken] is already taken.", "Acme", "taken"}
+    };
+  }
+
+  @DataProvider
+  public Object[][] notOwners() {
+    return new Object[][]{
+        {Role.CONTRIBUTOR, MembershipState.ACTIVE},
+        {Role.CONTRIBUTOR, MembershipState.PENDING},
+        {Role.OWNER, MembershipState.PENDING}
+    };
+  }
+
+  @DataProvider
+  public Object[][] unfinishedStates() {
+    return new Object[][]{
+        {DeploymentState.CREATING_DATABASE},
+        {DeploymentState.CREATING_SERVER},
+        {DeploymentState.STARTING_FUSIONAUTH},
+        {DeploymentState.CONFIGURING_DNS},
+        {DeploymentState.DELETING}
     };
   }
 

@@ -33,7 +33,7 @@
             <from>t -&gt; t == null ? null : java.time.Instant.ofEpochMilli(t)</from>
             <to>u -&gt; u == null ? null : u.toEpochMilli()</to>
           </lambdaConverter>
-          <includeExpression>.*\.(created_at|invited_at|joined_at)</includeExpression>
+          <includeExpression>.*\.(claim_expires_at|created_at|invited_at|joined_at)</includeExpression>
         </forcedType>
 
         <!-- deployments.state -> DeploymentState -->

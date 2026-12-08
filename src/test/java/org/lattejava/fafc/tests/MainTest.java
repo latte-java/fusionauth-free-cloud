@@ -42,7 +42,26 @@ public class MainTest extends BaseTest {
                                     .contains("test@fusionauth.io")
                                     .contains("https://home-test.fusionauth-free.cloud")
                                     .contains(created)
-                                    .contains("Go to your instance"));
+                                    .contains("Go to your instance")
+                                    .contains("<form method=\"post\" action=\"/account/organizations/delete\" data-confirm=\"Delete the instance home-test.fusionauth-free.cloud? Everything stored in it is deleted and cannot be recovered.\">")
+                                    .contains("Delete instance")
+                                    .contains("<script src=\"/static/js/ConfirmSubmit-0.1.0.js\"></script>"));
+  }
+
+  @Test
+  public void home_notOwner() throws Exception {
+    // Use case: A member that is not an owner sees the account home page without the button that deletes the
+    // instance.
+    var string = new StringBodyAsserter();
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("home-test", DeploymentState.DONE);
+    setRole(organization, Role.CONTRIBUTOR);
+
+    test.get("/account/")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("Go to your instance")
+                                    .doesNotContain("/account/organizations/delete")
+                                    .doesNotContain("Delete instance"));
   }
 
   @Test
@@ -97,7 +116,9 @@ public class MainTest extends BaseTest {
         {null},
         {DeploymentState.CREATING_DATABASE},
         {DeploymentState.CREATING_SERVER},
-        {DeploymentState.STARTING_FUSIONAUTH}
+        {DeploymentState.STARTING_FUSIONAUTH},
+        {DeploymentState.CONFIGURING_DNS},
+        {DeploymentState.DELETING}
     };
   }
 }

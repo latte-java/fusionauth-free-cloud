@@ -1,0 +1,16 @@
+# Tells the gateway to send requests for the instance's origin name to the instance.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: fusionauth
+  namespace: "{{namespace}}"
+spec:
+  parentRefs:
+    - name: "{{gatewayName}}"
+      namespace: "{{gatewayNamespace}}"
+  hostnames:
+    - "{{originHost}}"
+  rules:
+    - backendRefs:
+        - name: fusionauth
+          port: 9011

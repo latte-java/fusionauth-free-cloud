@@ -65,7 +65,7 @@ public class DatabaseService {
   }
 
   private static Deployment toDeployment(DeploymentsRecord r) {
-    return new Deployment(r.getOrganizationId(), r.getState(), r.getCreatedAt());
+    return new Deployment(r.getOrganizationId(), r.getDurableId(), r.getState(), r.getCreatedAt());
   }
 
   private static Member toMember(MembersRecord r) {
@@ -87,6 +87,28 @@ public class DatabaseService {
   /**
    * Closes the underlying connection pool. Invoked from {@code Services.shutdown()}.
    */
+  /**
+   * Claims the work on a deployment for one app process, so that no other process does the same work at the same
+   * time. The claim is given when nobody holds one, when the process holds it already, or when the claim of another
+   * process has ended.
+   *
+   * @param organizationId The organization of the deployment.
+   * @param owner          The name of the app process.
+   * @param now            The current time, which ends any claim that expires before it.
+   * @param expiresAt      When the new claim ends, unless it is renewed.
+   * @return True if the process now holds the claim.
+   */
+  public boolean claimDeployment(UUID organizationId, String owner, Instant now, Instant expiresAt) {
+    return dsl.update(DEPLOYMENTS)
+              .set(DEPLOYMENTS.CLAIMED_BY, owner)
+              .set(DEPLOYMENTS.CLAIM_EXPIRES_AT, expiresAt)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .and(DEPLOYMENTS.CLAIMED_BY.isNull()
+                                         .or(DEPLOYMENTS.CLAIMED_BY.eq(owner))
+                                         .or(DEPLOYMENTS.CLAIM_EXPIRES_AT.lt(now)))
+              .execute() == 1;
+  }
+
   public void close() {
     dataSource.close();
   }
@@ -143,6 +165,7 @@ public class DatabaseService {
   public void insertDeployment(Deployment deployment) {
     dsl.insertInto(DEPLOYMENTS)
        .set(DEPLOYMENTS.ORGANIZATION_ID, deployment.organizationId())
+       .set(DEPLOYMENTS.DURABLE_ID, deployment.durableId())
        .set(DEPLOYMENTS.STATE, deployment.state())
        .set(DEPLOYMENTS.CREATED_AT, deployment.createdAt())
        .execute();
@@ -169,6 +192,18 @@ public class DatabaseService {
        .execute();
   }
 
+  /**
+   * Lists the deployments that have not reached the last step.
+   *
+   * @return The deployments, oldest first.
+   */
+  public List<Deployment> listDeploymentsInProgress() {
+    return dsl.selectFrom(DEPLOYMENTS)
+              .where(DEPLOYMENTS.STATE.ne(DeploymentState.DONE))
+              .orderBy(DEPLOYMENTS.CREATED_AT, DEPLOYMENTS.ORGANIZATION_ID)
+              .fetch(DatabaseService::toDeployment);
+  }
+
   public List<Member> listMembers(UUID organizationId) {
     return dsl.selectFrom(MEMBERS)
               .where(MEMBERS.ORGANIZATION_ID.eq(organizationId))
@@ -188,6 +223,46 @@ public class DatabaseService {
               .where(MEMBERS.USER_ID.eq(userId))
               .orderBy(ORGANIZATIONS.NAME, ORGANIZATIONS.CLOUD_ID)
               .fetch(Records.mapping(Organization::new));
+  }
+
+  /**
+   * Gives up the claim of an app process on a deployment. Does nothing if the process does not hold the claim.
+   *
+   * @param organizationId The organization of the deployment.
+   * @param owner          The name of the app process.
+   */
+  public void releaseDeploymentClaim(UUID organizationId, String owner) {
+    dsl.update(DEPLOYMENTS)
+       .setNull(DEPLOYMENTS.CLAIMED_BY)
+       .setNull(DEPLOYMENTS.CLAIM_EXPIRES_AT)
+       .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+       .and(DEPLOYMENTS.CLAIMED_BY.eq(owner))
+       .execute();
+  }
+
+  /**
+   * Moves the end of the claims that an app process holds.
+   *
+   * @param organizationIds The organizations of the deployments.
+   * @param owner           The name of the app process.
+   * @param expiresAt       When the claims now end.
+   * @return The organizations whose claim the process still held, and so was renewed.
+   */
+  public Set<UUID> renewDeploymentClaims(Collection<UUID> organizationIds, String owner, Instant expiresAt) {
+    return new HashSet<>(dsl.update(DEPLOYMENTS)
+                            .set(DEPLOYMENTS.CLAIM_EXPIRES_AT, expiresAt)
+                            .where(DEPLOYMENTS.ORGANIZATION_ID.in(organizationIds))
+                            .and(DEPLOYMENTS.CLAIMED_BY.eq(owner))
+                            .returning(DEPLOYMENTS.ORGANIZATION_ID)
+                            .fetch()
+                            .getValues(DEPLOYMENTS.ORGANIZATION_ID));
+  }
+
+  public void updateDeploymentState(UUID organizationId, DeploymentState state) {
+    dsl.update(DEPLOYMENTS)
+       .set(DEPLOYMENTS.STATE, state)
+       .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+       .execute();
   }
 
   public void updateMemberRole(UUID organizationId, UUID userId, Role role) {

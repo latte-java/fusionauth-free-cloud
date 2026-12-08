@@ -13,12 +13,14 @@ import module org.lattejava.web;
  * The account home page. It needs {@link OrganizationSecurity} to have run.
  */
 public class HomeController {
+  private final MembershipService membershipService;
   private final OIDC<User> oidc;
   private final JTETemplates templates;
 
   public HomeController(OIDC<User> oidc, JTETemplates templates) {
     this.oidc = oidc;
     this.templates = templates;
+    this.membershipService = Services.membershipService();
   }
 
   public void home(HTTPRequest req, HTTPResponse res) throws IOException {
@@ -27,7 +29,7 @@ public class HomeController {
     LocalDate created = LocalDate.ofInstant(organization.createdAt(), ZoneOffset.UTC);
     templates.html("pages/home.jte", req, res,
         Map.of(
-            "view", new HomeView(user, organization.cloudId(), created)
+            "view", new HomeView(user, organization.cloudId(), created, membershipService.isOwner(organization.id(), user))
         )
     );
   }

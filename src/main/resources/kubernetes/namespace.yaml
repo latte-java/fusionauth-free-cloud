@@ -1,0 +1,8 @@
+# One namespace per instance. Everything else that belongs to the instance is created inside it.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "{{namespace}}"
+  labels:
+    app.kubernetes.io/managed-by: fusionauth-free-cloud
+    fusionauth-free.cloud/durable-id: "{{durableId}}"

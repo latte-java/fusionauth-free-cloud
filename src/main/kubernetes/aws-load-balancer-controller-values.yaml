@@ -1,0 +1,37 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# Settings of the AWS Load Balancer Controller Helm chart. src/main/scripts/install-gateway.sh installs the chart and
+# adds the cluster name, the region, and the VPC id.
+#
+# The controller has one job here: it keeps the IP addresses of the gateway pods registered in the target group of
+# the internal ALB. Terraform creates the ALB and the target group. Everything else the controller can do is off,
+# and its IAM role (cluster.tf) allows nothing else.
+
+replicaCount: 2
+
+# cluster.tf gives the IAM role to this service account in kube-system, through EKS Pod Identity.
+serviceAccount:
+  create: true
+  name: aws-load-balancer-controller
+
+defaultTargetType: ip
+
+# No Ingress is used, so no IngressClass is made.
+createIngressClassResource: false
+ingressClassParams:
+  create: false
+
+# Do not take over Services of type LoadBalancer.
+enableServiceMutatorWebhook: false
+
+enableShield: false
+enableWaf: false
+enableWafv2: false
+
+# Envoy Gateway is the only Gateway API controller.
+controllerConfig:
+  featureGates:
+    ALBGatewayAPI: false
+    GatewayListenerSet: false
+    NLBGatewayAPI: false

@@ -18,6 +18,10 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
   }
 
   dependencies {
+    // Generates the JSON readers for the `@JSON` records at compile time.
+    group(name: "compile-processors") {
+      dependency(id: "org.lattejava:json:0.4.3")
+    }
     group(name: "compile") {
       dependency(id: "com.zaxxer:HikariCP:7.0.2")
       // jOOQ's module-info `requires static` r2dbc-spi and reactive-streams, so javac needs them on the compile
@@ -30,6 +34,36 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
       dependency(id: "org.lattejava:web:0.12.1")
       dependency(id: "org.postgresql:postgresql:42.7.11")
       dependency(id: "org.reactivestreams:reactive-streams:1.0.4")
+      // HikariCP needs SLF4J 2 and the AWS SDK declares SLF4J 1.7, which Latte treats as incompatible. The SDK runs on 2.
+      dependency(id: "org.slf4j:slf4j-api:2.0.17", skipCompatibilityCheck: true)
+      // The AWS SDK: the three service clients, and the SDK's own modules that the app's code names. Latte puts only
+      // direct dependencies on the compile module-path, so each of those must be listed.
+      //
+      // The SDK's two default HTTP clients (Apache and Netty) are excluded from the service clients. The JDK-based URL
+      // connection client is used instead, which keeps about 20 JARs out of the bundle.
+      dependency(id: "software.amazon.awssdk:annotations:2.60.1")
+      dependency(id: "software.amazon.awssdk:auth:2.60.1")
+      dependency(id: "software.amazon.awssdk:aws-core:2.60.1")
+      dependency(id: "software.amazon.awssdk:cloudfront:2.60.1") {
+        exclusion(id: "software.amazon.awssdk:apache5-client")
+        exclusion(id: "software.amazon.awssdk:netty-nio-client")
+      }
+      dependency(id: "software.amazon.awssdk:http-auth-aws:2.60.1")
+      dependency(id: "software.amazon.awssdk:http-auth-spi:2.60.1")
+      dependency(id: "software.amazon.awssdk:http-client-spi:2.60.1")
+      dependency(id: "software.amazon.awssdk:identity-spi:2.60.1")
+      dependency(id: "software.amazon.awssdk:regions:2.60.1")
+      dependency(id: "software.amazon.awssdk:route53:2.60.1") {
+        exclusion(id: "software.amazon.awssdk:apache5-client")
+        exclusion(id: "software.amazon.awssdk:netty-nio-client")
+      }
+      dependency(id: "software.amazon.awssdk:sdk-core:2.60.1")
+      dependency(id: "software.amazon.awssdk:secretsmanager:2.60.1") {
+        exclusion(id: "software.amazon.awssdk:apache5-client")
+        exclusion(id: "software.amazon.awssdk:netty-nio-client")
+      }
+      dependency(id: "software.amazon.awssdk:url-connection-client:2.60.1")
+      dependency(id: "software.amazon.awssdk:utils:2.60.1")
     }
     // Build-only jOOQ code-generation tooling. Never compiled into the app or bundled; assembled into a
     // classpath only by the `codegen` target below.

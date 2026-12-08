@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/static/css/fontawesome-6.7.2.min.css">
   <link rel="stylesheet" href="/static/css/style.css">
   <link rel="stylesheet" href="/static/css/account.css">
+  <script src="/static/js/ConfirmSubmit-0.1.0.js"></script>
   <script src="/static/js/CopyButton-0.1.0.js"></script>
   <script src="/static/js/Navigation-0.1.0.js"></script>
 </head>

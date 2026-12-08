@@ -1,0 +1,91 @@
+# One FusionAuth node. See section 5.3 of the architecture document for the database pool settings.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fusionauth
+  namespace: "{{namespace}}"
+  labels:
+    app.kubernetes.io/name: fusionauth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fusionauth
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fusionauth
+      annotations:
+        # Changes whenever the database password changes, which makes Kubernetes replace the pod
+        fusionauth-free.cloud/secret-version: "{{secretVersion}}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: fusionauth
+          image: "{{image}}"
+          # The image tag is a fixed version, so a node that already holds the image never pulls it again
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9011
+          env:
+            - name: DATABASE_URL
+              value: "{{databaseURL}}"
+            - name: DATABASE_USERNAME
+              value: "{{databaseName}}"
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-database
+                  key: password
+            - name: DATABASE_MINIMUM_IDLE
+              value: "1"
+            - name: DATABASE_MAXIMUM_POOL_SIZE
+              value: "3"
+            - name: DATABASE_MAX_LIFETIME
+              value: "1800000"
+            - name: SEARCH_TYPE
+              value: database
+            - name: FUSIONAUTH_APP_RUNTIME_MODE
+              value: production
+            - name: FUSIONAUTH_APP_SILENT_MODE
+              value: "true"
+            - name: FUSIONAUTH_APP_MEMORY
+              value: 64M
+            # Returns freed native memory to the OS on a timer, and uses the lighter JIT compiler
+            - name: FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS
+              value: "-XX:TrimNativeHeapInterval=60000 -XX:TieredStopAtLevel=1"
+            # Limits the C library's memory pools
+            - name: MALLOC_ARENA_MAX
+              value: "2"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            # No CPU limit, because FusionAuth needs a full core for a short time when it starts
+            limits:
+              memory: 512Mi
+          # Up to five minutes to start, which covers creating the schema in a new database
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 2
+            failureThreshold: 150
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

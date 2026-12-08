@@ -28,3 +28,22 @@ CREATE TABLE members (
 );
 
 CREATE INDEX members_user_id_idx ON members(user_id);
+
+-- deployments: one per organization. Tracks how far the creation of the organization's FusionAuth instance has got.
+-- The states are listed in the order they happen. DELETING is an instance that is being removed, after which the
+-- organization is deleted.
+--
+-- The durable id is 32 random lowercase letters and digits. It never changes and is never issued again. Everything
+-- that belongs to an instance is named after it: the database, the role, the Kubernetes namespace, and the DNS names.
+--
+-- Only one app process may create or delete an instance at a time. claimed_by names the process that is doing it now,
+-- and claim_expires_at is when its claim ends unless it renews the claim. Both are null when no process is.
+CREATE TABLE deployments (
+  organization_id  UUID   PRIMARY KEY,
+  durable_id       TEXT   NOT NULL UNIQUE CHECK (durable_id ~ '^[a-z0-9]{32}$'),
+  state            TEXT   NOT NULL CHECK (state IN ('CREATING_DATABASE', 'CREATING_SERVER', 'STARTING_FUSIONAUTH', 'CONFIGURING_DNS', 'DONE', 'DELETING')),
+  claimed_by       TEXT,
+  claim_expires_at BIGINT,
+  created_at       BIGINT NOT NULL,
+  FOREIGN KEY (organization_id) REFERENCES organizations(id) ON DELETE CASCADE
+);

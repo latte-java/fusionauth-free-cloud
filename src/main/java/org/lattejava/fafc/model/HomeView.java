@@ -12,9 +12,10 @@ import module java.base;
 public record HomeView(
     User viewer,
     String cloudId,   // third piece of the instance DNS name
-    LocalDate created // day the instance was created
+    LocalDate created, // day the instance was created
+    boolean owner      // whether the viewer may delete the instance
 ) {
-  public static final String DOMAIN = "fusionauth-free.cloud";
+  public static final String DOMAIN = Instance.DOMAIN;
   private static final DateTimeFormatter CREATED_FORMAT = DateTimeFormatter.ofPattern("MMMM d, yyyy", Locale.US);
 
   public String createdDisplay() {

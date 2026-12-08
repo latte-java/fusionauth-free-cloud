@@ -11,8 +11,13 @@ public class OrganizationValidator {
   public static final int CLOUD_ID_MAX_LENGTH = 30;
   public static final int CLOUD_ID_MIN_LENGTH = 3;
   public static final int NAME_MAX_LENGTH = 100;
-  // Cloud ids that are DNS labels used by the platform itself.
-  public static final Set<String> RESERVED_CLOUD_IDS = Set.of("durable", "origin");
+  // Cloud ids that nobody may take. A cloud id becomes a DNS name of the platform's own domain, so these are the
+  // labels that the platform uses itself, and the ones that a visitor would take for the platform's own pages.
+  public static final Set<String> RESERVED_CLOUD_IDS = Set.of(
+      "account", "accounts", "admin", "api", "app", "auth", "billing", "blog", "cdn", "dashboard", "docs", "durable",
+      "ftp", "help", "login", "mail", "origin", "portal", "secure", "smtp", "sso", "staging", "static", "status",
+      "support", "www"
+  );
   private static final Pattern CLOUD_ID_CHARACTERS = Pattern.compile("[a-z0-9-]+");
   private final DatabaseService databaseService;
 

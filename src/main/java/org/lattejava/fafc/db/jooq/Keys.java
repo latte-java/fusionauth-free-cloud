@@ -31,6 +31,7 @@ public class Keys {
     // UNIQUE and PRIMARY KEY definitions
     // -------------------------------------------------------------------------
 
+    public static final UniqueKey<DeploymentsRecord> DEPLOYMENTS_DURABLE_ID_KEY = Internal.createUniqueKey(Deployments.DEPLOYMENTS, DSL.name("deployments_durable_id_key"), new TableField[] { Deployments.DEPLOYMENTS.DURABLE_ID }, true);
     public static final UniqueKey<DeploymentsRecord> DEPLOYMENTS_PKEY = Internal.createUniqueKey(Deployments.DEPLOYMENTS, DSL.name("deployments_pkey"), new TableField[] { Deployments.DEPLOYMENTS.ORGANIZATION_ID }, true);
     public static final UniqueKey<MembersRecord> MEMBERS_PKEY = Internal.createUniqueKey(Members.MEMBERS, DSL.name("members_pkey"), new TableField[] { Members.MEMBERS.ORGANIZATION_ID, Members.MEMBERS.USER_ID }, true);
     public static final UniqueKey<OrganizationsRecord> ORGANIZATIONS_CLOUD_ID_KEY = Internal.createUniqueKey(Organizations.ORGANIZATIONS, DSL.name("organizations_cloud_id_key"), new TableField[] { Organizations.ORGANIZATIONS.CLOUD_ID }, true);

@@ -10,11 +10,12 @@ import module org.lattejava.http;
 import module org.lattejava.web;
 
 /**
- * The form that a user without an organization must complete. A user that already has one is sent to the account home
- * page, so nobody can create a second organization here.
+ * The form that a user without an organization must complete, and the deletion of an organization. A user that
+ * already has an organization is sent to the account home page, so nobody can create a second one here.
  */
 public class OrganizationController {
   private final DeploymentService deploymentService;
+  private final MembershipService membershipService;
   private final OIDC<User> oidc;
   private final OrganizationService organizationService;
   private final JTETemplates templates;
@@ -23,6 +24,7 @@ public class OrganizationController {
     this.oidc = oidc;
     this.templates = templates;
     this.deploymentService = Services.deploymentService();
+    this.membershipService = Services.membershipService();
     this.organizationService = Services.organizationService();
   }
 
@@ -41,6 +43,21 @@ public class OrganizationController {
     } catch (ValidationException e) {
       renderForm(req, res, user, input, e.errors());
     }
+  }
+
+  /**
+   * Deletes the user's organization and its instance. It needs {@link OrganizationSecurity#deployed()} to have run.
+   * Only an owner may delete. The account home page then sends the user wherever the deletion has got to.
+   */
+  public void delete(HTTPRequest req, HTTPResponse res) {
+    Organization organization = OrganizationSecurity.organization(req);
+    if (!membershipService.isOwner(organization.id(), oidc.user())) {
+      res.setStatus(403);
+      return;
+    }
+
+    deploymentService.delete(organization);
+    res.sendRedirect(OrganizationSecurity.HOME_PATH, 303);
   }
 
   public void newForm(HTTPRequest req, HTTPResponse res) throws IOException {

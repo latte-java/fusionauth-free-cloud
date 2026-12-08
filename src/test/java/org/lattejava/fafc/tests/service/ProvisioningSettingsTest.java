@@ -1,0 +1,209 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc.tests.service;
+
+import module java.base;
+import module org.lattejava.fafc;
+import module org.testng;
+
+import java.nio.file.Files;
+
+import org.lattejava.web.Configuration;
+
+import static org.testng.Assert.*;
+
+@Test
+public class ProvisioningSettingsTest {
+  private static final Map<String, String> REQUIRED = Map.of(
+      "provisioning.aws.region", "us-east-2",
+      "provisioning.cloudfront.connectionGroupId", "cg_test",
+      "provisioning.cloudfront.distributionId", "dist_test",
+      "provisioning.database.url", "jdbc:postgresql://db.example.com:5432/postgres?sslmode=require",
+      "provisioning.fusionauth.image", "registry.example.com/fusionauth/fusionauth-app:1.70.1",
+      "provisioning.kubernetes.cluster", "fafc",
+      "provisioning.kubernetes.url", "https://cluster.example.com",
+      "provisioning.route53.zoneId", "Z0123456789TEST"
+  );
+  private static final Map<String, String> SECRET = Map.of("provisioning.database.secretARN", "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin");
+
+  // Builds the settings from the required values, a secret for the admin login, and the given changes. A null value
+  // removes a setting.
+  private static ProvisioningSettings settings(Map<String, String> changes) throws IOException {
+    Properties properties = new Properties();
+    properties.setProperty("provisioning.enabled", "true");
+    properties.putAll(REQUIRED);
+    properties.putAll(SECRET);
+    changes.forEach((name, value) -> {
+      if (value == null) {
+        properties.remove(name);
+      } else {
+        properties.setProperty(name, value);
+      }
+    });
+
+    Path file = Files.createTempFile("provisioning", ".properties");
+    try (Writer writer = Files.newBufferedWriter(file)) {
+      properties.store(writer, null);
+      return ProvisioningSettings.from(new Configuration(file));
+    } finally {
+      Files.delete(file);
+    }
+  }
+
+  @DataProvider
+  public Object[][] adminLogins() {
+    String missing = "Missing required configuration settings [provisioning.database.secretARN, or both provisioning.database.username and provisioning.database.password]";
+    Map<String, String> none = new HashMap<>();
+    none.put("provisioning.database.secretARN", null);
+    Map<String, String> usernameOnly = new HashMap<>(none);
+    usernameOnly.put("provisioning.database.username", "admin");
+    Map<String, String> passwordOnly = new HashMap<>(none);
+    passwordOnly.put("provisioning.database.password", "secret");
+    Map<String, String> both = new HashMap<>(usernameOnly);
+    both.put("provisioning.database.password", "secret");
+
+    return new Object[][]{
+        {Map.of(), null},
+        {both, null},
+        {none, missing},
+        {usernameOnly, missing},
+        {passwordOnly, missing}
+    };
+  }
+
+  @Test(dataProvider = "adminLogins")
+  public void adminLogin(Map<String, String> changes, String expectedMessage) throws IOException {
+    // Use case: The admin login must come from a secret, or from a username and a password together.
+    if (expectedMessage == null) {
+      assertTrue(settings(changes).enabled());
+    } else {
+      IllegalStateException e = expectThrows(IllegalStateException.class, () -> settings(changes));
+      assertEquals(e.getMessage(), expectedMessage);
+    }
+  }
+
+  @Test
+  public void defaults() throws IOException {
+    // Use case: The required settings are read as given, and every optional setting has a default.
+    ProvisioningSettings settings = settings(Map.of());
+    assertTrue(settings.enabled());
+    assertEquals(settings.awsRegion(), "us-east-2");
+    assertEquals(settings.cluster(), "fafc");
+    assertEquals(settings.connectionGroupId(), "cg_test");
+    assertEquals(settings.databaseSecretARN(), "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin");
+    assertEquals(settings.databaseURL(), "jdbc:postgresql://db.example.com:5432/postgres?sslmode=require");
+    assertEquals(settings.distributionId(), "dist_test");
+    assertEquals(settings.image(), "registry.example.com/fusionauth/fusionauth-app:1.70.1");
+    assertEquals(settings.kubernetesURL(), "https://cluster.example.com");
+    assertEquals(settings.zoneId(), "Z0123456789TEST");
+
+    // The optional settings.
+    assertNull(settings.awsEndpoint());
+    assertNull(settings.certificateAuthority());
+    assertEquals(settings.claimDuration(), Duration.ofMinutes(2));
+    assertEquals(settings.databaseInstanceURL(), settings.databaseURL());
+    assertNull(settings.databasePassword());
+    assertNull(settings.databaseUsername());
+    assertNull(settings.gatewayName());
+    assertEquals(settings.gatewayNamespace(), "envoy-gateway-system");
+    assertEquals(settings.pollInterval(), Duration.ofSeconds(2));
+    assertEquals(settings.retryInterval(), Duration.ofSeconds(30));
+    assertEquals(settings.timeout(), Duration.ofMinutes(15));
+    assertEquals(settings.vpcCIDR(), "10.0.0.0/16");
+  }
+
+  @Test
+  public void disabled() throws IOException {
+    // Use case: Provisioning is off unless it is turned on, and then no other setting is needed.
+    assertFalse(ProvisioningSettings.from(new Configuration(Path.of("non-existent"))).enabled());
+
+    Map<String, String> off = new HashMap<>();
+    off.put("provisioning.enabled", "false");
+    REQUIRED.keySet().forEach(name -> off.put(name, null));
+    assertFalse(settings(off).enabled());
+  }
+
+  @Test(dataProvider = "requiredSettings")
+  public void missing(String name, String value) throws IOException {
+    // Use case: Turning provisioning on without a required setting, or with a blank one, fails and names the setting.
+    Map<String, String> changes = new HashMap<>();
+    changes.put(name, value);
+
+    IllegalStateException e = expectThrows(IllegalStateException.class, () -> settings(changes));
+    assertEquals(e.getMessage(), "Missing required configuration settings [" + name + "]");
+  }
+
+  @Test
+  public void optional() throws IOException {
+    // Use case: Every optional setting replaces its default, and surrounding spaces are removed.
+    ProvisioningSettings settings = settings(Map.ofEntries(
+        Map.entry("provisioning.aws.endpoint", "http://localhost:4566"),
+        Map.entry("provisioning.claimSeconds", "1"),
+        Map.entry("provisioning.database.instanceURL", "jdbc:postgresql://db.internal:5432/postgres"),
+        Map.entry("provisioning.database.password", "secret"),
+        Map.entry("provisioning.database.username", "admin"),
+        Map.entry("provisioning.kubernetes.certificateAuthority", "Q0E="),
+        Map.entry("provisioning.kubernetes.gatewayName", " edge "),
+        Map.entry("provisioning.kubernetes.gatewayNamespace", "gateways"),
+        Map.entry("provisioning.kubernetes.vpcCIDR", "172.16.0.0/12"),
+        Map.entry("provisioning.pollIntervalMilliseconds", "1"),
+        Map.entry("provisioning.retryIntervalMilliseconds", "1"),
+        Map.entry("provisioning.timeoutSeconds", "1")
+    ));
+    assertEquals(settings.awsEndpoint(), URI.create("http://localhost:4566"));
+    assertEquals(settings.certificateAuthority(), "Q0E=");
+    assertEquals(settings.claimDuration(), Duration.ofSeconds(1));
+    assertEquals(settings.databaseInstanceURL(), "jdbc:postgresql://db.internal:5432/postgres");
+    assertEquals(settings.databasePassword(), "secret");
+    assertEquals(settings.databaseUsername(), "admin");
+    assertEquals(settings.gatewayName(), "edge");
+    assertEquals(settings.gatewayNamespace(), "gateways");
+    assertEquals(settings.pollInterval(), Duration.ofMillis(1));
+    assertEquals(settings.retryInterval(), Duration.ofMillis(1));
+    assertEquals(settings.timeout(), Duration.ofSeconds(1));
+    assertEquals(settings.vpcCIDR(), "172.16.0.0/12");
+
+    // The password is never printed.
+    assertFalse(settings.toString().contains("secret"), settings.toString());
+  }
+
+  @DataProvider
+  public Object[][] requiredSettings() {
+    List<Object[]> rows = new ArrayList<>();
+    for (String name : ProvisioningSettings.REQUIRED) {
+      rows.add(new Object[]{name, null});
+      rows.add(new Object[]{name, "  "});
+    }
+
+    return rows.toArray(Object[][]::new);
+  }
+
+  @Test
+  public void requiredSettings_complete() {
+    // Use case: The settings this test supplies are exactly the ones the app requires.
+    assertEquals(Set.copyOf(ProvisioningSettings.REQUIRED), REQUIRED.keySet());
+  }
+
+  @Test(dataProvider = "times")
+  public void time_notPositive(String name, String value) {
+    // Use case: A wait or a timeout of zero or less is rejected, because provisioning could then never wait.
+    IllegalStateException e = expectThrows(IllegalStateException.class, () -> settings(Map.of(name, value)));
+    assertEquals(e.getMessage(), "The configuration setting [" + name + "] is [" + value + "] and must be greater than zero");
+  }
+
+  @DataProvider
+  public Object[][] times() {
+    return new Object[][]{
+        {"provisioning.claimSeconds", "0"},
+        {"provisioning.claimSeconds", "-1"},
+        {"provisioning.pollIntervalMilliseconds", "0"},
+        {"provisioning.pollIntervalMilliseconds", "-1"},
+        {"provisioning.retryIntervalMilliseconds", "0"},
+        {"provisioning.retryIntervalMilliseconds", "-1"},
+        {"provisioning.timeoutSeconds", "0"},
+        {"provisioning.timeoutSeconds", "-1"}
+    };
+  }
+}

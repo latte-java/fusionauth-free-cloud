@@ -29,7 +29,9 @@ public class DeploymentController {
       return;
     }
 
-    templates.html("pages/deployment/progress.jte", req, res,
+    // An instance that is being deleted has no steps to show
+    String template = state == DeploymentState.DELETING ? "pages/deployment/deleting.jte" : "pages/deployment/progress.jte";
+    templates.html(template, req, res,
         Map.of(
             "view", new DeploymentView(organization.cloudId(), state)
         )

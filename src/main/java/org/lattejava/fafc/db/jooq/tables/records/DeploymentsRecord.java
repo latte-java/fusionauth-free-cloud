@@ -36,31 +36,73 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
     }
 
     /**
+     * Setter for <code>public.deployments.durable_id</code>.
+     */
+    public void setDurableId(String value) {
+        set(1, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.durable_id</code>.
+     */
+    public String getDurableId() {
+        return (String) get(1);
+    }
+
+    /**
      * Setter for <code>public.deployments.state</code>.
      */
     public void setState(DeploymentState value) {
-        set(1, value);
+        set(2, value);
     }
 
     /**
      * Getter for <code>public.deployments.state</code>.
      */
     public DeploymentState getState() {
-        return (DeploymentState) get(1);
+        return (DeploymentState) get(2);
+    }
+
+    /**
+     * Setter for <code>public.deployments.claimed_by</code>.
+     */
+    public void setClaimedBy(String value) {
+        set(3, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.claimed_by</code>.
+     */
+    public String getClaimedBy() {
+        return (String) get(3);
+    }
+
+    /**
+     * Setter for <code>public.deployments.claim_expires_at</code>.
+     */
+    public void setClaimExpiresAt(Instant value) {
+        set(4, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.claim_expires_at</code>.
+     */
+    public Instant getClaimExpiresAt() {
+        return (Instant) get(4);
     }
 
     /**
      * Setter for <code>public.deployments.created_at</code>.
      */
     public void setCreatedAt(Instant value) {
-        set(2, value);
+        set(5, value);
     }
 
     /**
      * Getter for <code>public.deployments.created_at</code>.
      */
     public Instant getCreatedAt() {
-        return (Instant) get(2);
+        return (Instant) get(5);
     }
 
     // -------------------------------------------------------------------------
@@ -86,11 +128,14 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
     /**
      * Create a detached, initialised DeploymentsRecord
      */
-    public DeploymentsRecord(UUID organizationId, DeploymentState state, Instant createdAt) {
+    public DeploymentsRecord(UUID organizationId, String durableId, DeploymentState state, String claimedBy, Instant claimExpiresAt, Instant createdAt) {
         super(Deployments.DEPLOYMENTS);
 
         setOrganizationId(organizationId);
+        setDurableId(durableId);
         setState(state);
+        setClaimedBy(claimedBy);
+        setClaimExpiresAt(claimExpiresAt);
         setCreatedAt(createdAt);
         resetTouchedOnNotNull();
     }

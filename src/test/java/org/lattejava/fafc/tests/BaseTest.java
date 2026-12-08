@@ -90,7 +90,7 @@ public abstract class BaseTest {
    * Inserts a deployment directly, bypassing the services.
    */
   public static Deployment insertDeployment(Organization organization, DeploymentState state) {
-    Deployment deployment = new Deployment(organization.id(), state, Instant.ofEpochMilli(3_000L));
+    Deployment deployment = new Deployment(organization.id(), Instance.newDurableId(), state, Instant.ofEpochMilli(3_000L));
     db.insertDeployment(deployment);
     return deployment;
   }
@@ -112,6 +112,19 @@ public abstract class BaseTest {
     Organization organization = new Organization(UUID.randomUUID(), cloudId, name, Instant.ofEpochMilli(1_000L));
     db.insertOrganization(organization);
     return organization;
+  }
+
+  /**
+   * Changes the role of every member of the organization, bypassing the services.
+   */
+  public static void setRole(Organization organization, Role role) {
+    try (Connection c = connection(); PreparedStatement s = c.prepareStatement("UPDATE members SET role = ? WHERE organization_id = ?")) {
+      s.setString(1, role.name());
+      s.setObject(2, organization.id());
+      s.executeUpdate();
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to set the role", e);
+    }
   }
 
   private static void resetDatabase() {

@@ -1,0 +1,156 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc.service.provisioning;
+
+import module java.base;
+import module org.lattejava.fafc;
+
+import org.lattejava.fafc.service.provisioning.internal.KubernetesDeploymentJSON;
+
+/**
+ * Creates the Kubernetes objects of an instance in the EKS cluster, and keeps the FusionAuth image on every node. The
+ * objects are the manifests in {@code src/main/resources/kubernetes}, with their {@code {{name}}} placeholders
+ * replaced.
+ */
+public class ClusterProvisioner {
+  public static final String IMAGE_CACHE_NAMESPACE = "fusionauth-free-cloud";
+  private static final String NAMESPACES = "/api/v1/namespaces/";
+  private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([A-Za-z0-9]+)}}");
+  // Every value is written inside a double-quoted YAML string. None of these characters can end one or start an escape.
+  private static final Pattern SAFE_VALUE = Pattern.compile("[A-Za-z0-9 ._/:@=?&+,-]*");
+  private final KubernetesClient kubernetes;
+  private final Poller poller;
+  private final ProvisioningSettings settings;
+  private final Map<String, String> templates = new ConcurrentHashMap<>();
+
+  public ClusterProvisioner(ProvisioningSettings settings, KubernetesClient kubernetes, Poller poller) {
+    this.kubernetes = kubernetes;
+    this.poller = poller;
+    this.settings = settings;
+  }
+
+  private static String deploymentPath(Instance instance) {
+    return "/apis/apps/v1/namespaces/" + instance.namespace() + "/deployments/fusionauth";
+  }
+
+  private static String load(String name) {
+    try (InputStream in = ClusterProvisioner.class.getResourceAsStream("/kubernetes/" + name)) {
+      if (in == null) {
+        throw new IllegalStateException("The Kubernetes manifest [" + name + "] is missing from the application");
+      }
+
+      return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+  }
+
+  /**
+   * Waits until the instance's FusionAuth pod is running and answers its status check.
+   *
+   * @param instance The instance.
+   * @throws ProvisioningException If the pod is not ready in time.
+   */
+  public void awaitReady(Instance instance) {
+    String path = deploymentPath(instance);
+    poller.await("FusionAuth to start in the namespace [" + instance.namespace() + "]",
+        () -> kubernetes.get(path).map(KubernetesDeploymentJSON::fromJSON).map(KubernetesDeployment::ready).orElse(false));
+  }
+
+  /**
+   * Makes every node, including nodes added later, pull the FusionAuth image and keep it. The image is the one in the
+   * settings, so changing the setting moves every node to the new image.
+   *
+   * @throws ProvisioningException If the cluster rejects a manifest or cannot be reached.
+   */
+  public void cacheImage() {
+    Map<String, String> values = Map.of("image", settings.image());
+    kubernetes.apply(NAMESPACES + IMAGE_CACHE_NAMESPACE, render("image-cache-namespace.yaml", values));
+    kubernetes.apply("/apis/apps/v1/namespaces/" + IMAGE_CACHE_NAMESPACE + "/daemonsets/fusionauth-image", render("image-cache.yaml", values));
+  }
+
+  /**
+   * Deletes the instance's namespace, which deletes everything in it, and waits until it is gone. Running it again
+   * for the same instance does nothing.
+   *
+   * @param instance The instance.
+   * @throws ProvisioningException If the cluster rejects the request, cannot be reached, or does not finish in time.
+   */
+  public void delete(Instance instance) {
+    String namespace = NAMESPACES + instance.namespace();
+    kubernetes.delete(namespace);
+    poller.await("the namespace [" + instance.namespace() + "] to be deleted", () -> kubernetes.get(namespace).isEmpty());
+  }
+
+  /**
+   * Creates the instance's namespace and everything in it. Running it again for the same instance changes the objects
+   * to match, and a new password replaces the FusionAuth pod so that it picks the password up.
+   *
+   * @param instance         The instance.
+   * @param databaseURL      The JDBC URL of the instance's database.
+   * @param databasePassword The password of the instance's database role.
+   * @throws ProvisioningException If the cluster rejects a manifest or cannot be reached.
+   */
+  public void deploy(Instance instance, String databaseURL, String databasePassword) {
+    byte[] password = databasePassword.getBytes(StandardCharsets.UTF_8);
+    Map<String, String> values = new HashMap<>();
+    values.put("databaseName", instance.databaseName());
+    values.put("databasePasswordBase64", Base64.getEncoder().encodeToString(password));
+    values.put("databaseURL", databaseURL);
+    values.put("durableId", instance.durableId());
+    values.put("gatewayNamespace", settings.gatewayNamespace());
+    values.put("image", settings.image());
+    values.put("namespace", instance.namespace());
+    values.put("originHost", instance.originHost());
+    values.put("secretVersion", secretVersion(instance, password));
+    values.put("vpcCIDR", settings.vpcCIDR());
+
+    // The namespace comes first, and the Deployment comes after everything that its pod needs
+    String namespace = NAMESPACES + instance.namespace();
+    kubernetes.apply(namespace, render("namespace.yaml", values));
+    kubernetes.apply(namespace + "/secrets/fusionauth-database", render("secret.yaml", values));
+    kubernetes.apply(namespace + "/resourcequotas/fusionauth", render("resource-quota.yaml", values));
+    kubernetes.apply("/apis/networking.k8s.io/v1/namespaces/" + instance.namespace() + "/networkpolicies/fusionauth", render("network-policy.yaml", values));
+    kubernetes.apply(deploymentPath(instance), render("deployment.yaml", values));
+    kubernetes.apply(namespace + "/services/fusionauth", render("service.yaml", values));
+
+    // Without a gateway the instance runs, but nothing outside the cluster can reach it
+    if (settings.gatewayName() != null) {
+      values.put("gatewayName", settings.gatewayName());
+      kubernetes.apply("/apis/gateway.networking.k8s.io/v1/namespaces/" + instance.namespace() + "/httproutes/fusionauth", render("http-route.yaml", values));
+    }
+  }
+
+  private String render(String name, Map<String, String> values) {
+    String template = templates.computeIfAbsent(name, ClusterProvisioner::load);
+    return PLACEHOLDER.matcher(template).replaceAll(match -> {
+      String key = match.group(1);
+      String value = values.get(key);
+      if (value == null) {
+        throw new IllegalStateException("The Kubernetes manifest [" + name + "] needs a value for [" + key + "]");
+      }
+
+      // The value is left out of the message, because it can be a password
+      if (!SAFE_VALUE.matcher(value).matches()) {
+        throw new IllegalArgumentException("The value of [" + key + "] holds a character that is not allowed in the Kubernetes manifest [" + name + "]");
+      }
+
+      return Matcher.quoteReplacement(value);
+    });
+  }
+
+  // A short hash of the password, so the value changes only when the password does. The password is long and random,
+  // so the hash tells a reader of the Deployment nothing about it.
+  private String secretVersion(Instance instance, byte[] password) {
+    try {
+      MessageDigest digest = MessageDigest.getInstance("SHA-256");
+      digest.update(instance.durableId().getBytes(StandardCharsets.UTF_8));
+      digest.update(password);
+      return HexFormat.of().formatHex(digest.digest(), 0, 8);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+}

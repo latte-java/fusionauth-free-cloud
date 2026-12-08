@@ -72,6 +72,17 @@ public class MembershipService {
   }
 
   /**
+   * @param organizationId The organization.
+   * @param user           The user.
+   * @return True if the user is an owner of the organization, and has accepted the membership.
+   */
+  public boolean isOwner(UUID organizationId, User user) {
+    return databaseService.findMember(organizationId, user.userId())
+                          .filter(member -> member.role() == Role.OWNER && member.state() == MembershipState.ACTIVE)
+                          .isPresent();
+  }
+
+  /**
    * Removes the current user from the organization.
    *
    * @param organizationId The organization.

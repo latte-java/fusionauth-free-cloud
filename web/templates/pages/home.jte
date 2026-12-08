@@ -34,9 +34,14 @@ content=@`
         </div>
       </div>
 
-      <p class="mt-10">
+      <div class="instance-actions mt-10">
         <a href="${view.url()}" target="_blank" rel="noopener" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white whitespace-nowrap">Go to your instance&nbsp;&nbsp;<i class="far fa-arrow-up-right-from-square"></i></a>
-      </p>
+        @if(view.owner())
+          <form method="post" action="/account/organizations/delete" data-confirm="Delete the instance ${view.host()}? Everything stored in it is deleted and cannot be recovered.">
+            <button type="submit" class="delete-button align-top border duration-200 inline-flex font-semibold items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 whitespace-nowrap">Delete instance&nbsp;&nbsp;<i class="far fa-trash"></i></button>
+          </form>
+        @endif
+      </div>
     </div>
   </div>
 

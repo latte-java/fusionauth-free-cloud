@@ -1,0 +1,16 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# Tells the AWS Load Balancer Controller to keep the IP addresses of the gateway pods registered in the ALB target
+# group that Terraform creates (cluster.tf). src/main/scripts/install-gateway.sh replaces {{targetGroupName}}.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: TargetGroupBinding
+metadata:
+  name: fusionauth-gateway
+  namespace: envoy-gateway-system
+spec:
+  targetGroupName: "{{targetGroupName}}"
+  targetType: ip
+  serviceRef:
+    name: fusionauth-gateway
+    port: 443

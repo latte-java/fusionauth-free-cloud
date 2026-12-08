@@ -17,6 +17,7 @@ public class DeploymentControllerTest extends BaseTest {
       "Creating your isolated database",
       "Creating your isolated server",
       "Starting up FusionAuth",
+      "Setting up your DNS names",
       "Done!"
   );
   private static final Map<String, String> MARKUP = Map.of(
@@ -34,10 +35,10 @@ public class DeploymentControllerTest extends BaseTest {
     createOrganization("progress-test", state);
 
     // Build the list items that the page must hold, in order
-    DeploymentState[] steps = DeploymentState.values();
+    List<DeploymentState> steps = DeploymentState.CREATION_STEPS;
     StringBuilder expected = new StringBuilder();
-    for (int i = 0; i < steps.length; i++) {
-      String item = MARKUP.get(statuses.get(i)).replace("{{state}}", steps[i].name()).replace("{{label}}", LABELS.get(i));
+    for (int i = 0; i < steps.size(); i++) {
+      String item = MARKUP.get(statuses.get(i)).replace("{{state}}", steps.get(i).name()).replace("{{label}}", LABELS.get(i));
       expected.append(i == 0 ? "" : "\\s*").append(Pattern.quote(item));
     }
 
@@ -52,11 +53,30 @@ public class DeploymentControllerTest extends BaseTest {
   @DataProvider
   public Object[][] progressSteps() {
     return new Object[][]{
-        {null, List.of("active", "pending", "pending", "pending")},
-        {DeploymentState.CREATING_DATABASE, List.of("active", "pending", "pending", "pending")},
-        {DeploymentState.CREATING_SERVER, List.of("done", "active", "pending", "pending")},
-        {DeploymentState.STARTING_FUSIONAUTH, List.of("done", "done", "active", "pending")}
+        {null, List.of("active", "pending", "pending", "pending", "pending")},
+        {DeploymentState.CREATING_DATABASE, List.of("active", "pending", "pending", "pending", "pending")},
+        {DeploymentState.CREATING_SERVER, List.of("done", "active", "pending", "pending", "pending")},
+        {DeploymentState.STARTING_FUSIONAUTH, List.of("done", "done", "active", "pending", "pending")},
+        {DeploymentState.CONFIGURING_DNS, List.of("done", "done", "done", "active", "pending")}
     };
+  }
+
+  @Test
+  public void progress_deleting() throws Exception {
+    // Use case: While an instance is being deleted, the progress page names it and says so. It shows no steps of
+    // creating an instance, and keeps polling the status.
+    var string = new StringBodyAsserter();
+    oidc.login("test@fusionauth.io", "password");
+    createOrganization("progress-test", DeploymentState.DELETING);
+
+    test.get("/account/deployment/progress")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("<title>Deleting your instance - FusionAuth Free Cloud</title>")
+                                    .contains("progress-test.fusionauth-free.cloud")
+                                    .contains("data-status-url=\"/account/deployment/status\"")
+                                    .contains("<li class=\"is-active\"><i class=\"far fa-fw fa-circle-notch fa-spin\"></i> <span>Deleting your instance</span></li>")
+                                    .doesNotContain("data-state=")
+                                    .doesNotContain("Creating your"));
   }
 
   @Test
@@ -134,7 +154,9 @@ public class DeploymentControllerTest extends BaseTest {
         {DeploymentState.CREATING_DATABASE, "CREATING_DATABASE"},
         {DeploymentState.CREATING_SERVER, "CREATING_SERVER"},
         {DeploymentState.STARTING_FUSIONAUTH, "STARTING_FUSIONAUTH"},
-        {DeploymentState.DONE, "DONE"}
+        {DeploymentState.CONFIGURING_DNS, "CONFIGURING_DNS"},
+        {DeploymentState.DONE, "DONE"},
+        {DeploymentState.DELETING, "DELETING"}
     };
   }
 }

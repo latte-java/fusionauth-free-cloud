@@ -30,6 +30,7 @@ public class DeploymentServiceTest extends BaseTest {
 
     // The returned deployment has the server-assigned fields.
     assertEquals(created.organizationId(), organization.id());
+    assertTrue(created.durableId().matches("[a-z0-9]{32}"), created.durableId());
     assertEquals(created.state(), DeploymentState.CREATING_DATABASE);
     assertFalse(created.createdAt().isBefore(before));
 

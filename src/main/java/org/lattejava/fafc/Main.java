@@ -87,7 +87,8 @@ public class Main {
                                    .get("/progress", deployment::progress)
                                    .get("/status", deployment::status))
                 .prefix("/organizations", organizationsRoute ->
-                    organizationsRoute.get("/new", organizations::newForm)
+                    organizationsRoute.post("/delete", organizations::delete, organizationSecurity.deployed())
+                                      .get("/new", organizations::newForm)
                                       .post("/new", organizations::create));
        })
        .start(port);

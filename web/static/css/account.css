@@ -129,6 +129,30 @@
   color: rgb(51 65 85);
 }
 
+/* The buttons under the instance facts: open the instance on the left, and delete it on the right. */
+.instance-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.instance-actions form {
+  margin-left: auto;
+}
+
+.delete-button {
+  background-color: rgb(220 38 38);
+  border-color: rgb(220 38 38);
+  color: rgb(255 255 255);
+}
+
+.delete-button:hover {
+  background-color: rgb(185 28 28);
+  border-color: rgb(185 28 28);
+  color: rgb(255 255 255);
+}
+
 .checklist li {
   align-items: flex-start;
   display: flex;

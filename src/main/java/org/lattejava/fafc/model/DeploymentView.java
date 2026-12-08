@@ -13,16 +13,23 @@ public record DeploymentView(
     String cloudId,
     DeploymentState state // the step the deployment is on
 ) {
+  /**
+   * @return True if the instance is being deleted, and so has no steps to show.
+   */
+  public boolean deleting() {
+    return state == DeploymentState.DELETING;
+  }
+
   public String host() {
     return cloudId + "." + HomeView.DOMAIN;
   }
 
   /**
-   * @return Every step of a deployment, in order, each with its status given the step the deployment is on.
+   * @return Every step of creating an instance, in order, each with its status given the step the deployment is on.
    */
   public List<Step> steps() {
     List<Step> steps = new ArrayList<>();
-    for (DeploymentState step : DeploymentState.values()) {
+    for (DeploymentState step : DeploymentState.CREATION_STEPS) {
       StepStatus status;
       if (state == DeploymentState.DONE || step.ordinal() < state.ordinal()) {
         status = StepStatus.DONE;

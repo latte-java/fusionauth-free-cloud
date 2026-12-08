@@ -1,0 +1,42 @@
+# Keeps the FusionAuth image on every node, so a new instance starts without pulling it. The container does nothing.
+# Kubernetes never removes an image that a running container uses.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: fusionauth-image
+  namespace: fusionauth-free-cloud
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fusionauth-image
+  updateStrategy:
+    rollingUpdate:
+      maxUnavailable: 100%
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fusionauth-image
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 0
+      tolerations:
+        - operator: Exists
+      containers:
+        - name: image
+          image: "{{image}}"
+          imagePullPolicy: IfNotPresent
+          command:
+            - sleep
+            - infinity
+          resources:
+            requests:
+              cpu: 1m
+              memory: 8Mi
+            limits:
+              memory: 16Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL

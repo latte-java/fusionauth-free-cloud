@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: fusionauth-free-cloud
+  labels:
+    app.kubernetes.io/managed-by: fusionauth-free-cloud

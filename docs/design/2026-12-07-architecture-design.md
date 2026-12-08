@@ -208,7 +208,8 @@ flowchart LR
 
 - There is no wildcard record for `*.fusionauth-free.cloud`. A cloud id that no customer holds does not resolve.
 - Route 53 allows 10,000 records per hosted zone by default. Request an increase before that many customers exist.
-- `origin` and `durable` are reserved cloud ids.
+- Some cloud ids are reserved: `origin` and `durable`, which the platform uses, and names that a visitor would take for the platform's own pages, such as `www`, `account`, `login`, and `status`. The list is `OrganizationValidator.RESERVED_CLOUD_IDS`.
+- The app only creates the record of a cloud name. It never replaces a record that is already there.
 
 **What the durable name allows**
 
@@ -252,10 +253,21 @@ sequenceDiagram
 | Load balancing   | AWS Load Balancer Controller binds the ALB target group to gateway pod IPs         |
 | Gateway          | Envoy Gateway (Kubernetes Gateway API), 3 or more replicas, one per AZ at least    |
 | AWS access       | EKS Pod Identity, least privilege per controller                                   |
-| Secrets          | Secrets Manager, synced with External Secrets Operator. EKS secret encryption with KMS |
-| Images           | FusionAuth image mirrored to ECR, pulled through the ECR VPC endpoint              |
+| Secrets          | Kubernetes Secrets, created by the account app. EKS secret encryption with KMS     |
+| Images           | FusionAuth image mirrored to ECR by `src/main/scripts/mirror-fusionauth.sh`, pulled through the ECR VPC endpoint. A DaemonSet keeps the image on every node, so a new customer pod starts without a pull |
 
 The ALB does not route per customer. An ALB allows about 100 rules and 100 target groups, so the gateway does the per-customer routing.
+
+`src/main/scripts/install-gateway.sh` installs the AWS Load Balancer Controller, Envoy Gateway, and the gateway. Its manifests are in `src/main/kubernetes`.
+
+| Gateway detail      | Choice                                                                                          |
+|---------------------|-------------------------------------------------------------------------------------------------|
+| Listener            | HTTPS on port 443, which Envoy Gateway serves on container port 10443, the target group's port   |
+| Listener host name  | None. The ALB sends no server name to a target, and its health check asks for the pod's IP. A request for a host with no HTTPRoute gets a 404, which the health check counts as healthy |
+| Certificate         | Self-signed, made by the install script and kept in a cluster Secret. The ALB does not check a target's certificate |
+| Routes              | Only namespaces labeled `app.kubernetes.io/managed-by: fusionauth-free-cloud` may add an HTTPRoute |
+| Envoy pods          | 3, one per zone, behind a ClusterIP Service. A TargetGroupBinding registers their IPs in the ALB target group |
+| Controller scope    | The AWS Load Balancer Controller only registers targets. Its Ingress, Service, WAF, Shield, and Gateway API features are off |
 
 ### 5.2 Per-customer objects
 
@@ -267,7 +279,7 @@ All are created in one namespace per customer, `fa-<durableId>`.
 | Service        | ClusterIP on port 9011                                                                |
 | HTTPRoute      | Host `<durableId>.origin.fusionauth-free.cloud` to the Service                          |
 | NetworkPolicy  | See section 5.4                                                                       |
-| ExternalSecret | Database password from Secrets Manager                                                |
+| Secret         | Database password. The account app creates the password and stores it nowhere else    |
 | ResourceQuota  | Caps what the namespace can use                                                       |
 
 Probes use `GET /api/status` on port 9011.
@@ -285,6 +297,14 @@ Probes use `GET /api/status` on port 9011.
 | `DATABASE_MINIMUM_IDLE`       | `1`                                                                |
 | `DATABASE_MAXIMUM_POOL_SIZE`  | `3`                                                                |
 | `DATABASE_MAX_LIFETIME`       | `1800000` (30 minutes)                                             |
+| `FUSIONAUTH_APP_MEMORY`       | `64M`                                                              |
+| `FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS` | `-XX:TrimNativeHeapInterval=60000 -XX:TieredStopAtLevel=1` |
+| `MALLOC_ARENA_MAX`            | `2`                                                                |
+
+| Resource | Request | Limit   |
+|----------|---------|---------|
+| Memory   | 256 MiB | 512 MiB |
+| CPU      | 100m    | None, because FusionAuth needs a full core for a short time when it starts |
 
 - `DATABASE_URL` is the RDS endpoint. Nothing sits between the pod and RDS.
 - Section 6.3 explains the three pool values.
@@ -324,6 +344,7 @@ Probes use `GET /api/status` on port 9011.
 | Role        | `fa_<durableId>`, random password, can connect to its own database only                |
 | Public role | `REVOKE CONNECT ON DATABASE fa_<durableId> FROM PUBLIC`                                |
 | Connections | `CONNECTION LIMIT 10` on each role (section 6.3)                                     |
+| Admin role  | Is made a member of each customer role. RDS only lets the admin create a database for a role it is a member of |
 
 ### 6.3 Connections: direct to RDS, no pooler
 
@@ -391,17 +412,17 @@ The account app in this repository is the provisioner. Where it runs is not cove
 sequenceDiagram
   participant U as Customer
   participant A as Account app
-  participant DB as RDS
   participant SM as Secrets Manager
+  participant DB as RDS
   participant K as EKS API
   participant CF as CloudFront
   participant R53 as Route 53
 
   U->>A: Register, pick cloud id "acme"
   A->>A: Create durable id q7x2m4k9
+  A->>SM: Read the RDS admin login
   A->>DB: Create role and database fa_q7x2m4k9
-  A->>SM: Store database password
-  A->>K: Create namespace fa-q7x2m4k9 and its objects
+  A->>K: Create namespace fa-q7x2m4k9 and its objects, with the database password in a Secret
   K-->>A: Pod ready (/api/status)
   A->>CF: CreateDistributionTenant, domains q7x2m4k9.durable.fusionauth-free.cloud and acme.fusionauth-free.cloud, durableId = q7x2m4k9
   CF-->>A: Tenant deployed
@@ -411,8 +432,41 @@ sequenceDiagram
 
 - No certificate work is needed. The cert on the multi-tenant distribution covers both domains.
 - The durable name needs no record of its own. The wildcard `*.durable.fusionauth-free.cloud` covers it.
+- `org.lattejava.fafc.service.ProvisioningService` runs these steps in the background. Every step can be run again, so a deployment that failed or was interrupted starts again from the first step. That replaces the database password and restarts the pod.
+- A timer starts unfinished work again. The wait doubles after each failure in a row, up to 15 minutes.
+- Only one app process works on an instance at a time. A process claims the deployment in the database (`deployments.claimed_by`) and renews the claim while it works. If the process stops, the claim ends and another process takes the work over.
+- The HTTPRoute is only created when the `provisioning.kubernetes.gatewayName` setting names a gateway.
 
-### 7.2 Custom domain
+### 7.2 Delete an instance
+
+An owner starts this with the "Delete instance" button on the account home page. The deployment is in the `DELETING` state until the last step ends.
+
+```mermaid
+sequenceDiagram
+  participant U as Owner
+  participant A as Account app
+  participant R53 as Route 53
+  participant CF as CloudFront
+  participant K as EKS
+  participant DB as RDS
+  U->>A: Delete instance
+  A->>A: Deployment state = DELETING
+  A->>R53: Delete the cloud id CNAME, if it points at this durable name
+  A->>CF: Turn the tenant off
+  CF-->>A: Deployed
+  A->>CF: Delete the tenant
+  A->>K: Delete the namespace
+  K-->>A: Namespace gone
+  A->>DB: DROP DATABASE, DROP ROLE
+  A->>A: Delete the organization
+```
+
+- The names go first, so nothing sends a request to an instance that is partly gone. The pod goes before its database, so the database has no open connections.
+- CloudFront only deletes a tenant that is turned off and deployed.
+- Every step can be run again. A deletion that failed or was interrupted is started again by the same timer, under the same claim, as a creation (7.1).
+- The organization is deleted last. The durable id is never issued again.
+
+### 7.3 Custom domain
 
 ```mermaid
 sequenceDiagram
@@ -458,7 +512,7 @@ Each customer has one pod, so node maintenance causes a short outage per custome
 | # | Item                                                                                           | Fallback                                                                 |
 |---|------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------|
 | 1 | AWS docs do not state that a `{{parameter}}` works in the origin domain name of a VPC origin. They state it only for standard origins. Test this first | Internet-facing ALB in public subnets. Lock it to CloudFront with the `com.amazonaws.global.cloudfront.origin-facing` prefix list and a secret origin header. `*.origin.fusionauth-free.cloud` becomes a public record |
-| 2 | Whether CloudFront attaches a managed certificate to the tenant by itself after ACM issues it  | The account app attaches it, as drawn in section 7.2                      |
+| 2 | Whether CloudFront attaches a managed certificate to the tenant by itself after ACM issues it  | The account app attaches it, as drawn in section 7.3                      |
 | 3 | Whether a custom domain that CNAMEs to a durable name, which the wildcard then CNAMEs to the routing endpoint, passes CloudFront's domain check without a `_cf-challenge` TXT record | The account app adds one TXT record per customer in our zone |
 | 4 | Memory used by 2,000 idle connections on the chosen instance size. Measure it before fixing the planning limit of 1,000 customers | Larger instance, or a lower planning limit        |
 | 5 | Customer-run proxies: the function overwrites their `X-Forwarded-Host`, so FusionAuth builds URLs with the `fusionauth-free.cloud` host | Keep the incoming value only when it is one of the tenant's registered domains |
@@ -467,6 +521,8 @@ Each customer has one pod, so node maintenance causes a short outage per custome
 | 8 | Whether FusionAuth runs well with a minimum idle of 1 per pool. The pool variable names in section 5.3 come from the docs' naming rule, not from a list | Raise minimum idle to 2 (4,000 idle connections at the planning limit) |
 | 9 | The migration lock statement comes from FusionAuth staff comments on GitHub from 2021 and 2023, not from the docs | None needed with direct connections                   |
 | 10 | The Route 53 default of 10,000 records per hosted zone was not checked against the current AWS quota page | Request an increase                                     |
+
+- Item 1 is confirmed, on 2026-12-08: a request for `test1.fusionauth-free.cloud` reached its pod through the VPC origin, and the gateway matched it on the host `<durableId>.origin.fusionauth-free.cloud`. The fallback is not needed.
 
 ## 10. Sources
 

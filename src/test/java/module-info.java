@@ -4,6 +4,7 @@
  */
 module org.lattejava.fafc.tests {
   requires java.sql;
+  requires java.xml;
   requires org.lattejava.fafc;
   requires org.lattejava.http;
   requires org.lattejava.web;
@@ -13,5 +14,6 @@ module org.lattejava.fafc.tests {
   opens org.lattejava.fafc.tests to org.testng;
   opens org.lattejava.fafc.tests.controller to org.testng;
   opens org.lattejava.fafc.tests.db to org.testng;
+  opens org.lattejava.fafc.tests.model to org.testng;
   opens org.lattejava.fafc.tests.service to org.testng;
 }

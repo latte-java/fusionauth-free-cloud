@@ -1,0 +1,12 @@
+# Caps what the namespace can use. Two pods, because a rolling update starts the new pod before it stops the old one.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: fusionauth
+  namespace: "{{namespace}}"
+spec:
+  hard:
+    limits.memory: 1Gi
+    pods: "2"
+    requests.cpu: 500m
+    requests.memory: 512Mi

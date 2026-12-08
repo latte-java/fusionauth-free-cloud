@@ -19,6 +19,44 @@ import static org.testng.Assert.*;
 @Test
 public class DatabaseServiceTest extends BaseTest {
   @Test
+  public void claimDeployment() {
+    // Use case: One app process at a time holds the claim on a deployment. Another process gets the claim only when
+    // it is released or has ended, and a process can renew and release only a claim that it holds.
+    Organization organization = insertOrganization("claimed", "Claimed");
+    insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Organization other = insertOrganization("other", "Other");
+    insertDeployment(other, DeploymentState.CREATING_DATABASE);
+    UUID id = organization.id();
+    Instant now = Instant.ofEpochMilli(10_000L);
+    Instant later = Instant.ofEpochMilli(20_000L);
+
+    // The first process gets the claim, can take it again, and keeps the second process out.
+    assertTrue(db.claimDeployment(id, "first", now, later));
+    assertTrue(db.claimDeployment(id, "first", now, later));
+    assertFalse(db.claimDeployment(id, "second", now, later));
+    assertFalse(db.claimDeployment(id, "second", later, later.plusSeconds(1)));
+
+    // Only the holder renews the claim. A renewal covers just the deployments that the process holds.
+    assertEquals(db.renewDeploymentClaims(List.of(id, other.id()), "second", later), Set.of());
+    assertEquals(db.renewDeploymentClaims(List.of(id, other.id()), "first", later.plusSeconds(10)), Set.of(id));
+    assertFalse(db.claimDeployment(id, "second", later.plusSeconds(1), later.plusSeconds(20)));
+
+    // A claim that has ended can be taken, and its old holder can no longer renew or release it.
+    assertTrue(db.claimDeployment(id, "second", later.plusSeconds(11), later.plusSeconds(20)));
+    assertEquals(db.renewDeploymentClaims(List.of(id), "first", later.plusSeconds(30)), Set.of());
+    db.releaseDeploymentClaim(id, "first");
+    assertFalse(db.claimDeployment(id, "third", later.plusSeconds(12), later.plusSeconds(20)));
+
+    // A released claim can be taken at once. The other deployment was never claimed.
+    db.releaseDeploymentClaim(id, "second");
+    assertTrue(db.claimDeployment(id, "third", later.plusSeconds(12), later.plusSeconds(20)));
+    assertTrue(db.claimDeployment(other.id(), "second", now, later));
+
+    // There is nothing to claim for an organization without a deployment.
+    assertFalse(db.claimDeployment(UUID.randomUUID(), "first", now, later));
+  }
+
+  @Test
   public void deleteOrganization_cascades() {
     // Use case: Deleting an organization removes its members and its deployment, and leaves other organizations alone.
     Organization doomed = insertOrganization("doomed", "Doomed");
@@ -76,7 +114,7 @@ public class DatabaseServiceTest extends BaseTest {
   public void insertDeployment_allStates(DeploymentState state) {
     // Use case: A deployment round-trips in every state.
     Organization organization = insertOrganization("deployed", "Deployed");
-    Deployment deployment = new Deployment(organization.id(), state, Instant.ofEpochMilli(1714867200003L));
+    Deployment deployment = new Deployment(organization.id(), Instance.newDurableId(), state, Instant.ofEpochMilli(1714867200003L));
     db.insertDeployment(deployment);
 
     assertEquals(db.findDeployment(organization.id()).orElseThrow(), deployment);
@@ -197,7 +235,7 @@ public class DatabaseServiceTest extends BaseTest {
       }
     }
 
-    assertEquals(versions, List.of("0.1.0", "0.1.1"));
+    assertEquals(versions, List.of("0.1.0"));
   }
 
   @Test

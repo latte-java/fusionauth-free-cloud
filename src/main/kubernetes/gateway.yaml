@@ -1,0 +1,76 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# The gateway that routes a request from the internal ALB to the FusionAuth pod of one instance. Section 5.1 of the
+# architecture document. src/main/scripts/install-gateway.sh applies this file after it installs Envoy Gateway.
+#
+# The account app adds one HTTPRoute per instance, for the host <durableId>.origin.<domain>. Set its
+# provisioning.kubernetes.gatewayName setting to the name of the Gateway below.
+
+# How the Envoy pods run: three of them, one per zone, behind a Service that only the cluster can reach. The ALB
+# sends to the pod IPs directly.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: EnvoyProxy
+metadata:
+  name: fusionauth
+  namespace: envoy-gateway-system
+spec:
+  provider:
+    type: Kubernetes
+    kubernetes:
+      envoyDeployment:
+        replicas: 3
+        pod:
+          topologySpreadConstraints:
+            - maxSkew: 1
+              topologyKey: topology.kubernetes.io/zone
+              whenUnsatisfiable: DoNotSchedule
+              labelSelector:
+                matchLabels:
+                  gateway.envoyproxy.io/owning-gateway-name: fusionauth
+      envoyPDB:
+        minAvailable: 2
+      # A fixed name, so that the TargetGroupBinding can name the Service.
+      envoyService:
+        name: fusionauth-gateway
+        type: ClusterIP
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: GatewayClass
+metadata:
+  name: envoy
+spec:
+  controllerName: gateway.envoyproxy.io/gatewayclass-controller
+  parametersRef:
+    group: gateway.envoyproxy.io
+    kind: EnvoyProxy
+    name: fusionauth
+    namespace: envoy-gateway-system
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: fusionauth
+  namespace: envoy-gateway-system
+spec:
+  gatewayClassName: envoy
+  listeners:
+    # Envoy Gateway serves port 443 on container port 10443, which is the port of the ALB target group.
+    #
+    # The listener has no hostname on purpose. The ALB sends no server name when it connects to a target, and its
+    # health check asks for the pod's IP address. A listener with a hostname would refuse both. Each HTTPRoute
+    # names its own host, and a request for any other host gets a 404, which the health check counts as healthy.
+    - name: https
+      port: 443
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: fusionauth-gateway-tls
+      # Only the namespaces that the account app creates may add routes.
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchLabels:
+              app.kubernetes.io/managed-by: fusionauth-free-cloud

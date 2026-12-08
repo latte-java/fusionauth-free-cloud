@@ -172,6 +172,28 @@ public class MembershipServiceTest extends BaseTest {
     assertTrue(service.listMembers(UUID.randomUUID()).isEmpty());
   }
 
+  @Test(dataProvider = "owners")
+  public void isOwner(Role role, MembershipState state, boolean expected) {
+    // Use case: A user is an owner only with the owner role and an accepted membership, and only of the organization
+    // that the membership is for. A user with no membership is not an owner.
+    Member member = insertMember(organization, UUID.randomUUID(), role, state);
+    Organization other = insertOrganization("other", "Other");
+
+    assertEquals(service.isOwner(organization.id(), user(member)), expected);
+    assertFalse(service.isOwner(other.id(), user(member)));
+    assertFalse(service.isOwner(organization.id(), new User(UUID.randomUUID(), "nobody@example.com")));
+  }
+
+  @DataProvider
+  public Object[][] owners() {
+    return new Object[][]{
+        {Role.OWNER, MembershipState.ACTIVE, true},
+        {Role.OWNER, MembershipState.PENDING, false},
+        {Role.CONTRIBUTOR, MembershipState.ACTIVE, false},
+        {Role.CONTRIBUTOR, MembershipState.PENDING, false}
+    };
+  }
+
   @Test
   public void leave() {
     // Use case: A contributor can leave, and an owner can leave while another active owner remains.

@@ -166,6 +166,8 @@ public class OrganizationServiceTest extends BaseTest {
         {"durable", "Acme", "cloudId", "[reserved]cloudId", "The cloud id [durable] is reserved."},
         {"origin", "Acme", "cloudId", "[reserved]cloudId", "The cloud id [origin] is reserved."},
         {"ORIGIN", "Acme", "cloudId", "[reserved]cloudId", "The cloud id [origin] is reserved."},
+        {"account", "Acme", "cloudId", "[reserved]cloudId", "The cloud id [account] is reserved."},
+        {"www", "Acme", "cloudId", "[reserved]cloudId", "The cloud id [www] is reserved."},
 
         // Name
         {"acme", null, "name", "[blank]name", "A name is required."},
