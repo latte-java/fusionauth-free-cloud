@@ -1,0 +1,84 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc;
+
+import module java.base;
+import module org.lattejava.fafc;
+import module org.lattejava.http;
+import module org.lattejava.web;
+
+import org.lattejava.web.Configuration;
+
+@SuppressWarnings("resource")
+public class Main {
+  public static final Path BASE_DIR = Path.of("web");
+  public static final List<String> REQUIRED_CONFIG = List.of(
+      "fusionauth.clientId", "fusionauth.clientSecret", "fusionauth.issuer"
+  );
+  public final BrowserSettings browserSettings;
+  public final Configuration config;
+  public final OIDCConfig oidcConfig;
+  public final int port;
+  public final JTETemplates templates;
+  public final Web web;
+  private final OIDC<User> oidc;
+
+  public Main() {
+    this(8080);
+  }
+
+  public Main(int port) {
+    this.config = new Configuration(
+        REQUIRED_CONFIG,
+        Path.of(System.getProperty("user.home"), ".config", "latte", "fusionauth-free-cloud", "config.properties"),
+        Path.of("src/main/resources/config.properties")
+    );
+
+    // OIDC setup
+    this.oidcConfig = OIDCConfig.builder()
+                                .issuer(config.get("fusionauth.issuer"))
+                                .clientId(config.get("fusionauth.clientId"))
+                                .clientSecret(config.get("fusionauth.clientSecret"))
+                                .build();
+    this.browserSettings = BrowserSettings.builder()
+                                          .postLoginPage("/account/")
+                                          .postLogoutPage("/")
+                                          .build();
+    this.oidc = OIDC.ssr(oidcConfig, browserSettings, UserService::toUser);
+
+    this.templates = new JTETemplates(BASE_DIR.resolve("templates"), Path.of("build/jte-classes"));
+    this.port = port;
+    this.web = new Web();
+  }
+
+  public void close() {
+    web.close();
+  }
+
+  public void main() {
+    web.baseDir(BASE_DIR)
+       .files("/static")
+       .install(SecurityHeaders.defaults())
+       .install(OIDC.sessionEndpoints(oidcConfig, browserSettings))
+       .get("/", this::slash)
+       .get("/health", this::health)
+       .prefix("/account", account -> {
+         HomeController home = new HomeController(oidc, templates);
+         account.install(oidc.authenticated())
+                .get("/", home::home);
+       })
+       .start(port);
+  }
+
+  private void health(HTTPRequest req, HTTPResponse res) throws IOException {
+    res.setStatus(200);
+    res.setHeader("Content-Type", "text/plain");
+    res.getWriter().write("OK");
+  }
+
+  private void slash(HTTPRequest req, HTTPResponse res) {
+    res.sendRedirect("/account/", 301);
+  }
+}

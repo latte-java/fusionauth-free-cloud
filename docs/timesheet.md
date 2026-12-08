@@ -15,18 +15,31 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 20      |
-| Claude | 23      |
+| Brian  | 56      |
+| Claude | 33      |
 
 ## 2026-12-07
 
 | Task                         | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
 |------------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
 | Clickable prototype          | 2               | 1,387             | 7              | 403             | 7               |
-| Architecture design document | 10              | 2,308             | 12             | 971             | 16              |
+| Architecture design document | 10              | 2,308             | 32             | 971             | 16              |
 | Timesheet request            | 1               | 233               | 1              | Not counted     | Not counted     |
-| **Total**                    | 13              | 3,928             | 20             | 1,374           | 23              |
+| **Total**                    | 13              | 3,928             | 40             | 1,374           | 23              |
 
 - The prototype prompt (1,375 characters) is counted as typed, even if it was written in an editor first.
 - The architecture task includes the questions and answers about PgBouncer, role limits, and durable names.
 - Claude's time on the timesheet itself is not counted. Claude's time covers the prototype and the design document only.
+
+## 2026-12-08
+
+| Task                  | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
+|-----------------------|-----------------|-------------------|----------------|-----------------|-----------------|
+| Application bootstrap | 3               | 1,196             | 6              | 626             | 10              |
+| Code review           | None            | None              | 10             | None            | None            |
+| Timesheet request     | 1               | 32                | 0              | Not counted     | Not counted     |
+| **Total**             | 4               | 1,228             | 16             | 626             | 10              |
+
+- The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
+- Code review is Brian's time reading the bootstrap code. It is a figure Brian gave, not an estimate from typing.
+- Claude's time on the timesheet itself is not counted.
