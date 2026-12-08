@@ -82,6 +82,23 @@ target(name: "test", description: "Runs the project's tests", dependsOn: ["build
   javaTestNG.test()
 }
 
+target(name: "e2e", description: "Runs the browser walk-through in `e2e`. FusionAuth, Mailpit, PostgreSQL and the app must be running.") {
+  // The walk-through is a Playwright suite, so this only hands off to npm. It is not part of `test`.
+  def npm = { String... arguments ->
+    def exitCode = new ProcessBuilder(["npm", *arguments]).directory(new File("e2e")).inheritIO().start().waitFor()
+    if (exitCode != 0) {
+      fail("[npm ${arguments.join(' ')}] failed with exit code [${exitCode}]")
+    }
+  }
+
+  if (!new File("e2e/node_modules").exists()) {
+    npm("install")
+    npm("exec", "playwright", "install", "chromium")
+  }
+
+  npm("test")
+}
+
 target(name: "run", description: "Runs the web server", dependsOn: ["build"]) {
   java.run(main: "org.lattejava.fafc.Main")
 }

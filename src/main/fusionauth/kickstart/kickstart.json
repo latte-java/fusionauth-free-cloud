@@ -12,6 +12,7 @@
     "advancedThemeId": "b8f6a1d4-3c2e-4f7a-9d15-6e0c8a2b7f31",
     "appURL": "http://localhost:8080",
     "defaultThemeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
+    "forgotPasswordEmailTemplateId": "2c7d9e41-6a3f-4b58-8e1d-5f0a9c3b7d26",
     "idTokenKeyId": "#{UUID()}",
     "ordinaryEmail": "test@fusionauth.io",
     "ordinaryPassword": "password",
@@ -69,10 +70,31 @@
       }
     },
     {
+      "method": "POST",
+      "url": "/api/email/template/#{forgotPasswordEmailTemplateId}",
+      "body": {
+        "emailTemplate": {
+          "name": "[FusionAuth Free Cloud] Forgot password",
+          "defaultFromName": "FusionAuth Free Cloud",
+          "defaultSubject": "Reset your FusionAuth Free Cloud password",
+          "defaultHtmlTemplate": "@{email/forgot-password.html.ftl}",
+          "defaultTextTemplate": "@{email/forgot-password.txt.ftl}"
+        }
+      }
+    },
+    {
       "method": "PATCH",
       "url": "/api/tenant/#{defaultTenantId}",
       "body": {
         "tenant": {
+          "emailConfiguration": {
+            "defaultFromEmail": "noreply@fusionauth-free.cloud",
+            "defaultFromName": "FusionAuth Free Cloud",
+            "forgotPasswordEmailTemplateId": "#{forgotPasswordEmailTemplateId}",
+            "host": "mailpit",
+            "port": 1025,
+            "security": "NONE"
+          },
           "issuer": "http://localhost:9017",
           "themeId": "#{advancedThemeId}"
         }

@@ -54,6 +54,16 @@ services:
       - ${FUSIONAUTH_LOCAL_KICKSTART_DIRECTORY}:/usr/local/fusionauth/kickstart
       - ${FUSIONAUTH_LOCAL_PLUGIN_DIRECTORY}:/usr/local/fusionauth/plugins
 
+  # Catches every email FusionAuth sends, so nothing leaves the machine. The inbox is at http://localhost:8027.
+  mailpit:
+    image: axllent/mailpit:v1.34
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "true"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "true"
+    ports:
+      - 127.0.0.1:8027:8025
+    restart: unless-stopped
+
   # Open Search isn't technically required, but the `fusionauth` service currently depends on it, so we start it here.
   # You can change the search engine backend to `database` in the `.env` file if you would prefer to use that.
   # Then you can remove the search dependency above and disable this service.

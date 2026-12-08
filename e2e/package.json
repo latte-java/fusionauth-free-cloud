@@ -1,0 +1,14 @@
+{
+  "name": "fusionauth-free-cloud-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser tests that walk the local stack end to end. Not part of the app build or `latte test`.",
+  "scripts": {
+    "test": "playwright test",
+    "shots": "open screenshots"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^24.0.0"
+  }
+}

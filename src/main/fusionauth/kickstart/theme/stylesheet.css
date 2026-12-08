@@ -98,6 +98,16 @@ html[data-fafc-context="account"] {
   margin-block-end: 0.5rem;
 }
 
+/* A page with a message and no form, such as "Message sent". The default templates leave its text unstyled. */
+.fafc-form main > p {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.fafc-form main > .fafc-actions-rule + p {
+  margin-block-start: 0;
+}
+
 /* The error page keeps FusionAuth's JSON error body closed until it is asked for. */
 .fafc-error-details {
   font-size: 0.875rem;

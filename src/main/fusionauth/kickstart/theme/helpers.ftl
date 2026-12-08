@@ -426,6 +426,23 @@
         node.after(rule);
       }
     });
+
+    // A page with a message and no form, such as "Message sent", gets the rule above its closing link.
+    (function() {
+      var content = document.querySelector('.fafc-form main');
+      if (content === null || content.querySelector('form, .fafc-actions-rule') !== null) {
+        return;
+      }
+
+      var last = content.lastElementChild;
+      var link = last === null ? null : last.firstElementChild;
+      if (last !== null && last.previousElementSibling !== null && last.tagName === 'P' && last.children.length === 1 &&
+          link.tagName === 'A' && last.textContent.trim() === link.textContent.trim()) {
+        var rule = document.createElement('hr');
+        rule.className = 'fafc-actions-rule';
+        last.before(rule);
+      }
+    })();
   </script>
   [@flipControl/]
 [/#macro]
@@ -1600,7 +1617,9 @@
     [/#if]
 [/#macro]
 
-[#function display object propertyName default="\x2013" ]
+[#-- The default is a literal en dash. Kickstart strips backslash escapes from the files it includes, so none are used in
+     this file. --]
+[#function display object propertyName default="–" ]
     [#assign value=("((object." + propertyName + ")!'')")?eval/]
 [#-- ?has_content is false for boolean types, check it first --]
     [#if value?has_content]
@@ -1804,7 +1823,7 @@
       [#local attr = attr + " " /]
     [/#if]
     [#if value?? && value?has_content]
-      [#local attr = attr + "data-" + key + "=\""?no_esc + value + "\""?no_esc/]
+      [#local attr = attr + "data-" + key + '="'?no_esc + value + '"'?no_esc/]
     [#else]
       [#local attr = attr + "data-" + key + ' ' /]
     [/#if]

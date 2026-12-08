@@ -1,0 +1,200 @@
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { APP, AUTH, CLIENT_ID, EMAIL_DOMAIN, PREFIX } from '../lib/env';
+import { sql } from '../lib/db';
+import { clearMail, htmlView, waitForLink } from '../lib/mail';
+
+// The path a new Free Cloud user takes, walked in a real browser against the local stack: register, choose a cloud
+// id, watch the instance being created, land in the account, log out, come back, mistype a password, and reset it
+// through the email. Every page is saved to e2e/screenshots, numbered in the order it was seen, so a person can
+// review the whole path without clicking it.
+
+const run = Date.now().toString(36);
+const cloudId = `${PREFIX}${run}`;
+const email = `${PREFIX}owner-${run}${EMAIL_DOMAIN}`;
+// Test-only passwords for the user this run creates. The user exists in the local FusionAuth until the next run.
+const firstPassword = `First-${run}-Aa1!`;
+const secondPassword = `Second-${run}-Bb2!`;
+
+const AUTH_PATTERN = AUTH.replaceAll('.', '\\.');
+const RESET_LINK = new RegExp(`${AUTH_PATTERN}/password/change/[^\\s"<]+`);
+
+const shots = fileURLToPath(new URL('../screenshots', import.meta.url));
+let shotNumber = 0;
+const problems: string[] = [];
+
+async function shot(page: Page, name: string): Promise<void> {
+  mkdirSync(shots, { recursive: true });
+  shotNumber += 1;
+  // Let fonts, the panel image and any transition finish, so no screenshot catches a half-drawn page.
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${shots}/${String(shotNumber).padStart(2, '0')}-${name}.png`, fullPage: true });
+}
+
+/** A fresh browser, as a different person would have, that records script errors and failed requests. */
+async function person(browser: Browser, who: string, expected: RegExp[] = []): Promise<{ context: BrowserContext; page: Page }> {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  page.on('pageerror', (error) => problems.push(`${who}: script error on ${page.url()}: ${error.message}`));
+  page.on('console', (message) => {
+    // The browser logs every 4xx page load as a console error. The ones a step causes on purpose are passed in.
+    if (message.type() === 'error' && !expected.some((pattern) => pattern.test(message.text()))) {
+      problems.push(`${who}: console error on ${page.url()}: ${message.text()}`);
+    }
+  });
+  page.on('response', (response) => {
+    if (response.status() >= 500) {
+      problems.push(`${who}: ${response.status()} from ${response.url()}`);
+    }
+  });
+  return { context, page };
+}
+
+async function logIn(page: Page, loginId: string, password: string): Promise<void> {
+  await expect(page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
+  await page.locator('#loginId').fill(loginId);
+  await page.locator('#password').fill(password);
+  await page.locator('#submit-button').click();
+}
+
+test('register, choose a cloud id, log out and back in, forgot password', async ({ browser }) => {
+  await clearMail(email);
+
+  // ---- A new person arrives at the app and is sent to the login page.
+  const owner = await person(browser, 'owner');
+  await owner.page.goto(`${APP}/`);
+  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
+  await expect.soft(owner.page.getByRole('heading', { level: 1 }), 'the login page has its own heading').toHaveText('Account Login');
+  await expect.soft(owner.page.locator('html'), 'the login page shows the returning panel').toHaveAttribute('data-fafc-context', 'returning');
+  await shot(owner.page, 'login');
+
+  // ---- The layout control stays hidden until the cursor reaches the bottom right corner, then swaps the panels.
+  const flip = owner.page.locator('.fafc-flip');
+  await expect.soft(flip, 'the layout control is hidden at rest').toHaveCSS('opacity', '0');
+  await owner.page.locator('.fafc-flip-zone').hover();
+  await expect.soft(flip, 'the layout control shows in the corner').toHaveCSS('opacity', '1');
+  await owner.page.locator('#fafc-flip-button').click();
+  await expect.soft(owner.page.locator('html'), 'the panels are swapped').toHaveAttribute('data-fafc-flip', /.+/);
+  await shot(owner.page, 'login-flipped');
+  await owner.page.locator('#fafc-flip-button').click();
+  await owner.page.mouse.move(10, 10);
+
+  // ---- Registration, first with nothing filled in to see the error state.
+  await owner.page.getByRole('link', { name: 'Register now' }).click();
+  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/register`));
+  await expect.soft(owner.page.locator('html'), 'registration shows the setup panel').toHaveAttribute('data-fafc-context', 'setup');
+  await shot(owner.page, 'register');
+  await owner.page.locator('#email').fill('not-an-email');
+  await owner.page.locator('#password').fill('short');
+  await owner.page.locator('#register-button').click();
+  await shot(owner.page, 'register-errors');
+
+  await owner.page.locator('#email').fill(email);
+  await owner.page.locator('#password').fill(firstPassword);
+  await owner.page.locator('#register-button').click();
+
+  // ---- A user with no organization is sent to the form that creates one.
+  await expect(owner.page).toHaveURL(`${APP}/account/organizations/new`);
+  await expect(owner.page.getByText(email)).toBeVisible();
+  await shot(owner.page, 'organization-new');
+
+  // The browser's own required and maxlength checks are bypassed, so the server's messages are what is shown.
+  await owner.page.locator('#name').fill('E2E Organization');
+  await owner.page.locator('#cloud_id').fill('9-Not-Valid-');
+  await owner.page.locator('form[action="/account/organizations/new"] button').click();
+  await expect.soft(owner.page.locator('.field-error').first(), 'an invalid cloud id is explained').toBeVisible();
+  await shot(owner.page, 'organization-new-errors');
+
+  await owner.page.locator('#cloud_id').fill(cloudId);
+  await owner.page.locator('form[action="/account/organizations/new"] button').click();
+  await expect(owner.page).toHaveURL(`${APP}/account/deployment/progress`);
+  await expect(owner.page.getByText(cloudId)).toBeVisible();
+  await shot(owner.page, 'deployment-progress');
+
+  // ---- Nothing creates the instance yet, so the walk-through moves the deployment along itself. The page polls the
+  // status and goes to the account home on its own once the deployment is done.
+  sql(`UPDATE deployments SET state = 'STARTING_FUSIONAUTH' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
+  await expect.soft(owner.page.locator('[data-state="STARTING_FUSIONAUTH"]'), 'the page follows the deployment').not.toHaveClass(/is-pending/);
+  await shot(owner.page, 'deployment-progress-later');
+  sql(`UPDATE deployments SET state = 'DONE' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
+  await expect(owner.page).toHaveURL(`${APP}/account/`);
+  await expect(owner.page.getByText(cloudId).first()).toBeVisible();
+  await shot(owner.page, 'account-home');
+
+  // ---- FusionAuth's own account page, which the theme dresses in the app's shell.
+  await owner.page.goto(`${AUTH}/account/?client_id=${CLIENT_ID}`);
+  await expect.soft(owner.page.locator('html'), 'the account page uses the account shell').toHaveAttribute('data-fafc-context', 'account');
+  await shot(owner.page, 'fusionauth-account');
+
+  // ---- Log out, then come back and log in.
+  await owner.page.goto(`${APP}/logout`);
+  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
+  await shot(owner.page, 'after-logout');
+  await logIn(owner.page, email, firstPassword);
+  await expect(owner.page).toHaveURL(`${APP}/account/`);
+  await shot(owner.page, 'account-home-after-return');
+
+  // ---- A wrong password shows the login page's error state.
+  await owner.page.goto(`${APP}/logout`);
+  await logIn(owner.page, email, 'not-the-password');
+  await expect(owner.page).toHaveURL(new RegExp(AUTH_PATTERN));
+  await shot(owner.page, 'login-wrong-password');
+
+  // ---- Forgot password, through the email, back to logged in.
+  await clearMail(email);
+  await owner.page.getByRole('link', { name: 'Forgot your password?' }).click();
+  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/password/forgot`));
+  await shot(owner.page, 'forgot-password');
+  await owner.page.locator('#loginId').fill(email);
+  await owner.page.locator('form[action$="/password/forgot"] button:not([type="button"])').click();
+  await shot(owner.page, 'forgot-password-sent');
+
+  const reset = await waitForLink(email, RESET_LINK);
+  expect.soft(reset, 'a forgot password email reached Mailpit').not.toBeNull();
+  if (reset) {
+    const mail = await person(browser, 'mail');
+    await mail.page.goto(htmlView(reset.id));
+    await shot(mail.page, 'forgot-password-email');
+    await mail.context.close();
+
+    await owner.page.goto(reset.link.replaceAll('&amp;', '&'));
+    await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/password/change`));
+    await shot(owner.page, 'change-password');
+    await owner.page.locator('#password').fill(secondPassword);
+    await owner.page.locator('#passwordConfirm').fill(secondPassword);
+    await owner.page.locator('form[action$="/password/change"] button:not([type="button"])').click();
+    await owner.page.waitForLoadState('networkidle');
+    await shot(owner.page, 'after-password-change');
+    if (owner.page.url().includes('/oauth2/authorize')) {
+      await logIn(owner.page, email, secondPassword);
+    }
+    await expect.soft(owner.page, 'the owner is logged in after a password reset').toHaveURL(`${APP}/account/`);
+    await shot(owner.page, 'account-home-after-reset');
+  }
+
+  // ---- A broken login request shows the themed error page, with the details behind a toggle.
+  const stranger = await person(browser, 'stranger');
+  await stranger.page.goto(`${AUTH}/oauth2/authorize?client_id=${CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent('http://localhost:1/not-allowed')}`);
+  await expect.soft(stranger.page.getByRole('heading', { level: 1 }), 'a redirect address that is not allowed is refused').toHaveText('Something went wrong');
+  await expect.soft(stranger.page.locator('.fafc-error-details pre'), 'the error details start hidden').toBeHidden();
+  await shot(stranger.page, 'oauth-error');
+  await stranger.page.locator('.fafc-error-details summary').click();
+  await expect.soft(stranger.page.locator('.fafc-error-details pre'), 'the error details open').toBeVisible();
+  await shot(stranger.page, 'oauth-error-details');
+
+  // ---- A phone-sized look at the pages a person sees most.
+  await owner.page.setViewportSize({ width: 390, height: 844 });
+  await owner.page.goto(`${APP}/account/`);
+  await shot(owner.page, 'mobile-account-home');
+  await owner.page.goto(`${AUTH}/account/?client_id=${CLIENT_ID}`);
+  await shot(owner.page, 'mobile-fusionauth-account');
+  await owner.page.goto(`${APP}/logout`);
+  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
+  await shot(owner.page, 'mobile-login');
+  await owner.page.getByRole('link', { name: 'Register now' }).click();
+  await shot(owner.page, 'mobile-register');
+
+  expect.soft(problems, 'no script errors, console errors or 5xx responses along the way').toEqual([]);
+});

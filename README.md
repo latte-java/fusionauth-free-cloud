@@ -31,6 +31,7 @@ latte run
 | App                 | http://localhost:8080        |
 | Database            | `jdbc:postgresql://127.0.0.1:5432/fusionauth_free_cloud` |
 | FusionAuth          | http://localhost:9017        |
+| Mailpit             | http://localhost:8027 (every email FusionAuth sends lands here) |
 | FusionAuth admin    | `admin@fusionauth.io` / `password` |
 | Ordinary user       | `test@fusionauth.io` / `password`  |
 
@@ -65,11 +66,25 @@ The theme loads its images from the app at the `appURL` kickstart variable, so t
 |------------------------------|-----------------------|
 | Compile and JAR              | `latte build` (runs `codegen` first) |
 | Run the tests                | `latte test` (FusionAuth and PostgreSQL must be running) |
+| Run the browser walk-through | `latte e2e` (FusionAuth, Mailpit, PostgreSQL and the app must be running) |
 | Run the web server           | `latte run`           |
 | Build `build/bundle`         | `latte bundle`        |
 | Recreate the main database   | `latte main-database` |
 | Recreate the test database   | `latte test-database` (`latte test` runs it) |
 | Regenerate the jOOQ classes  | `latte codegen`       |
+
+## Browser walk-through
+
+`e2e/` holds a Playwright suite that registers a user, chooses a cloud id, logs out and back in, and resets a password
+through the email, in a real browser against the local stack. It saves a screenshot of every page to `e2e/screenshots`.
+It needs Node and is not part of `latte test`.
+
+```bash
+latte e2e
+```
+
+The first run installs the npm packages and Chromium. Each run deletes what earlier runs created: organizations whose
+cloud id starts with `e2e-` and `e2e-…@example.test` users.
 
 ## Database
 

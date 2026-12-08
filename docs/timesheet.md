@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 97      |
-| Daniel | 31      |
-| Claude | 112     |
+| Daniel | 38      |
+| Claude | 157     |
 
 ## 2026-12-07
 
@@ -56,9 +56,11 @@ All times are in minutes unless the column says seconds.
 | Daniel | Free Cloud login theme      | 12       | 2,859      |                | 14      | 1,506           | 25              |                   |
 | Daniel | Signing key change          | 2        | 467        |                | 2       |                 |                 |                   |
 | Daniel | Timesheet request           | 1        | 98         |                | 0       |                 |                 |                   |
+| Daniel | Theme landing               | 1        | 22         |                | 0       | 81              | 1               |                   |
+| Daniel | Browser walk-through        | 11       | 1,356      |                | 7       | 2,618           | 44              |                   |
 | **Brian total** |                    | 24       | 3,394      |                | 57      |                 |                 |                   |
-| **Daniel total** |                   | 34       | 6,250      |                | 31      |                 |                 |                   |
-| **Claude total** |                   |          |            |                |         | 5,354           | 89              | 120               |
+| **Daniel total** |                   | 46       | 7,628      |                | 38      |                 |                 |                   |
+| **Claude total** |                   |          |            |                |         | 8,053           | 134             | 120               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -72,3 +74,5 @@ All times are in minutes unless the column says seconds.
 - Daniel, Free Cloud login theme: Covers showing the prototype's layout picker, the advanced FusionAuth theme with its split layout, flip control, context panels, account shell, and error page, the kickstart changes, the label and spacing changes, the local memory increase, and the commit. Counts the pasted request as 1,033 typed characters. Leaves out the messages and time spent on permission prompts. Time spent waiting for Daniel's permission could not be separated and is included.
 - Daniel, Signing key change: Covers changing the kickstart signing key from RS256 to ES384 and giving the access token and the ID token a key each. Claude's time was mixed with the timesheet work and is not counted.
 - Daniel, Timesheet request: Claude's time on the timesheet is not counted.
+- Daniel, Theme landing: Covers creating the local postgres role, running the tests, and landing the theme branch on main.
+- Daniel, Browser walk-through: Covers porting the Playwright walk-through from another project, Mailpit and the forgot password email in the local stack, the latte e2e target, the skill, tracing and fixing the issues the screenshots showed, and restyling the email. Includes the questions about Mailpit, Node, and the launch file. Claude's time landing the branch is not counted. Time spent waiting for Daniel's permission could not be separated and is included.
