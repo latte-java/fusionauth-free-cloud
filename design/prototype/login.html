@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+  <title>Login - FusionAuth Free Cloud</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+  <link rel="stylesheet" href="css/fontawesome-6.7.2.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/prototype.css">
+  <script src="js/prototype.js"></script>
+</head>
+<body class="bg-login h-full text-gray-700" data-page="login">
+<main class="auth h-full grid grid-cols-1 place-items-center">
+  <section class="bg-white rounded-md shadow-panel w-full md:w-[420px]">
+    <div class="overflow-hidden rounded-t-md"></div>
+    <div class="p-12">
+      <img src="images/icon.svg" class="mb-5 mx-auto w-24" alt="FusionAuth Icon">
+      <h1 class="font-normal mb-7 text-3xl text-center">Log into your Account</h1>
+
+      <form id="login-form" action="account.html" method="GET" class="grid grid-cols-1 gap-y-7" novalidate>
+        <div data-field class="border border-gray-300 ring-1 ring-transparent focus:outline-none focus-within:border focus-within:border-indigo-500 focus-within:ring-indigo-500 bg-white flex-col items-start justify-between relative rounded shadow-sm w-full">
+          <label for="loginId" class="inline-block font-medium leading-none text-sm relative bg-white left-2 px-1 mr-8 mb-1 -top-3 text-gray-700">Email</label>
+          <input type="email" id="loginId" name="loginId" value="" class="appearance-none relative bg-transparent block border-none -top-2 px-3 pt-0 pb-0 w-full focus:border-0 focus:outline-none focus:ring-0 placeholder:text-gray-400 sm:text-sm" autocapitalize="none" autocomplete="email" autocorrect="off" spellcheck="false" autofocus placeholder="">
+        </div>
+        <p class="field-error" data-error-for="loginId" role="alert"></p>
+
+        <div data-field class="border border-gray-300 ring-1 ring-transparent focus:outline-none focus-within:border focus-within:border-indigo-500 focus-within:ring-indigo-500 bg-white flex-col items-start justify-between relative rounded shadow-sm w-full">
+          <label for="password" class="inline-block font-medium leading-none text-sm relative bg-white left-2 px-1 mr-8 mb-1 -top-3 text-gray-700">Password</label>
+          <input type="password" id="password" name="password" class="appearance-none relative bg-transparent block border-none -top-2 px-3 pt-0 pb-0 w-full focus:border-0 focus:outline-none focus:ring-0 placeholder:text-gray-400 sm:text-sm pr-9" autocapitalize="none" autocomplete="current-password" autocorrect="off" spellcheck="false" placeholder="">
+          <button type="button" data-widget="show-password-toggle" data-visibility-target="password" tabindex="-1" aria-label="Show or hide password"
+                  class="show-password-button absolute inset-y-0 right-0 flex items-center px-3 text-gray-500 hover:text-indigo-700 cursor-pointer border-none bg-transparent focus:outline-none">
+            <i class="fa-light fa-eye w-4 h-4" data-password-icon></i>
+            <i class="fa-light fa-eye-slash w-4 h-4 hidden" data-password-icon></i>
+          </button>
+        </div>
+        <p class="field-error" data-error-for="password" role="alert"></p>
+
+        <p class="text-center">
+          <a class="text-orange-500 hover:text-orange-700" href="#" data-stub="Password reset is not part of this prototype">Forgot your password?</a>
+        </p>
+
+        <button class="bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white align-top border duration-200 inline-flex font-semibold items-center justify-center rounded px-4 py-3 transition disabled:bg-gray-100 disabled:border-gray-500 disabled:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+          Login
+        </button>
+      </form>
+
+      <p class="mt-7 text-center">
+        Don't have an account? <a class="text-orange-500 hover:text-orange-700" href="index.html">Create one</a>
+      </p>
+
+      <div class="relative my-10">
+        <hr class="border-gray-300">
+        <span class="absolute bg-white inline-block left-1/2 px-2 text-gray-300 top-[-10px] -translate-x-1/2">OR</span>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4">
+        <button class="border border-gray-300 flex items-center p-4 rounded-md w-full" data-stub="Social login is not part of this prototype">
+          <img src="images/google.svg" class="w-6" alt="">
+          <span class="ml-5">Login with Google</span>
+        </button>
+        <button class="border border-gray-300 flex items-center p-4 rounded-md w-full" data-stub="Social login is not part of this prototype">
+          <img src="images/slack.svg" class="w-6" alt="">
+          <span class="ml-5">Login with Slack</span>
+        </button>
+        <button class="border border-gray-300 flex items-center p-4 rounded-md w-full" data-stub="Social login is not part of this prototype">
+          <img src="images/github.svg" class="w-6" alt="">
+          <span class="ml-5">Login with Github</span>
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

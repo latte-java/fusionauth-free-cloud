@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="40px" height="40px" viewBox="0 0 40 40" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>quickstarts</title>
+    <defs>
+        <filter x="-28.3%" y="-21.7%" width="156.7%" height="156.7%" filterUnits="objectBoundingBox" id="filter-1">
+            <feOffset dx="0" dy="2" in="SourceAlpha" result="shadowOffsetOuter1"></feOffset>
+            <feGaussianBlur stdDeviation="2.5" in="shadowOffsetOuter1" result="shadowBlurOuter1"></feGaussianBlur>
+            <feColorMatrix values="0 0 0 0 0   0 0 0 0 0   0 0 0 0 0  0 0 0 0.0259608556 0" type="matrix" in="shadowBlurOuter1" result="shadowMatrixOuter1"></feColorMatrix>
+            <feMerge>
+                <feMergeNode in="shadowMatrixOuter1"></feMergeNode>
+                <feMergeNode in="SourceGraphic"></feMergeNode>
+            </feMerge>
+        </filter>
+    </defs>
+    <g id="Community-Accounts-License-UI-Layout" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="quickstarts" filter="url(#filter-1)" transform="translate(5, 3)" fill-rule="nonzero">
+            <g id="Group-2">
+                <g id="Group-3" transform="translate(24.7361, 6.0998) rotate(45) translate(-24.7361, -6.0998)translate(20.605, 2.7865)">
+                    <rect id="Rectangle" fill="#4338CA" x="1.65241113" y="2.48498451" width="4.9572334" height="4.14164085" rx="0.82043908"></rect>
+                    <rect id="Rectangle" fill="#6366F1" x="-3.08608851e-14" y="9.61304028e-14" width="8.26205567" height="3.31331268" rx="1.63174091"></rect>
+                </g>
+                <rect id="Rectangle" fill="#4338CA" x="10.7406724" y="0" width="4.9572334" height="4.96996902" rx="1.5552"></rect>
+                <g id="timer-fill" transform="translate(0, 3.4935)" fill="#6366F1">
+                    <path d="M13.219289,0 C20.5166405,0.00836865479 26.430231,5.93715168 26.4385782,13.2532507 C26.4385782,20.5728189 20.5201008,26.5065015 13.219289,26.5065015 C5.91847732,26.5065015 0,20.5728189 0,13.2532507 C0,5.93368246 5.91847732,0 13.219289,0 Z M12.9271813,3.66533721 C12.0145798,3.66533721 11.2747702,4.4051583 11.2747702,5.31777385 L11.2747702,12.7811668 C11.2747702,13.6937823 12.0145798,14.4336034 12.9271813,14.4336034 C13.8397828,14.4336034 14.5795925,13.6937823 14.5795925,12.7811668 L14.5795925,5.31777385 C14.5795925,4.4051583 13.8397828,3.66533721 12.9271813,3.66533721 Z" id="Shape"></path>
+                </g>
+            </g>
+        </g>
+    </g>
+</svg>

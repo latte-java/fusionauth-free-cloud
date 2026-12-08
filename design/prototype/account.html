@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+  <title>Account - FusionAuth Free Cloud</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+  <link rel="stylesheet" href="css/fontawesome-6.7.2.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/prototype.css">
+  <script src="js/prototype.js"></script>
+</head>
+<body class="bg-background h-full text-gray-700" data-page="account">
+<aside id="nav" class="absolute bg-white duration-500 h-0 left-0 overflow-hidden transition-[height] w-full z-30 lg:block lg:fixed lg:h-full lg:shadow-aside lg:top-0 lg:w-[270px]">
+  <img src="images/logo-account-gray.svg" alt="FusionAuth Account" class="hidden lg:block lg:mx-auto lg:mt-6 lg:mb-10 lg:w-[180px]">
+  <div class="avatar border mb-6 mt-6 mx-auto lg:mt-0" data-initial aria-hidden="true">y</div>
+  <h2 class="mb-1 px-3 text-lg text-center truncate" data-email>you@example.com</h2>
+  <h3 class="mb-4 text-gray-500 text-center"><span data-host>acme.fusionauth-free.cloud</span></h3>
+  <hr class="mx-3 mb-4">
+  <nav id="fa-side-nav">
+    <ul class="mb-10 lg:h-[calc(100vh-350px)] lg:overflow-y-auto flex flex-col">
+      <li>
+        <a href="account.html" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-gray-200">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+          <i class="fal fa-fw fa-house text-2xl mr-3"></i>
+          <span>Home</span>
+        </a>
+      </li>
+      <li>
+        <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+          <i class="fal fa-fw fa-cloud text-2xl mr-3"></i>
+          <span>Free Cloud</span>
+        </a>
+      </li>
+      <li>
+        <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+          <i class="fal fa-fw fa-box text-2xl mr-3"></i>
+          <span>Plan</span>
+        </a>
+      </li>
+      <li>
+        <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+          <i class="fal fa-fw fa-user-headset text-2xl mr-3"></i>
+          <span>Support</span>
+        </a>
+      </li>
+      <li data-widget="sub-menu">
+        <a href="#" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white" data-widget="sub-menu-button">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg transition-all"></i>
+          <i class="fal fa-fw fa-user text-2xl mr-3"></i>
+          <span>Account</span>
+        </a>
+        <ul class="border-l border-gray-200 ml-7 hidden">
+          <li>
+            <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-2 pl-1 bg-white">
+              <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+              <span>My Profile</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-2 pl-1 bg-white">
+              <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+              <span>Edit</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-2 pl-1 bg-white">
+              <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+              <span>MFA</span>
+            </a>
+          </li>
+          <li>
+            <a href="#" data-stub class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-2 pl-1 bg-white">
+              <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+              <span>Passkeys</span>
+            </a>
+          </li>
+        </ul>
+      </li>
+      <li>
+        <a href="login.html" data-widget="logout" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white">
+          <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+          <i class="fal fa-fw fa-sign-out text-2xl mr-3"></i>
+          <span>Logout</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+  <div class="lg:bottom-0 lg:mb-3 lg:fixed lg:w-[270px]">
+    <hr class="mx-3 mb-4">
+    <p class="text-center text-gray-500">
+      &copy; 2026 FusionAuth
+    </p>
+    <p class="mt-1 text-center text-xs">
+      <a href="index.html" data-widget="reset" class="text-indigo-500 hover:text-indigo-700">Restart prototype</a>
+    </p>
+  </div>
+</aside>
+
+<main class="mt-[56px] pb-16 w-full lg:pl-[270px]">
+  <header class="bg-gray-800 fixed flex items-center justify-between px-5 py-3 shadow-md top-0 w-full z-30 lg:w-[calc(100%-270px)]">
+    <nav class="hidden lg:block">
+      <ul class="flex">
+        <li class="mr-7 text-white"><a href="https://fusionauth.io/download" target="_blank" rel="noopener">Downloads</a></li>
+        <li class="mr-7 text-white"><a href="https://fusionauth.io/docs/" target="_blank" rel="noopener">Docs</a></li>
+        <li class="mr-7 text-white"><a href="login.html" data-widget="logout">Logout</a></li>
+      </ul>
+    </nav>
+    <img src="images/logo-account-white.svg" alt="FusionAuth Account" class="h-[35px]">
+    <a href="#" id="mobile-nav-button" class="p-1 pt-2 rounded text-white lg:hidden" aria-label="Menu"><i class="fal fa-bars fa-fw fa-2x"></i></a>
+  </header>
+
+  <section class="p-6 lg:p-12">
+    <ul class="inline-flex items-center mb-6">
+      <li class="inline-flex items-center"><a href="account.html" class="font-semibold text-indigo-500 text-sm hover:text-indigo-700">Dashboard</a></li>
+    </ul>
+
+    <!-- Shown once, right after registration -->
+    <div class="alert-success hidden" id="welcome-alert" role="status">
+      <div>
+        <strong class="font-semibold"><i class="fas fa-circle-check"></i>&nbsp; Your FusionAuth Free Cloud instance is ready</strong>
+        <p>It is running at <span class="font-semibold" data-host>acme.fusionauth-free.cloud</span>. Log in with the email and password you just created.</p>
+      </div>
+      <button type="button" data-widget="dismiss" data-target="welcome-alert" aria-label="Dismiss"><i class="far fa-xmark"></i></button>
+    </div>
+
+    <!-- The Free Cloud instance -->
+    <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-cloud border-orange-500 border-l-10">
+      <div class="panel-body px-10 py-6">
+        <h2 class="flex items-center flex-wrap">
+          <i class="text-3xl far fa-cloud"></i>
+          <span class="ml-4 mr-4 text-xl">FusionAuth Free Cloud</span>
+          <span class="status-pill">Running</span>
+        </h2>
+
+        <div class="instance-facts mt-6">
+          <div>
+            <p class="text-sm text-gray-500">Cloud id</p>
+            <p class="mt-1 text-3xl text-gray-700" data-cloud-id>acme</p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Instance URL</p>
+            <p class="mt-1 flex items-center" style="min-height: 2.25rem;">
+              <span class="instance-url" data-url>https://acme.fusionauth-free.cloud</span>
+              <button type="button" class="copy-button" data-widget="copy-url" aria-label="Copy instance URL" title="Copy"><i class="far fa-copy"></i></button>
+            </p>
+          </div>
+          <div>
+            <p class="text-sm text-gray-500">Created</p>
+            <p class="mt-1 flex items-center" style="min-height: 2.25rem;" data-created>December 7, 2026</p>
+          </div>
+        </div>
+
+        <p class="mt-10">
+          <a href="instance.html" target="_blank" rel="noopener" data-instance-link class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white whitespace-nowrap">Go to your instance&nbsp;&nbsp;<i class="far fa-arrow-up-right-from-square"></i></a>
+        </p>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 gap-x-6 gap-y-4 mt-6 lg:grid-cols-2 xl:gap-x-10">
+      <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-box border-blue-500 border-l-10">
+        <div class="panel-body px-10 py-6">
+          <h2 class="flex items-center"><i class="text-3xl far fa-box"></i> <span class="ml-4 text-xl">Plan</span></h2>
+          <p class="mt-6 text-sm text-gray-500">Current plan</p>
+          <p class="mt-1 text-3xl text-gray-700">Free Cloud</p>
+          <p class="mt-10">
+            <a href="#" data-stub class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-blue-500 border-blue-500 text-white hover:bg-blue-700 hover:text-white whitespace-nowrap">Compare plans</a>
+          </p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-rocket">
+        <div class="panel-body px-10 py-6">
+          <h2 class="flex items-center"><i class="text-3xl far fa-rocket-launch"></i> <span class="ml-4 text-xl">Get started</span></h2>
+          <ul class="checklist mt-6">
+            <li class="is-done"><i class="fas fa-fw fa-circle-check"></i> <span>Create your account</span></li>
+            <li class="is-done"><i class="fas fa-fw fa-circle-check"></i> <span>Choose your cloud id</span></li>
+            <li><i class="far fa-fw fa-circle"></i> <span><a href="instance.html" target="_blank" rel="noopener" data-instance-link class="text-indigo-500 hover:text-indigo-700 font-semibold">Log into your instance</a></span></li>
+            <li><i class="far fa-fw fa-circle"></i> <span><a href="https://fusionauth.io/docs/quickstarts/" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Follow a quickstart</a> to add login to your app</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-[65.5px] mb-[45.5px]">
+      <hr class="border-gray-300">
+    </div>
+
+    <div class="bg-white rounded shadow-panel">
+      <header class="flex items-center justify-between px-10 py-4 rounded-tr rounded-tl bg-gray-100">
+        <h3 class="font-semibold text-xl text-gray-700">Resources &amp; Tools</h3>
+      </header>
+      <div class="grid grid-cols-1 md:grid-cols-1 lg:grid-cols-6 xl:grid-cols-2 gap-y-0 gap-x-0">
+        <div class="sm:col-span-1 md:col-span-1 lg:col-span-6 xl:col-span-1 p-11">
+          <div class="mb-10">
+            <h3 class="text-xl font-semibold text-gray-700">Using FusionAuth Free Cloud</h3>
+            <p class="py-4 text-sm text-gray-500">
+              FusionAuth Free Cloud is a managed FusionAuth instance in the cloud. There is nothing to install or run. Learn how to get the most out of your instance with the link below.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/docs/get-started/run-in-the-cloud/cloud" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Running In The Cloud</a>
+              <i class="text-gray-400 fa fa-circle-small text-[10px] mx-2.5"></i>
+              <a href="https://fusionauth.io/docs/get-started" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Documentation</a>
+            </span>
+          </div>
+          <div class="mb-10">
+            <h3 class="text-xl font-semibold text-gray-700">Download and Running FusionAuth</h3>
+            <p class="py-4 text-sm text-gray-500">
+              Want to run FusionAuth yourself? With a variety of technologies like Docker, Kubernetes, and Homebrew at your disposal, spinning up a FusionAuth instance could not be easier.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/download" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Download</a>
+            </span>
+          </div>
+          <div>
+            <h3 class="text-xl font-semibold text-gray-700">Release Notes</h3>
+            <p class="py-4 text-sm text-gray-500">
+              Learn about the release cadence and features included in recent versions of FusionAuth.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/docs/release-notes" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Learn More</a>
+            </span>
+          </div>
+        </div>
+        <div class="sm:col-span-1 md:col-span-1 lg:col-span-6 xl:col-span-1 p-11">
+          <div class="mb-10">
+            <img src="images/community-support.svg" alt="FusionAuth Community" class="mb-2">
+            <h3 class="text-xl font-semibold text-gray-700">Community and Support</h3>
+            <p class="py-4 text-sm text-gray-500">
+              Join our online community forum, an active worldwide community of developers sharing challenges and solutions every day.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/community" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Join Our Community</a>
+            </span>
+          </div>
+          <div class="mb-10">
+            <img src="images/quickstarts.svg" alt="FusionAuth Quickstarts" class="mb-2">
+            <h3 class="text-xl font-semibold text-gray-700">Quickstarts</h3>
+            <p class="py-4 text-sm text-gray-500">
+              Step-by-step guides to quickly integrate FusionAuth into your application. Includes web application, mobile app, single page app and backend/API examples.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/docs/quickstarts/" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Explore Quickstarts</a>
+            </span>
+          </div>
+          <div>
+            <img src="images/popular-use-cases.svg" alt="FusionAuth Popular Use Cases" class="mb-2">
+            <h3 class="text-xl font-semibold text-gray-700">Popular Use Cases</h3>
+            <p class="py-4 text-sm text-gray-500">
+              Explore our docs covering popular use cases like adding registration/login, MFA, SSO, social logins, and more.
+            </p>
+            <span>
+              <a href="https://fusionauth.io/docs" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Explore Use Cases</a>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <a href="#" data-stub class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-indigo-500 border-indigo-500 text-white hover:bg-indigo-700 hover:text-white float-right fixed bottom-0 right-0 mr-3 mb-3"><i class="fa-regular fa-circle-question"></i>&nbsp;Support</a>
+</main>
+</body>
+</html>

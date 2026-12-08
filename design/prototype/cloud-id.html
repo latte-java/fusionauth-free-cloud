@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html class="h-full" lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
+  <title>Choose your cloud id - FusionAuth Free Cloud</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="32x32" href="images/favicon-32x32.png">
+  <link rel="stylesheet" href="css/fontawesome-6.7.2.min.css">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/prototype.css">
+  <script src="js/prototype.js"></script>
+</head>
+<body class="bg-login h-full text-gray-700" data-page="cloud-id">
+<main class="auth h-full grid grid-cols-1 place-items-center">
+  <section class="bg-white rounded-md shadow-panel w-full md:w-[420px]">
+    <div class="overflow-hidden rounded-t-md">
+      <div class="step-bar" role="progressbar" aria-valuemin="1" aria-valuemax="2" aria-valuenow="2" aria-label="Registration progress">
+        <div id="step-bar-fill" style="width: 75%"></div>
+      </div>
+    </div>
+
+    <!-- Step 2: pick the cloud id -->
+    <div class="p-12" id="cloud-id-step">
+      <img src="images/icon.svg" class="mb-5 mx-auto w-24" alt="FusionAuth Icon">
+      <p class="step-label">Free Cloud &middot; Step 2 of 2</p>
+      <h1 class="font-normal mb-3 text-3xl text-center">Choose your cloud id</h1>
+      <p class="mb-10 text-center text-sm text-gray-500">Signing up as <span class="text-gray-700 font-medium" data-email>you@example.com</span></p>
+
+      <form id="cloud-id-form" action="account.html" method="GET" class="grid grid-cols-1 gap-y-7" novalidate>
+        <div data-field class="border border-gray-300 ring-1 ring-transparent focus:outline-none focus-within:border focus-within:border-indigo-500 focus-within:ring-indigo-500 bg-white flex-col items-start justify-between relative rounded shadow-sm w-full">
+          <label for="cloud_id" class="inline-block font-medium leading-none text-sm relative bg-white left-2 px-1 mr-8 mb-1 -top-3 text-gray-700">Cloud id*</label>
+          <div class="cloud-id-row">
+            <input type="text" id="cloud_id" name="cloudId" value="" maxlength="30" class="appearance-none relative bg-transparent block border-none px-3 pt-0 pb-0 w-full focus:border-0 focus:outline-none focus:ring-0 placeholder:text-gray-400 sm:text-sm pr-0" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" autofocus placeholder="acme" aria-describedby="cloud-id-status">
+            <span class="cloud-id-suffix">.fusionauth-free.cloud</span>
+          </div>
+        </div>
+        <div class="cloud-id-status is-idle" id="cloud-id-status" role="status" aria-live="polite"></div>
+        <div class="suggestions" id="cloud-id-suggestions"></div>
+
+        <div class="dns-preview">
+          <p class="text-sm">Your FusionAuth instance will be at:</p>
+          <code>https://<b id="dns-preview-id">your-cloud-id</b>.fusionauth-free.cloud</code>
+        </div>
+
+        <div class="bg-gray-50 border border-gray-300 p-4 rounded-md">
+          <p class="mb-4 text-sm">A cloud id must meet the following requirements:</p>
+          <ul>
+            <li class="flex items-start mb-2">
+              <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
+              <span class="pl-2 text-sm w-full">Between 3 and 30 characters in length</span>
+            </li>
+            <li class="flex items-start mb-2">
+              <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
+              <span class="pl-2 text-sm w-full">Lowercase letters, numbers, and hyphens only</span>
+            </li>
+            <li class="flex items-start">
+              <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
+              <span class="pl-2 text-sm w-full">Starts with a letter and ends with a letter or number</span>
+            </li>
+          </ul>
+        </div>
+
+        <button id="cloud-id-submit" disabled class="bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white align-top border duration-200 inline-flex font-semibold items-center justify-center rounded px-4 py-3 transition disabled:bg-gray-100 disabled:border-gray-500 disabled:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+          Create my instance
+        </button>
+      </form>
+
+      <p class="mt-7 text-center">
+        <a class="text-orange-500 hover:text-orange-700" href="index.html"><i class="far fa-arrow-left"></i>&nbsp; Back</a>
+      </p>
+    </div>
+
+    <!-- Shown while the instance is created -->
+    <div class="p-12 hidden" id="provision-step">
+      <img src="images/icon.svg" class="mb-5 mx-auto w-24" alt="FusionAuth Icon">
+      <h1 class="font-normal mb-3 text-3xl text-center">Creating your instance</h1>
+      <p class="mb-10 text-center text-sm text-gray-500" data-host>acme.fusionauth-free.cloud</p>
+
+      <ul class="provision-list" id="provision-list" aria-live="polite">
+        <li><i class="far fa-fw fa-circle"></i> <span>Reserving your cloud id</span></li>
+        <li><i class="far fa-fw fa-circle"></i> <span>Setting up DNS</span></li>
+        <li><i class="far fa-fw fa-circle"></i> <span>Starting FusionAuth</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
