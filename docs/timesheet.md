@@ -15,7 +15,7 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 64      |
+| Brian  | 94      |
 | Claude | 66      |
 
 ## 2026-12-07
@@ -36,15 +36,15 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 | Task                        | Brian: messages | Brian: characters | Brian: minutes | Claude: seconds | Claude: minutes |
 |-----------------------------|-----------------|-------------------|----------------|-----------------|-----------------|
 | Application bootstrap       | 3               | 1,196             | 6              | 626             | 10              |
-| Code review                 | None            | None              | 10             | None            | None            |
+| Code review                 | None            | None              | 40             | None            | None            |
 | Database and services       | 4               | 458               | 2              | 802             | 13              |
 | AWS bootstrap Terraform     | 3               | 543               | 3              | 938             | 16              |
 | FusionAuth memory reduction | 5               | 329               | 2              | 235             | 4               |
-| Timesheet requests          | 3               | 220               | 1              | Not counted     | Not counted     |
-| **Total**                   | 18              | 2,746             | 24             | 2,601           | 43              |
+| Timesheet requests          | 4               | 272               | 1              | Not counted     | Not counted     |
+| **Total**                   | 19              | 2,798             | 54             | 2,601           | 43              |
 
 - The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
-- Code review is Brian's time reading the bootstrap code. It is a figure Brian gave, not an estimate from typing.
+- Code review is Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave, not estimates from typing.
 - The database task covers the PostgreSQL schema and migrations, jOOQ code generation, the organization and member domain objects, services, and tests, the commit, and landing the branch on `main`.
 - The database task counts the `/complete-branch` command as 16 typed characters.
 - The Terraform task covers the research on AWS project account limits, the Terraform files in `src/main/terraform`, and the steps to run them.
