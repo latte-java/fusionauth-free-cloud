@@ -15,8 +15,8 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 94      |
-| Claude | 66      |
+| Brian  | 97      |
+| Claude | 76      |
 
 ## 2026-12-07
 
@@ -40,8 +40,9 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 | Database and services       | 4               | 458               | 2              | 802             | 13              |
 | AWS bootstrap Terraform     | 3               | 543               | 3              | 938             | 16              |
 | FusionAuth memory reduction | 5               | 329               | 2              | 235             | 4               |
-| Timesheet requests          | 4               | 272               | 1              | Not counted     | Not counted     |
-| **Total**                   | 19              | 2,798             | 54             | 2,601           | 43              |
+| Organization onboarding     | 4               | 499               | 2              | 612             | 10              |
+| Timesheet requests          | 5               | 369               | 2              | Not counted     | Not counted     |
+| **Total**                   | 24              | 3,394             | 57             | 3,213           | 53              |
 
 - The bootstrap task covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Code review is Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave, not estimates from typing.
@@ -51,4 +52,7 @@ Typing time is not recorded anywhere, so Brian's time is an estimate. The charac
 - The Terraform task leaves out 42 minutes when a question dialog was open and waiting for Brian.
 - The memory task covers the EKS capacity estimate, the breakdown of FusionAuth container memory, and the tests of four JVM settings.
 - The memory task leaves out 21 minutes when the test runs were going in the background.
+- The onboarding task covers the organization check, the create organization form, the deployment progress page, the commit, and landing the branch on `main`.
+- The onboarding task counts a 2-character message that was sent by accident.
+- The last timesheet request also asked for the conversation exports. Claude's time on the exports is not counted.
 - Claude's time on the timesheet itself is not counted.
