@@ -1,0 +1,197 @@
+/*
+ * Copyright (c) 2026 The Latte Project
+ * SPDX-License-Identifier: MIT
+ */
+package org.lattejava.fafc.tests.db;
+
+import module java.base;
+import module java.sql;
+import module org.lattejava.fafc;
+import module org.testng;
+
+import java.sql.Connection;
+import java.sql.Statement;
+import org.lattejava.fafc.model.Member;
+import org.lattejava.fafc.tests.*;
+
+import static org.testng.Assert.*;
+
+@Test
+public class DatabaseServiceTest extends BaseTest {
+  @Test
+  public void deleteOrganization_cascadesToMembers() {
+    // Use case: Deleting an organization removes its members and leaves other organizations alone.
+    Organization doomed = insertOrganization("doomed", "Doomed");
+    Organization kept = insertOrganization("kept", "Kept");
+    UUID userId = UUID.randomUUID();
+    insertMember(doomed, userId, Role.OWNER, MembershipState.ACTIVE);
+    insertMember(kept, userId, Role.OWNER, MembershipState.ACTIVE);
+
+    db.deleteOrganization(doomed.id());
+
+    assertTrue(db.findOrganization(doomed.id()).isEmpty());
+    assertTrue(db.listMembers(doomed.id()).isEmpty());
+    assertEquals(db.findOrganization(kept.id()).orElseThrow(), kept);
+    assertEquals(db.listMembers(kept.id()).size(), 1);
+  }
+
+  @Test
+  public void findActiveOwners() {
+    // Use case: Only members that are both owners and active are returned, and only for the given organization.
+    Organization organization = insertOrganization("owners", "Owners");
+    Organization other = insertOrganization("other", "Other");
+    Member owner1 = insertMember(organization, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE);
+    Member owner2 = insertMember(organization, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE);
+    insertMember(organization, UUID.randomUUID(), Role.OWNER, MembershipState.PENDING);
+    insertMember(organization, UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.ACTIVE);
+    insertMember(other, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE);
+
+    assertEquals(Set.copyOf(db.findActiveOwners(organization.id())), Set.of(owner1, owner2));
+  }
+
+  @Test
+  public void findOrganization_absent() {
+    // Use case: Looking up an organization that does not exist returns empty, by id and by cloud id.
+    assertTrue(db.findOrganization(UUID.randomUUID()).isEmpty());
+    assertTrue(db.findOrganizationByCloudId("missing").isEmpty());
+  }
+
+  @Test
+  public void insertMember_allFields() {
+    // Use case: A member round-trips with every field, including the null ones, and can then be deleted.
+    Organization organization = insertOrganization("members", "Members");
+    UUID inviter = UUID.randomUUID();
+    Member pending = new Member(organization.id(), UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.PENDING, inviter, Instant.ofEpochMilli(1714867200001L), null);
+    Member active = new Member(organization.id(), UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE, null, null, Instant.ofEpochMilli(1714867200002L));
+    db.insertMember(pending);
+    db.insertMember(active);
+
+    // Both rows read back exactly as written.
+    assertEquals(db.findMember(organization.id(), pending.userId()).orElseThrow(), pending);
+    assertEquals(db.findMember(organization.id(), active.userId()).orElseThrow(), active);
+    assertEquals(Set.copyOf(db.listMembers(organization.id())), Set.of(pending, active));
+
+    // Deleting one member leaves the other.
+    db.deleteMember(organization.id(), pending.userId());
+    assertTrue(db.findMember(organization.id(), pending.userId()).isEmpty());
+    assertEquals(db.listMembers(organization.id()), List.of(active));
+  }
+
+  @Test
+  public void insertMember_duplicate() {
+    // Use case: A user can only be a member of an organization once.
+    Organization organization = insertOrganization("once", "Once");
+    UUID userId = UUID.randomUUID();
+    insertMember(organization, userId, Role.OWNER, MembershipState.ACTIVE);
+
+    RuntimeException e = expectThrows(RuntimeException.class, () -> insertMember(organization, userId, Role.CONTRIBUTOR, MembershipState.PENDING));
+    assertTrue(e.getMessage().contains("members_pkey"), e.getMessage());
+  }
+
+  @Test
+  public void insertMember_unknownOrganization() {
+    // Use case: A member cannot be added to an organization that does not exist.
+    Organization missing = new Organization(UUID.randomUUID(), "missing", "Missing", Instant.ofEpochMilli(1L));
+
+    RuntimeException e = expectThrows(RuntimeException.class, () -> insertMember(missing, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE));
+    assertTrue(e.getMessage().contains("members_organization_id_fkey"), e.getMessage());
+  }
+
+  @Test
+  public void insertOrganization_allFields() {
+    // Use case: An organization round-trips with every field and is found by its id and by its cloud id.
+    Organization organization = new Organization(UUID.randomUUID(), "acme", "Acme, Inc.", Instant.ofEpochMilli(1714867200000L));
+    db.insertOrganization(organization);
+
+    assertEquals(db.findOrganization(organization.id()).orElseThrow(), organization);
+    assertEquals(db.findOrganizationByCloudId("acme").orElseThrow(), organization);
+  }
+
+  @Test
+  public void insertOrganization_duplicateCloudId() {
+    // Use case: The database rejects a second organization with a cloud id that is already used.
+    insertOrganization("taken", "First");
+
+    RuntimeException e = expectThrows(RuntimeException.class, () -> insertOrganization("taken", "Second"));
+    assertTrue(e.getMessage().contains("organizations_cloud_id_key"), e.getMessage());
+  }
+
+  @Test
+  public void insertOrganization_duplicateName() {
+    // Use case: Two organizations can share a name because only the cloud id is unique.
+    Organization first = insertOrganization("first", "Same Name");
+    Organization second = insertOrganization("second", "Same Name");
+
+    assertEquals(db.findOrganization(first.id()).orElseThrow().name(), "Same Name");
+    assertEquals(db.findOrganization(second.id()).orElseThrow().name(), "Same Name");
+  }
+
+  @Test
+  public void listOrganizationsForUser() {
+    // Use case: A user's organizations are listed for active and pending memberships, in name order, without the
+    // organizations of other users.
+    UUID userId = UUID.randomUUID();
+    Organization zebra = insertOrganization("zebra", "Zebra");
+    Organization apple = insertOrganization("apple", "Apple");
+    Organization notMine = insertOrganization("not-mine", "Not Mine");
+    insertMember(zebra, userId, Role.OWNER, MembershipState.ACTIVE);
+    insertMember(apple, userId, Role.CONTRIBUTOR, MembershipState.PENDING);
+    insertMember(notMine, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE);
+
+    assertEquals(db.listOrganizationsForUser(userId), List.of(apple, zebra));
+    assertTrue(db.listOrganizationsForUser(UUID.randomUUID()).isEmpty());
+  }
+
+  @Test
+  public void migrations() throws SQLException {
+    // Use case: Starting the app applies the SQL migrations and records each one in the versions table.
+    List<String> versions = new ArrayList<>();
+    try (Connection c = connection(); Statement s = c.createStatement(); ResultSet rs = s.executeQuery("SELECT version FROM versions ORDER BY version")) {
+      while (rs.next()) {
+        versions.add(rs.getString(1));
+      }
+    }
+
+    assertEquals(versions, List.of("0.1.0"));
+  }
+
+  @Test
+  public void updateMemberRole() {
+    // Use case: Changing a member's role changes only that member.
+    Organization organization = insertOrganization("roles", "Roles");
+    Member target = insertMember(organization, UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.ACTIVE);
+    Member bystander = insertMember(organization, UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.ACTIVE);
+
+    db.updateMemberRole(organization.id(), target.userId(), Role.OWNER);
+
+    assertEquals(db.findMember(organization.id(), target.userId()).orElseThrow().role(), Role.OWNER);
+    assertEquals(db.findMember(organization.id(), bystander.userId()).orElseThrow(), bystander);
+  }
+
+  @Test
+  public void updateMemberState() {
+    // Use case: Changing a member's state stores the new state and the join time, and changes only that member.
+    Organization organization = insertOrganization("states", "States");
+    Member target = insertMember(organization, UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.PENDING);
+    Member bystander = insertMember(organization, UUID.randomUUID(), Role.CONTRIBUTOR, MembershipState.PENDING);
+
+    db.updateMemberState(organization.id(), target.userId(), MembershipState.ACTIVE, Instant.ofEpochMilli(99L));
+
+    Member after = db.findMember(organization.id(), target.userId()).orElseThrow();
+    assertEquals(after.state(), MembershipState.ACTIVE);
+    assertEquals(after.joinedAt(), Instant.ofEpochMilli(99L));
+    assertEquals(db.findMember(organization.id(), bystander.userId()).orElseThrow(), bystander);
+  }
+
+  @Test
+  public void updateOrganizationName() {
+    // Use case: Renaming an organization changes only its name, and only for that organization.
+    Organization organization = insertOrganization("rename", "Old Name");
+    Organization bystander = insertOrganization("bystander", "Bystander");
+
+    db.updateOrganizationName(organization.id(), "New Name");
+
+    assertEquals(db.findOrganization(organization.id()).orElseThrow(), new Organization(organization.id(), "rename", "New Name", organization.createdAt()));
+    assertEquals(db.findOrganization(bystander.id()).orElseThrow(), bystander);
+  }
+}

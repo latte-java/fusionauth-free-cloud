@@ -15,6 +15,7 @@ import org.lattejava.web.Configuration;
 public class Main {
   public static final Path BASE_DIR = Path.of("web");
   public static final List<String> REQUIRED_CONFIG = List.of(
+      "db.password", "db.url", "db.username",
       "fusionauth.clientId", "fusionauth.clientSecret", "fusionauth.issuer"
   );
   public final BrowserSettings browserSettings;
@@ -26,12 +27,15 @@ public class Main {
   private final OIDC<User> oidc;
 
   public Main() {
-    this(8080);
+    this(8080, false);
   }
 
-  public Main(int port) {
+  public Main(int port, boolean test) {
+    // The test settings come first so that a test run always uses the test database. A path that does not exist is
+    // ignored.
     this.config = new Configuration(
         REQUIRED_CONFIG,
+        test ? Path.of("src/test/resources/config.properties") : Path.of("non-existent"),
         Path.of(System.getProperty("user.home"), ".config", "latte", "fusionauth-free-cloud", "config.properties"),
         Path.of("src/main/resources/config.properties")
     );
@@ -55,9 +59,13 @@ public class Main {
 
   public void close() {
     web.close();
+    Services.shutdown();
   }
 
   public void main() {
+    // Connects to the database and applies any pending migrations
+    Services.initialize(config);
+
     web.baseDir(BASE_DIR)
        .files("/static")
        .install(SecurityHeaders.defaults())

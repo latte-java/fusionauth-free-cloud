@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  jOOQ code-generation configuration. Run via the `codegen` build target, which builds the
+  `fusionauth_free_cloud_schema` database from the SQL migrations and writes typed classes into the
+  org.lattejava.fafc.db.jooq package.
+
+  All forced types use lambda converters so the generator emits the conversions inline and never
+  needs the app's classes (model enums / a converter class) on its classpath. This avoids the jOOQ
+  bootstrap problem where generated code is required to compile the very classes the generator depends on.
+
+    * BIGINT epoch-millis  <-> java.time.Instant
+    * TEXT                 <-> Role / MembershipState  (stored as the enum name())
+-->
+<configuration xmlns="http://www.jooq.org/xsd/jooq-codegen-3.0.0.xsd">
+  <jdbc>
+    <driver>org.postgresql.Driver</driver>
+    <url>jdbc:postgresql://127.0.0.1:5432/fusionauth_free_cloud_schema</url>
+    <user>dev</user>
+    <password>dev</password>
+  </jdbc>
+
+  <generator>
+    <database>
+      <name>org.jooq.meta.postgres.PostgresDatabase</name>
+      <inputSchema>public</inputSchema>
+      <includes>.*</includes>
+
+      <forcedTypes>
+        <!-- All epoch-millis BIGINT timestamp columns -> Instant. -->
+        <forcedType>
+          <userType>java.time.Instant</userType>
+          <lambdaConverter>
+            <from>t -&gt; t == null ? null : java.time.Instant.ofEpochMilli(t)</from>
+            <to>u -&gt; u == null ? null : u.toEpochMilli()</to>
+          </lambdaConverter>
+          <includeExpression>.*\.(created_at|invited_at|joined_at)</includeExpression>
+        </forcedType>
+
+        <!-- members.role -> Role -->
+        <forcedType>
+          <userType>org.lattejava.fafc.model.Role</userType>
+          <lambdaConverter>
+            <from>t -&gt; t == null ? null : org.lattejava.fafc.model.Role.valueOf(t)</from>
+            <to>u -&gt; u == null ? null : u.name()</to>
+          </lambdaConverter>
+          <includeExpression>.*\.members\.role</includeExpression>
+        </forcedType>
+
+        <!-- members.state -> MembershipState -->
+        <forcedType>
+          <userType>org.lattejava.fafc.model.MembershipState</userType>
+          <lambdaConverter>
+            <from>t -&gt; t == null ? null : org.lattejava.fafc.model.MembershipState.valueOf(t)</from>
+            <to>u -&gt; u == null ? null : u.name()</to>
+          </lambdaConverter>
+          <includeExpression>.*\.members\.state</includeExpression>
+        </forcedType>
+      </forcedTypes>
+    </database>
+
+    <generate>
+      <pojos>false</pojos>
+      <daos>false</daos>
+      <interfaces>false</interfaces>
+      <javadoc>true</javadoc>
+    </generate>
+
+    <target>
+      <packageName>org.lattejava.fafc.db.jooq</packageName>
+      <directory>src/main/java</directory>
+      <clean>true</clean>
+    </target>
+  </generator>
+</configuration>

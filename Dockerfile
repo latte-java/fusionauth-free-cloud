@@ -15,6 +15,6 @@ COPY build/bundle/ /app/
 EXPOSE 8080
 
 # app.sh resolves its own directory, builds the explicit per-jar module path from lib/, and
-# launches Main. Config is supplied via environment variables (FUSIONAUTH_ISSUER,
-# FUSIONAUTH_CLIENTID, and FUSIONAUTH_CLIENTSECRET).
+# launches Main. Config is supplied via environment variables (DB_PASSWORD, DB_URL, DB_USERNAME,
+# FUSIONAUTH_ISSUER, FUSIONAUTH_CLIENTID, and FUSIONAUTH_CLIENTSECRET).
 CMD ["bash", "app.sh"]

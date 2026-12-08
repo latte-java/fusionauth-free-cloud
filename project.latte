@@ -5,6 +5,13 @@
 project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.1.0", licenses: ["MIT"]) {
   workflow {
     standard()
+
+    // jOOQ declares Maven dependencies with non-semantic versions (io.r2dbc:r2dbc-spi + its parent POM).
+    // jOOQ's module-info `requires` r2dbc.spi, so it must be present; these mappings let Latte resolve it.
+    semanticVersions {
+      mapping(id: "io.r2dbc:r2dbc-spi:1.0.0.RELEASE", version: "1.0.0")
+      mapping(id: "io.r2dbc:r2dbc-spi-parent:1.0.0.RELEASE", version: "1.0.0")
+    }
   }
   publishWorkflow {
     latte()
@@ -12,9 +19,31 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
 
   dependencies {
     group(name: "compile") {
+      dependency(id: "com.zaxxer:HikariCP:7.0.2")
+      // jOOQ's module-info `requires static` r2dbc-spi and reactive-streams, so javac needs them on the compile
+      // module-path. They are optional in jOOQ's POM, so they are not resolved transitively.
+      dependency(id: "io.r2dbc:r2dbc-spi:1.0.0.RELEASE")
+      dependency(id: "org.jooq:jooq:3.21.4")
+      dependency(id: "org.lattejava:database:0.1.0")
       dependency(id: "org.lattejava:http:0.3.0")
       dependency(id: "org.lattejava:jwt:0.2.0")
       dependency(id: "org.lattejava:web:0.12.1")
+      dependency(id: "org.postgresql:postgresql:42.7.11")
+      dependency(id: "org.reactivestreams:reactive-streams:1.0.4")
+    }
+    // Build-only jOOQ code-generation tooling. Never compiled into the app or bundled; assembled into a
+    // classpath only by the `codegen` target below.
+    group(name: "codegen", export: false) {
+      // jOOQ marks JAXB, activation, r2dbc-spi, and reactive-streams <optional> in its POM, so they are not pulled
+      // transitively. The codegen tool needs them at runtime.
+      dependency(id: "io.r2dbc:r2dbc-spi:1.0.0.RELEASE")
+      dependency(id: "jakarta.activation:jakarta.activation-api:2.1.3")
+      dependency(id: "jakarta.xml.bind:jakarta.xml.bind-api:4.0.2")
+      dependency(id: "org.jooq:jooq:3.21.4")
+      dependency(id: "org.jooq:jooq-codegen:3.21.4")
+      dependency(id: "org.jooq:jooq-meta:3.21.4")
+      dependency(id: "org.postgresql:postgresql:42.7.11")
+      dependency(id: "org.reactivestreams:reactive-streams:1.0.4")
     }
     group(name: "test-compile", export: false) {
       dependency(id: "org.testng:testng:7.12.0")
@@ -27,6 +56,7 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
 }
 
 // Plugins
+database = loadPlugin(id: "org.lattejava.plugin:database:0.6.0")
 dependency = loadPlugin(id: "org.lattejava.plugin:dependency:0.6.0")
 file = loadPlugin(id: "org.lattejava.plugin:file:0.6.0")
 idea = loadPlugin(id: "org.lattejava.plugin:idea:0.6.1")
@@ -35,6 +65,7 @@ javaTestNG = loadPlugin(id: "org.lattejava.plugin:java-testng:0.6.0")
 release = loadPlugin(id: "org.lattejava.plugin:release-git:0.6.0")
 
 // Plugin settings (module build ensures that the modules are made available to the `run` target)
+database.settings.type = "postgresql"
 java.settings.javaVersion = "25"
 javaTestNG.settings.javaVersion = "25"
 
@@ -42,17 +73,40 @@ target(name: "clean", description: "Cleans the project") {
   java.clean()
 }
 
-target(name: "build", description: "Compiles and JARs the project") {
+target(name: "build", description: "Compiles and JARs the project", dependsOn: ["codegen"]) {
   java.compile()
   java.jar()
 }
 
-target(name: "test", description: "Runs the project's tests", dependsOn: ["build"]) {
+target(name: "test", description: "Runs the project's tests", dependsOn: ["build", "test-database"]) {
   javaTestNG.test()
 }
 
 target(name: "run", description: "Runs the web server", dependsOn: ["build"]) {
   java.run(main: "org.lattejava.fafc.Main")
+}
+
+target(name: "main-database", description: "Creates/recreates the main database. The app applies the SQL migrations on startup.") {
+  database.createMainDatabase()
+}
+
+target(name: "test-database", description: "Creates/recreates the test database. The app applies the SQL migrations on startup.") {
+  database.createTestDatabase()
+}
+
+target(name: "codegen", description: "Generates the jOOQ classes from the SQL migrations") {
+  // Build the schema in a separate database so that code generation never disrupts the main or test databases
+  database.settings.name = "fusionauth_free_cloud_schema"
+  database.createDatabase()
+  database.migrate()
+
+  // Run jOOQ's codegen against the schema database. The classpath is only the `codegen` group to prevent module issues
+  java.run(
+      main: "org.jooq.codegen.GenerationTool",
+      arguments: "src/main/jooq/codegen.xml",
+      jvmArguments: "--add-modules jakarta.xml.bind,r2dbc.spi,org.reactivestreams --add-opens org.jooq.meta/org.jooq.meta.jaxb=org.jooq",
+      dependencies: [[group: "codegen", transitive: true, fetchSource: false, transitiveGroups: ["compile", "runtime"]]]
+  )
 }
 
 target(name: "int", description: "Releases a local integration build of the project", dependsOn: ["test"]) {

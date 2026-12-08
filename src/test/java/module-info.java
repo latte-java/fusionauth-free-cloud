@@ -3,10 +3,14 @@
  * SPDX-License-Identifier: MIT
  */
 module org.lattejava.fafc.tests {
+  requires java.sql;
   requires org.lattejava.fafc;
   requires org.lattejava.http;
   requires org.lattejava.web;
+  requires org.postgresql.jdbc;
   requires org.testng;
 
   opens org.lattejava.fafc.tests to org.testng;
+  opens org.lattejava.fafc.tests.db to org.testng;
+  opens org.lattejava.fafc.tests.service to org.testng;
 }

@@ -4,12 +4,21 @@
  */
 package org.lattejava.fafc.tests;
 
+import module java.base;
+import module java.sql;
+import module org.lattejava.fafc;
 import module org.lattejava.web;
 import module org.testng;
 
+import java.sql.Connection;
+import java.sql.Statement;
 import org.lattejava.fafc.Main;
+import org.lattejava.fafc.model.Member;
+
+import static org.testng.Assert.*;
 
 public abstract class BaseTest {
+  public static DatabaseService db;
   public static Main main;
   public static OIDCTestFixture oidc;
   public static WebTest test = new WebTest(8081);
@@ -19,15 +28,73 @@ public abstract class BaseTest {
     main.close();
   }
 
+  /**
+   * Asserts that the errors hold exactly one error, and that it is the given field error.
+   */
+  public static void assertFieldError(Errors errors, String field, String code, String message) {
+    assertEquals(errors.size(), 1, errors.toString());
+    assertEquals(errors.fieldErrors.get(field), List.of(new org.lattejava.fafc.error.Error(code, message)), errors.toString());
+  }
+
+  /**
+   * Asserts that the errors hold exactly one error, and that it is the given general error.
+   */
+  public static void assertGeneralError(Errors errors, String code, String message) {
+    assertEquals(errors.size(), 1, errors.toString());
+    assertEquals(errors.generalErrors, List.of(new org.lattejava.fafc.error.Error(code, message)), errors.toString());
+  }
+
   @BeforeSuite
   public static void beforeSuite() {
-    main = new Main(8081);
+    main = new Main(8081, true);
     main.main();
+    db = Services.databaseService();
     oidc = new OIDCTestFixture(test, main.oidcConfig);
+  }
+
+  /**
+   * Opens a raw connection to the test database, for checks and resets that the production API does not expose.
+   */
+  public static Connection connection() throws SQLException {
+    return DriverManager.getConnection(main.config.get("db.url"), main.config.get("db.username"), main.config.get("db.password"));
+  }
+
+  /**
+   * Inserts a membership directly, bypassing the services.
+   */
+  public static Member insertMember(Organization organization, UUID userId, Role role, MembershipState state) {
+    Instant joinedAt = state == MembershipState.ACTIVE ? Instant.ofEpochMilli(2_000L) : null;
+    Member member = new Member(organization.id(), userId, role, state, null, Instant.ofEpochMilli(1_000L), joinedAt);
+    db.insertMember(member);
+    return member;
+  }
+
+  /**
+   * Inserts an organization directly, bypassing the services.
+   */
+  public static Organization insertOrganization(String cloudId, String name) {
+    Organization organization = new Organization(UUID.randomUUID(), cloudId, name, Instant.ofEpochMilli(1_000L));
+    db.insertOrganization(organization);
+    return organization;
+  }
+
+  private static void resetDatabase() {
+    // Wipe all rows, child tables first. DatabaseService intentionally exposes no bulk delete.
+    try (Connection c = connection(); Statement s = c.createStatement()) {
+      s.execute("DELETE FROM members");
+      s.execute("DELETE FROM organizations");
+    } catch (SQLException e) {
+      throw new IllegalStateException("Failed to reset the test database", e);
+    }
   }
 
   @AfterMethod
   public void afterMethod() {
     oidc.logout();
+  }
+
+  @BeforeMethod
+  public void beforeMethod() {
+    resetDatabase();
   }
 }
