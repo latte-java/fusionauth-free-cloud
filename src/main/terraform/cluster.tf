@@ -238,6 +238,11 @@ resource "aws_ecr_repository" "fusionauth" {
   name = "fusionauth/fusionauth-app"
 }
 
+# The image of the account app. src/main/scripts/deploy-app.sh builds it and pushes it here.
+resource "aws_ecr_repository" "app" {
+  name = "fusionauth-free-cloud/account-app"
+}
+
 # Admin host. The EKS API is private, so kubectl runs here, through SSM Session Manager.
 # It sits in the node security group, so it can also reach RDS.
 

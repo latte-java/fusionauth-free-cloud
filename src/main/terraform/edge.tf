@@ -8,11 +8,12 @@ resource "aws_route53_zone" "main" {
   name = var.domain
 }
 
-# CloudFront only reads certificates from us-east-1.
+# CloudFront only reads certificates from us-east-1. The bare domain is the account app. It is on this certificate
+# because CloudFront rejected a certificate of its own on the app's tenant.
 resource "aws_acm_certificate" "edge" {
   region                    = "us-east-1"
   domain_name               = "*.${var.domain}"
-  subject_alternative_names = ["*.durable.${var.domain}"]
+  subject_alternative_names = ["*.durable.${var.domain}", var.domain]
   validation_method         = "DNS"
 
   lifecycle {
@@ -34,6 +35,9 @@ resource "aws_route53_record" "certificate" {
     { for option in aws_acm_certificate.edge.domain_validation_options : option.domain_name => option },
     { for option in aws_acm_certificate.origin.domain_validation_options : option.domain_name => option },
   )
+
+  # ACM validates the bare domain and *.<domain> with the same record, so two keys write one record.
+  allow_overwrite = true
 
   zone_id = aws_route53_zone.main.zone_id
   name    = each.value.resource_record_name
@@ -221,5 +225,38 @@ resource "aws_cloudfront_distribution_tenant" "auth" {
   parameter {
     name  = "durableId"
     value = "auth"
+  }
+}
+
+# The tenant of the account app, at the bare domain. src/main/scripts/deploy-app.sh installs what the tenant points
+# at.
+resource "aws_cloudfront_distribution_tenant" "app" {
+  name                = "app"
+  distribution_id     = aws_cloudfront_multitenant_distribution.main.id
+  connection_group_id = aws_cloudfront_connection_group.main.id
+  enabled             = true
+
+  domain {
+    domain = var.domain
+  }
+
+  parameter {
+    name  = "durableId"
+    value = "app"
+  }
+}
+
+# A bare domain cannot hold a CNAME, so these are alias records. Z2FDTNDATAQYW2 is the zone of every CloudFront name.
+resource "aws_route53_record" "app" {
+  for_each = toset(["A", "AAAA"])
+
+  zone_id = aws_route53_zone.main.zone_id
+  name    = var.domain
+  type    = each.key
+
+  alias {
+    name                   = aws_cloudfront_connection_group.main.routing_endpoint
+    zone_id                = "Z2FDTNDATAQYW2"
+    evaluate_target_health = false
   }
 }

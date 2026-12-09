@@ -101,6 +101,11 @@ output "admin_instance_id" {
   value       = aws_instance.admin.id
 }
 
+output "app_ecr_repository_url" {
+  description = "Where deploy-app.sh pushes the image of the account app."
+  value       = aws_ecr_repository.app.repository_url
+}
+
 output "ecr_repository_url" {
   value = aws_ecr_repository.fusionauth.repository_url
 }

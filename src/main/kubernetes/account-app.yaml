@@ -1,0 +1,149 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# The account app, at the bare domain. It runs in the same cluster as the instances it creates and is reached the
+# same way: CloudFront, the internal ALB, then the gateway. src/main/scripts/deploy-app.sh applies this file. It
+# replaces {{image}}, {{domain}} and {{settingsVersion}}, and creates the Secret `account-app` that holds every
+# setting of the app as an environment variable.
+
+# The label lets the namespace add a route to the gateway (src/main/kubernetes/gateway.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: account-app
+  labels:
+    app.kubernetes.io/managed-by: fusionauth-free-cloud
+---
+# EKS Pod Identity gives this service account the IAM role that creates instances (src/main/terraform/app.tf).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: account-app
+  namespace: account-app
+---
+# Two processes, so that one can be replaced or lost without an outage. A process claims a deployment in the database
+# before it works on it, so the two never work on the same instance.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: account-app
+  namespace: account-app
+  labels:
+    app.kubernetes.io/name: account-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: account-app
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: account-app
+      annotations:
+        # Changes whenever a setting changes, which makes Kubernetes replace the pods
+        fusionauth-free.cloud/settings-version: "{{settingsVersion}}"
+    spec:
+      serviceAccountName: account-app
+      enableServiceLinks: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: topology.kubernetes.io/zone
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: account-app
+      containers:
+        - name: account-app
+          image: "{{image}}"
+          # The image tag is a git commit, so a node that already holds the image never pulls it again
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=60"
+          envFrom:
+            - secretRef:
+                name: account-app
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            # No CPU limit, because the app compiles its templates when it starts
+            limits:
+              memory: 768Mi
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: account-app
+  namespace: account-app
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: account-app
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# Tells the gateway to send requests for the origin name to the app. The CloudFront tenant `app`
+# (src/main/terraform/edge.tf) sends requests for the bare domain to this origin name.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: account-app
+  namespace: account-app
+spec:
+  parentRefs:
+    - name: fusionauth
+      namespace: envoy-gateway-system
+  hostnames:
+    - "app.origin.{{domain}}"
+  rules:
+    - backendRefs:
+        - name: account-app
+          port: 8080
+---
+# Only the gateway can call the app. What the app may call is not limited, because it needs the Kubernetes API, the
+# database, the AWS endpoints in the VPC, and FusionAuth and AWS on the internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: account-app
+  namespace: account-app
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - protocol: TCP
+          port: 8080

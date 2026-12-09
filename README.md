@@ -395,6 +395,40 @@ flowchart LR
   sent.
 - The account app's `FUSIONAUTH_CLIENTSECRET` must be the `client_secret` of `terraform.tfvars`.
 
+### Production account app
+
+The account app runs in the same cluster, at the bare domain, `https://fusionauth-free.cloud`.
+
+| Part                        | Where                                                              |
+|-----------------------------|--------------------------------------------------------------------|
+| CloudFront tenant `app`, the bare domain's alias records, and the bare domain on the certificate | `src/main/terraform/edge.tf` |
+| ECR repository `fusionauth-free-cloud/account-app` | `src/main/terraform/cluster.tf`                     |
+| Namespace `account-app`: ServiceAccount, Deployment, Service, HTTPRoute, NetworkPolicy | `src/main/kubernetes/account-app.yaml` |
+| Image, database and role `fusionauth_free_cloud`, Secret `account-app` | `src/main/scripts/deploy-app.sh` creates them |
+
+```mermaid
+flowchart LR
+  bundle["latte bundle"] --> image["docker build<br/>push to ECR"] --> db["Database<br/>and role"] --> secret["Secret<br/>with the settings"] --> apply["kubectl apply<br/>and wait"]
+```
+
+Deploy, for the first time and after every change, with the two SSM tunnels open and `kubectl` pointed at the
+cluster:
+
+```bash
+src/main/scripts/deploy-app.sh
+```
+
+- The script runs every step of the diagram. Run it after [Production FusionAuth](#production-fusionauth), because
+  it reads the client secret from that `terraform.tfvars`.
+- The image tag is the git commit. Files that are changed but not committed add the time to the tag.
+- Every setting of the app is an environment variable in the Secret `account-app`. The script writes the Secret
+  from the outputs of `src/main/terraform`, and the pods are replaced when a setting changes.
+- The AWS account is a "Project" account, and there the CloudFront API rejects a new certificate with
+  `InvalidViewerCertificate`, on the distribution and on a tenant. When `tofu apply` replaces the distribution's
+  certificate and fails with that error, choose the new certificate for the distribution in the CloudFront console,
+  then run `tofu apply` again.
+- Two pods run. See [Failures and more than one app process](#failures-and-more-than-one-app-process).
+
 ### Running the app on your own machine
 
 The EKS API and the database are private. The app reaches them through SSM tunnels on the admin host, and logs in to

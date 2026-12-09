@@ -75,7 +75,7 @@ module "fusionauth" {
 
   admin_email    = var.admin_email
   admin_password = var.admin_password
-  app_url        = "https://account.fusionauth-free.cloud"
+  app_url        = "https://fusionauth-free.cloud"
   client_secret  = var.client_secret
   issuer         = "https://auth.fusionauth-free.cloud"
 
