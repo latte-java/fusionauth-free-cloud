@@ -55,6 +55,18 @@
   --font-awesome: "Font Awesome 6 Pro";
   --font-sans: Inter, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
+  /* A slow rise and fall, for the picture on the account home page. */
+  --animate-float: float 7s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-0.75rem);
+    }
+  }
+
   --shadow-aside: 0 2px 4px 0 #00000d24, 0 0 0 1px #3f3f440d, 0 1px 3px 0 #3f3f4426;
   --shadow-panel: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
 }
