@@ -120,8 +120,13 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await shot(owner.page, 'organization-new');
 
   // The browser's own required and maxlength checks are bypassed, so the server's messages are what is shown.
-  await owner.page.locator('#name').fill('E2E Organization');
+  // Typing the name fills in the host name, until the person types a host name of their own.
+  await owner.page.locator('#name').pressSequentially(' E2E  Organization, Inc. ');
+  await expect.soft(owner.page.locator('#cloud_id'), 'the name fills in the host name').toHaveValue('e2e-organization-inc');
+  await shot(owner.page, 'organization-new-filled');
   await owner.page.locator('#cloud_id').fill('9-Not-Valid-');
+  await owner.page.locator('#name').fill('E2E Organization');
+  await expect.soft(owner.page.locator('#cloud_id'), 'a typed host name is kept').toHaveValue('9-Not-Valid-');
   await owner.page.locator('form[action="/account/organizations/new"] button').click();
   await expect.soft(owner.page.locator('[data-field-error]').first(), 'an invalid cloud id is explained').toBeVisible();
   await shot(owner.page, 'organization-new-errors');

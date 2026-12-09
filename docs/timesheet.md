@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 253     |
+| Brian  | 254     |
 | Daniel | 53      |
-| Claude | 411     |
+| Claude | 415     |
 
 ## 2026-12-07
 
@@ -123,9 +123,10 @@ All times are in minutes unless the column says seconds.
 | Brian  | Production FusionAuth              | 3        | 78         |                | 0       | 407             | 7               | 1                 |
 | Brian  | Production account app             | 10       | 1,065      |                | 5       | 1,205           | 20              | 11                |
 | Brian  | Timesheet request                  | 1        | 21         |                | 0       |                 |                 |                   |
-| **Brian total** |                           | 26       | 2,312      |                | 12      |                 |                 |                   |
+| Brian  | Host name auto-fill                | 3        | 232        |                | 1       | 234             | 4               |                   |
+| **Brian total** |                           | 29       | 2,544      |                | 13      |                 |                 |                   |
 | **Daniel total** |                          | 10       | 1,958      |                | 10      |                 |                 |                   |
-| **Claude total** |                          |          |            |                |         | 2,824           | 47              | 17                |
+| **Claude total** |                          |          |            |                |         | 3,058           | 51              | 17                |
 
 - Daniel, Local https review and theme links: Covers the Plannotator review, the rename to fusionauth-free-cloud.test, the rebase onto main, the note about the Claude Browser pane, the logo link on the FusionAuth pages, and the login link on the registration page. Counts the two review annotations as messages (125 characters) and a pasted link in one request as typed. Leaves out 5 minutes when the review was open and waiting for Daniel. Claude's time landing the branch is not counted.
 - Brian, Account header and host name label: Covers removing the Downloads, Docs and Logout bar from the account pages on wide screens and renaming the Cloud id label on the create organization form to Host name. One request arrived while Claude was working. Counts one reply as a message with no typed characters, because its text matches a button in the app.
@@ -133,3 +134,4 @@ All times are in minutes unless the column says seconds.
 - Brian, Production FusionAuth: Covers running the FusionAuth that the account app logs in with in the EKS cluster at auth.fusionauth-free.cloud: the CloudFront tenant, the manifests, the install script, the production Terraform apply, the commit, and landing the branch on main. Counts the admin email typed into a question as 19 characters and the /complete-branch command as 16. Counts the commit request as a message with no typed characters, because its text matches the app's commit button. Leaves out the wait for Brian's answers to three questions.
 - Brian, Production account app: Covers deploying the account app to the cluster at the bare domain: the image repository, the manifests, the deploy script, the bare domain on the certificate, the app's CloudFront tenant, pointing the production FusionAuth theme at the bare domain, and the search for why CloudFront rejected new certificates, which ended when Brian chose the certificate in the console. Also covers the tunnel commands and the AWS profile for latte run. Counts only the typed line of a message with a pasted error. Includes Claude's work after a background wait ended. Leaves out the wait for Brian's answer to one question and a 10 minute background wait.
 - Brian, Timesheet request: Asked for the timesheet to be updated. Claude's time on the timesheet is not counted.
+- Brian, Host name auto-fill: Covers filling in the host name as the organization name is typed on the create organization form, leaving out characters a DNS name can't have, the walk-through checks for it, and the request to land the branch. Counts the /complete-branch command as 16 typed characters. Claude's time landing the branch is not counted.

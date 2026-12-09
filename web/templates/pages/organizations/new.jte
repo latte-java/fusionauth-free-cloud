@@ -37,7 +37,7 @@ content=@`
       <div>
         <label for="cloud_id" class="block font-medium mb-1 text-gray-900 text-xs">Host name <span class="text-red-600">*</span></label>
         <div class="${inputBox} ${cloudIdErrors.isEmpty() ? inputOK : inputError}">
-          <input type="text" class="flex-1 min-h-10 min-w-0 outline-hidden px-3 py-1.5 text-gray-900 text-sm/6 placeholder:text-gray-900/50" id="cloud_id" name="cloud_id" value="${cloudId}" maxlength="${OrganizationValidator.CLOUD_ID_MAX_LENGTH}" required autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="acme" aria-invalid="${!cloudIdErrors.isEmpty()}">
+          <input type="text" class="flex-1 min-h-10 min-w-0 outline-hidden px-3 py-1.5 text-gray-900 text-sm/6 placeholder:text-gray-900/50" id="cloud_id" name="cloud_id" value="${cloudId}" data-fill-from="name" maxlength="${OrganizationValidator.CLOUD_ID_MAX_LENGTH}" required autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="acme" aria-invalid="${!cloudIdErrors.isEmpty()}">
           <span class="flex-none pr-3 select-none text-[0.875rem] text-gray-500 whitespace-nowrap">.${HomeView.DOMAIN}</span>
         </div>
         @for(Error error : cloudIdErrors)
@@ -59,6 +59,7 @@ content=@`
       <button class="bg-indigo-600 duration-150 font-semibold h-11 rounded text-sm text-white transition-colors w-full focus-visible:outline-2 focus-visible:outline-indigo-600/30 focus-visible:outline-offset-2 hover:bg-indigo-700">Create my instance</button>
     </div>
   </form>
+  <script src="/static/js/HostNameFill-0.1.0.js"></script>
 
   <hr class="border-gray-200 my-7 w-full">
   <div class="space-y-2 text-sm [&_a]:text-highlight [&_a]:hover:text-orange-700 [&_a]:hover:underline [&_b]:font-medium">
