@@ -133,6 +133,23 @@ target(name: "e2e", description: "Runs the browser walk-through in `e2e`. Fusion
   npm("test")
 }
 
+target(name: "css", description: "Builds the stylesheets of the app and of the FusionAuth theme with Tailwind. Run it after changing a class in a template.") {
+  // The build is a Tailwind project, so this only hands off to npm. The built files are committed, which keeps Node
+  // out of `build`, the Docker image, and the kickstart.
+  def npm = { String... arguments ->
+    def exitCode = new ProcessBuilder(["npm", *arguments]).directory(new File("src/main/tailwind")).inheritIO().start().waitFor()
+    if (exitCode != 0) {
+      fail("[npm ${arguments.join(' ')}] failed with exit code [${exitCode}]")
+    }
+  }
+
+  if (!new File("src/main/tailwind/node_modules").exists()) {
+    npm("install")
+  }
+
+  npm("run", "build")
+}
+
 target(name: "run", description: "Runs the web server", dependsOn: ["build"]) {
   java.run(main: "org.lattejava.fafc.Main")
 }

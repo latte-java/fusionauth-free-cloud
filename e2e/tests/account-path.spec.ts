@@ -5,9 +5,9 @@ import { APP, AUTH, CLIENT_ID, EMAIL_DOMAIN, PREFIX } from '../lib/env';
 import { sql } from '../lib/db';
 import { clearMail, htmlView, waitForLink } from '../lib/mail';
 
-// The path a new Free Cloud user takes, walked in a real browser against the local stack: register, choose a cloud
-// id, watch the instance being created, land in the account, log out, come back, mistype a password, and reset it
-// through the email. Every page is saved to e2e/screenshots, numbered in the order it was seen, so a person can
+// The path a new Free Cloud user takes, walked in a real browser against the local stack: read the brochure page,
+// register, choose a cloud id, watch the instance being created, land in the account, log out, come back, mistype a
+// password, and reset it through the email. Every page is saved to e2e/screenshots, numbered in the order it was seen, so a person can
 // review the whole path without clicking it.
 
 const run = Date.now().toString(36);
@@ -52,6 +52,12 @@ async function person(browser: Browser, who: string, expected: RegExp[] = []): P
   return { context, page };
 }
 
+/** The brochure page is where a person that is not logged in starts. Its log in link leads to the login page. */
+async function toLogin(page: Page): Promise<void> {
+  await expect(page).toHaveURL(`${APP}/`);
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Log in' }).click();
+}
+
 async function logIn(page: Page, loginId: string, password: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
   await page.locator('#loginId').fill(loginId);
@@ -62,18 +68,25 @@ async function logIn(page: Page, loginId: string, password: string): Promise<voi
 test('register, choose a cloud id, log out and back in, forgot password', async ({ browser }) => {
   await clearMail(email);
 
-  // ---- A new person arrives at the app and is sent to the login page.
+  // ---- A new person arrives at the app and sees the brochure page without logging in.
   const owner = await person(browser, 'owner');
   await owner.page.goto(`${APP}/`);
+  await expect(owner.page).toHaveURL(`${APP}/`);
+  await expect.soft(owner.page.getByRole('heading', { level: 1 }), 'the brochure page has its own heading').toHaveText('Your own FusionAuth, free in the cloud.');
+  await expect.soft(owner.page.getByText('under a minute').first(), 'the brochure page says how long it takes to get started').toBeVisible();
+  await shot(owner.page, 'brochure');
+
+  // ---- The brochure page's log in link leads to the login page.
+  await toLogin(owner.page);
   await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
   await expect.soft(owner.page.getByRole('heading', { level: 1 }), 'the login page has its own heading').toHaveText('Account Login');
   await expect.soft(owner.page.locator('html'), 'the login page shows the returning panel').toHaveAttribute('data-fafc-context', 'returning');
   await shot(owner.page, 'login');
 
   // ---- The layout control stays hidden until the cursor reaches the bottom right corner, then swaps the panels.
-  const flip = owner.page.locator('.fafc-flip');
+  const flip = owner.page.getByRole('group', { name: 'Page layout' });
   await expect.soft(flip, 'the layout control is hidden at rest').toHaveCSS('opacity', '0');
-  await owner.page.locator('.fafc-flip-zone').hover();
+  await owner.page.locator('#fafc-flip-zone').hover();
   await expect.soft(flip, 'the layout control shows in the corner').toHaveCSS('opacity', '1');
   await owner.page.locator('#fafc-flip-button').click();
   await expect.soft(owner.page.locator('html'), 'the panels are swapped').toHaveAttribute('data-fafc-flip', /.+/);
@@ -81,9 +94,12 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await owner.page.locator('#fafc-flip-button').click();
   await owner.page.mouse.move(10, 10);
 
-  // ---- Registration, first with nothing filled in to see the error state.
-  await owner.page.getByRole('link', { name: 'Register now' }).click();
+  // ---- The brochure page's button starts a registration, without the login page in between.
+  await owner.page.goto(`${APP}/`);
+  await owner.page.getByRole('link', { name: 'Create my free instance' }).first().click();
   await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/register`));
+
+  // ---- Registration, first with nothing filled in to see the error state.
   await expect.soft(owner.page.locator('html'), 'registration shows the setup panel').toHaveAttribute('data-fafc-context', 'setup');
   await shot(owner.page, 'register');
   await owner.page.locator('#email').fill('not-an-email');
@@ -104,7 +120,7 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await owner.page.locator('#name').fill('E2E Organization');
   await owner.page.locator('#cloud_id').fill('9-Not-Valid-');
   await owner.page.locator('form[action="/account/organizations/new"] button').click();
-  await expect.soft(owner.page.locator('.field-error').first(), 'an invalid cloud id is explained').toBeVisible();
+  await expect.soft(owner.page.locator('[data-field-error]').first(), 'an invalid cloud id is explained').toBeVisible();
   await shot(owner.page, 'organization-new-errors');
 
   await owner.page.locator('#cloud_id').fill(cloudId);
@@ -128,16 +144,18 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await expect.soft(owner.page.locator('html'), 'the account page uses the account shell').toHaveAttribute('data-fafc-context', 'account');
   await shot(owner.page, 'fusionauth-account');
 
-  // ---- Log out, then come back and log in.
+  // ---- Log out, which ends on the brochure page, then come back and log in.
   await owner.page.goto(`${APP}/logout`);
-  await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
+  await expect(owner.page).toHaveURL(`${APP}/`);
   await shot(owner.page, 'after-logout');
+  await toLogin(owner.page);
   await logIn(owner.page, email, firstPassword);
   await expect(owner.page).toHaveURL(`${APP}/account/`);
   await shot(owner.page, 'account-home-after-return');
 
   // ---- A wrong password shows the login page's error state.
   await owner.page.goto(`${APP}/logout`);
+  await toLogin(owner.page);
   await logIn(owner.page, email, 'not-the-password');
   await expect(owner.page).toHaveURL(new RegExp(AUTH_PATTERN));
   await shot(owner.page, 'login-wrong-password');
@@ -178,10 +196,10 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   const stranger = await person(browser, 'stranger');
   await stranger.page.goto(`${AUTH}/oauth2/authorize?client_id=${CLIENT_ID}&response_type=code&redirect_uri=${encodeURIComponent('http://localhost:1/not-allowed')}`);
   await expect.soft(stranger.page.getByRole('heading', { level: 1 }), 'a redirect address that is not allowed is refused').toHaveText('Something went wrong');
-  await expect.soft(stranger.page.locator('.fafc-error-details pre'), 'the error details start hidden').toBeHidden();
+  await expect.soft(stranger.page.locator('details pre'), 'the error details start hidden').toBeHidden();
   await shot(stranger.page, 'oauth-error');
-  await stranger.page.locator('.fafc-error-details summary').click();
-  await expect.soft(stranger.page.locator('.fafc-error-details pre'), 'the error details open').toBeVisible();
+  await stranger.page.locator('details summary').click();
+  await expect.soft(stranger.page.locator('details pre'), 'the error details open').toBeVisible();
   await shot(stranger.page, 'oauth-error-details');
 
   // ---- A phone-sized look at the pages a person sees most.
@@ -191,6 +209,9 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await owner.page.goto(`${AUTH}/account/?client_id=${CLIENT_ID}`);
   await shot(owner.page, 'mobile-fusionauth-account');
   await owner.page.goto(`${APP}/logout`);
+  await expect(owner.page).toHaveURL(`${APP}/`);
+  await shot(owner.page, 'mobile-brochure');
+  await toLogin(owner.page);
   await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
   await shot(owner.page, 'mobile-login');
   await owner.page.getByRole('link', { name: 'Register now' }).click();

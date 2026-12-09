@@ -9,64 +9,60 @@
 @param String cloudId = ""
 @param Errors errors = new Errors()
 
+<%-- The box around a field. It turns red when the field has an error. --%>
+!{String inputBox = "bg-white flex items-center outline-1 -outline-offset-1 rounded w-full focus-within:outline-2 focus-within:-outline-offset-2";}
+!{String inputError = "outline-red-600";}
+!{String inputOK = "outline-gray-900/50 focus-within:outline-indigo-600";}
 !{List<Error> nameErrors = errors.fieldErrors.getOrDefault("name", List.of());}
 !{List<Error> cloudIdErrors = errors.fieldErrors.getOrDefault("cloudId", List.of());}
-!{String fieldClass = "border-gray-300 focus-within:border-indigo-500 focus-within:ring-indigo-500";}
-!{String fieldErrorClass = "border-red-500 focus-within:border-red-500 focus-within:ring-red-500";}
 
-@template.layout.card(pageTitle="Create your organization",
+@template.layout.split(pageTitle="Create your organization", title="Create your organization", step=2,
 content=@`
-  <h1 class="font-normal mb-3 text-3xl text-center">Create your organization</h1>
-  <p class="mb-10 text-center text-sm text-gray-500">Signed in as <span class="text-gray-700 font-medium">${viewer.email()}</span></p>
+  @for(Error error : errors.generalErrors)
+    <p class="bg-red-50 border border-red-200 mb-6 px-4 py-3 rounded text-red-800 text-sm" role="alert">${error.message()}</p>
+  @endfor
 
-  <form method="post" action="/account/organizations/new" class="grid grid-cols-1 gap-y-7">
-    @for(Error error : errors.generalErrors)
-      <p class="field-error">${error.message()}</p>
-    @endfor
+  <form method="post" action="/account/organizations/new">
+    <div class="space-y-4">
+      <div>
+        <label for="name" class="block font-medium mb-1 text-gray-900 text-xs">Organization name <span class="text-red-600">*</span></label>
+        <div class="${inputBox} ${nameErrors.isEmpty() ? inputOK : inputError}">
+          <input type="text" class="flex-1 min-h-10 min-w-0 outline-hidden px-3 py-1.5 text-gray-900 text-sm/6 placeholder:text-gray-900/50" id="name" name="name" value="${name}" maxlength="${OrganizationValidator.NAME_MAX_LENGTH}" required autofocus autocomplete="organization" placeholder="Acme, Inc." aria-invalid="${!nameErrors.isEmpty()}">
+        </div>
+        @for(Error error : nameErrors)
+          <p class="mt-1.5 text-red-600 text-xs" data-field-error>${error.message()}</p>
+        @endfor
+      </div>
 
-    <div class="border ring-1 ring-transparent focus:outline-none focus-within:border bg-white flex-col items-start justify-between relative rounded shadow-sm w-full ${nameErrors.isEmpty() ? fieldClass : fieldErrorClass}">
-      <label for="name" class="inline-block font-medium leading-none text-sm relative bg-white left-2 px-1 mr-8 mb-1 -top-3 text-gray-700">Organization name*</label>
-      <input type="text" id="name" name="name" value="${name}" maxlength="${OrganizationValidator.NAME_MAX_LENGTH}" required autofocus class="appearance-none relative bg-transparent block border-none -top-2 px-3 pt-0 pb-0 w-full focus:border-0 focus:outline-none focus:ring-0 placeholder:text-gray-400 sm:text-sm" autocomplete="organization" placeholder="Acme, Inc." aria-invalid="${!nameErrors.isEmpty()}">
-    </div>
-    @for(Error error : nameErrors)
-      <p class="field-error">${error.message()}</p>
-    @endfor
+      <div>
+        <label for="cloud_id" class="block font-medium mb-1 text-gray-900 text-xs">Cloud id <span class="text-red-600">*</span></label>
+        <div class="${inputBox} ${cloudIdErrors.isEmpty() ? inputOK : inputError}">
+          <input type="text" class="flex-1 min-h-10 min-w-0 outline-hidden px-3 py-1.5 text-gray-900 text-sm/6 placeholder:text-gray-900/50" id="cloud_id" name="cloud_id" value="${cloudId}" maxlength="${OrganizationValidator.CLOUD_ID_MAX_LENGTH}" required autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="acme" aria-invalid="${!cloudIdErrors.isEmpty()}">
+          <span class="flex-none pr-3 select-none text-[0.875rem] text-gray-500 whitespace-nowrap">.${HomeView.DOMAIN}</span>
+        </div>
+        @for(Error error : cloudIdErrors)
+          <p class="mt-1.5 text-red-600 text-xs" data-field-error>${error.message()}</p>
+        @endfor
+      </div>
 
-    <div class="border ring-1 ring-transparent focus:outline-none focus-within:border bg-white flex-col items-start justify-between relative rounded shadow-sm w-full ${cloudIdErrors.isEmpty() ? fieldClass : fieldErrorClass}">
-      <label for="cloud_id" class="inline-block font-medium leading-none text-sm relative bg-white left-2 px-1 mr-8 mb-1 -top-3 text-gray-700">Cloud id*</label>
-      <div class="cloud-id-row">
-        <input type="text" id="cloud_id" name="cloud_id" value="${cloudId}" maxlength="${OrganizationValidator.CLOUD_ID_MAX_LENGTH}" required class="appearance-none relative bg-transparent block border-none px-3 pt-0 pb-0 w-full focus:border-0 focus:outline-none focus:ring-0 placeholder:text-gray-400 sm:text-sm pr-0" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="acme" aria-invalid="${!cloudIdErrors.isEmpty()}">
-        <span class="cloud-id-suffix">.${HomeView.DOMAIN}</span>
+      <div class="bg-gray-50 border border-gray-200 px-4 py-3 rounded text-[0.8125rem]/5">
+        <p>The cloud id becomes the address of your FusionAuth instance. It must meet the following requirements:</p>
+        <ul class="list-disc mt-2 pl-4.5 [&>li+li]:mt-1">
+          <li>Between ${OrganizationValidator.CLOUD_ID_MIN_LENGTH} and ${OrganizationValidator.CLOUD_ID_MAX_LENGTH} characters in length</li>
+          <li>Lowercase letters, numbers, and hyphens only</li>
+          <li>Starts with a letter and ends with a letter or number</li>
+        </ul>
       </div>
     </div>
-    @for(Error error : cloudIdErrors)
-      <p class="field-error">${error.message()}</p>
-    @endfor
 
-    <div class="bg-gray-50 border border-gray-300 p-4 rounded-md">
-      <p class="mb-4 text-sm">The cloud id becomes the address of your FusionAuth instance. It must meet the following requirements:</p>
-      <ul>
-        <li class="flex items-start mb-2">
-          <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
-          <span class="pl-2 text-sm w-full">Between ${OrganizationValidator.CLOUD_ID_MIN_LENGTH} and ${OrganizationValidator.CLOUD_ID_MAX_LENGTH} characters in length</span>
-        </li>
-        <li class="flex items-start mb-2">
-          <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
-          <span class="pl-2 text-sm w-full">Lowercase letters, numbers, and hyphens only</span>
-        </li>
-        <li class="flex items-start">
-          <i class="far fa-fw fa-circle-small -mt-1 text-gray-700 text-xl"></i>
-          <span class="pl-2 text-sm w-full">Starts with a letter and ends with a letter or number</span>
-        </li>
-      </ul>
+    <div class="mt-6">
+      <button class="bg-indigo-600 duration-150 font-semibold h-11 rounded text-sm text-white transition-colors w-full focus-visible:outline-2 focus-visible:outline-indigo-600/30 focus-visible:outline-offset-2 hover:bg-indigo-700">Create my instance</button>
     </div>
-
-    <button class="bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white align-top border duration-200 inline-flex font-semibold items-center justify-center rounded px-4 py-3 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-      Create my instance
-    </button>
   </form>
 
-  <p class="mt-7 text-center">
-    <a class="text-orange-500 hover:text-orange-700" href="/logout"><i class="far fa-arrow-left"></i>&nbsp; Log out</a>
-  </p>
+  <hr class="border-gray-200 my-7 w-full">
+  <div class="space-y-2 text-sm [&_a]:text-highlight [&_a]:hover:text-orange-700 [&_a]:hover:underline [&_b]:font-medium">
+    <p>Signed in as <b>${viewer.email()}</b></p>
+    <p><a href="/logout">Log out</a></p>
+  </div>
 `)

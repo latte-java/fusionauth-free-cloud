@@ -50,15 +50,85 @@ To switch, set `tenant.themeId` in `src/main/fusionauth/kickstart/kickstart.json
 `#{defaultThemeId}` and recreate FusionAuth.
 
 The theme is four files in `src/main/fusionauth/kickstart/theme`. Every other template is copied from the default theme.
+The templates are styled with Tailwind classes that start with `fafc:`. See [Styles](#styles).
 
 | File                  | What it is                                                                                |
 |-----------------------|-------------------------------------------------------------------------------------------|
 | `helpers.ftl`         | The default helpers template with the layout macros changed. Its header lists which ones.  |
 | `oauth2Authorize.ftl` | The default login template with its own heading and registration link.                     |
 | `oauth2Error.ftl`     | The error page, with a neutral panel and the JSON error body behind a toggle.              |
-| `stylesheet.css`      | FusionAuth's color and font variables, the split layout, and the account shell.             |
+| `stylesheet.css`      | Built by `latte css` from `src/main/tailwind/theme.css`. Do not edit it by hand.            |
 
-The theme loads its images from the app at the `appURL` kickstart variable, so the app must be running for them to show.
+The theme loads its images and fonts from the app at the `appURL` kickstart variable, so the app must be running for
+them to show.
+
+- FusionAuth names Inter as its font but does not serve it, and its icons are Font Awesome 4. `helpers.ftl` declares
+  the app's Inter and Font Awesome 6 fonts, so the theme's pages look the same as the app's own pages.
+- The theme's own icons carry the `fafc-icon` class, which draws them with Font Awesome 6. FusionAuth's own icons
+  keep Font Awesome 4.
+- A browser only uses a font from another site if the response allows it, so the app answers requests under
+  `/static/fonts/` and `/static/webfonts/` with `Access-Control-Allow-Origin: *` (`FontCORS`).
+
+The app's own pages that belong to the same flow use the JTE layout `web/templates/layout/split.jte`, which draws the
+same branding panel, steps, and form as the theme's registration page. "Create your organization" is the second step,
+and the page that waits for the instance to be created is the third.
+
+| File                                 | What it is                                                              |
+|--------------------------------------|-------------------------------------------------------------------------|
+| `web/templates/layout/split.jte`     | The layout. `step` picks the active step, and `0` hides the steps        |
+| `web/templates/layout/brand-panel.jte` | The branding panel                                                    |
+| `web/templates/layout/stepper.jte`   | The steps: Account, Cloud id, Instance                                  |
+| `web/static/js/LayoutFlip-0.1.0.js`  | The control that swaps the two halves                                   |
+
+### Pages
+
+| Path          | Needs a login | What it is                                                                  |
+|---------------|---------------|-----------------------------------------------------------------------------|
+| `/`           | No            | The brochure page. It tells a visitor what Free Cloud is and how to start   |
+| `/register`   | No            | Starts a registration at FusionAuth. A logged in user is sent to the account |
+| `/account/`   | Yes           | The account. A visitor that is not logged in is sent to the login page      |
+
+The brochure page is `web/templates/pages/brochure.jte`. It has the look of the theme. Its "Get started" buttons lead to `/register` and its log in links to `/account/`. Logging out ends on the
+brochure page.
+
+`/register` is the login start pointed at FusionAuth's registration page, `/oauth2/register`, which takes the same
+request as the login page. `RegistrationStart` holds it.
+
+### Styles
+
+Every page is styled with [Tailwind](https://tailwindcss.com) 4 utility classes in its template. There is no
+hand-written stylesheet for the app. The Tailwind project is `src/main/tailwind`.
+
+| File                         | What it is                                                                        |
+|------------------------------|-----------------------------------------------------------------------------------|
+| `tokens.css`                 | The colors, fonts, shadows, and the brand background that both stylesheets share  |
+| `app.css`                    | The app's stylesheet. It reads the classes in `web/templates` and `web/static/js` |
+| `theme.css`                  | The theme's stylesheet. It reads the classes in the theme's `.ftl` files          |
+| `fontawesome-6.7.2.min.css`  | Font Awesome, which the build puts into the app's stylesheet                      |
+| `kickstart-stylesheet.mjs`   | Writes the theme's built stylesheet in the form the kickstart needs               |
+
+`latte css` builds two files, and both are committed, so `latte build`, the Docker image, and the kickstart need no
+Node.
+
+| Built file                                           | Used by                                    |
+|------------------------------------------------------|--------------------------------------------|
+| `web/static/css/app.css`                             | Every page of the app                      |
+| `src/main/fusionauth/kickstart/theme/stylesheet.css` | The FusionAuth theme, through the kickstart |
+
+- Tailwind only writes the classes it finds in the templates. Run `latte css` after adding or changing a class, and
+  commit the built files with the template.
+- The Tailwind version is pinned to the one FusionAuth's own stylesheet is built with, so a class means the same in the
+  app and in the theme.
+- The theme's classes start with `fafc:`, as in `fafc:flex`. FusionAuth's pages load FusionAuth's own Tailwind
+  stylesheet as well, and the prefix keeps the theme's classes from overriding FusionAuth's.
+- `theme.css` also holds a few plain rules for markup that FusionAuth's built-in templates write, which cannot carry
+  the theme's classes.
+- The theme's `stylesheet.css` is not plain CSS: each backslash is written three times. The kickstart's `@{file}`
+  include drops a backslash together with the character after it, which would turn `.fafc\:flex` into `.fafcflex`
+  and leave the pages without styles. Three backslashes arrive as one. This was tested with FusionAuth 1.70.1. The
+  plain CSS is `src/main/tailwind/build/theme.css`, which is not committed.
+- The same include would damage any other kickstart file that has a backslash in it.
+- A changed theme stylesheet reaches a running FusionAuth when the kickstart runs again, which means recreating it.
 
 ## Targets
 
@@ -68,6 +138,7 @@ The theme loads its images from the app at the `appURL` kickstart variable, so t
 | Run the tests                | `latte test` (FusionAuth and PostgreSQL must be running) |
 | Run the browser walk-through | `latte e2e` (FusionAuth, Mailpit, PostgreSQL and the app must be running) |
 | Run the web server           | `latte run`           |
+| Build the stylesheets        | `latte css` (needs Node) |
 | Build `build/bundle`         | `latte bundle`        |
 | Recreate the main database   | `latte main-database` |
 | Recreate the test database   | `latte test-database` (`latte test` runs it) |
@@ -75,8 +146,8 @@ The theme loads its images from the app at the `appURL` kickstart variable, so t
 
 ## Browser walk-through
 
-`e2e/` holds a Playwright suite that registers a user, chooses a cloud id, logs out and back in, and resets a password
-through the email, in a real browser against the local stack. It saves a screenshot of every page to `e2e/screenshots`.
+`e2e/` holds a Playwright suite that starts at the brochure page, registers a user, chooses a cloud id, logs out and
+back in, and resets a password through the email, in a real browser against the local stack. It saves a screenshot of every page to `e2e/screenshots`.
 It needs Node and is not part of `latte test`.
 
 ```bash
@@ -109,8 +180,18 @@ deployment stays on its first step.
 
 ```mermaid
 flowchart LR
-  db["1. Database and role<br/>RDS, over JDBC"] --> k8s["2. Namespace, Secret, Deployment,<br/>Service, policies<br/>EKS"] --> wait["3. Wait for<br/>FusionAuth"] --> cf["4. Tenant<br/>CloudFront"] --> dns["5. Cloud id CNAME<br/>Route 53"]
+  tenant["1. Create the tenant<br/>CloudFront"] --> db["2. Database and role<br/>RDS, over JDBC"] --> k8s["3. Namespace, Secret, Deployment,<br/>Service, policies<br/>EKS"] --> wait["4. Wait for<br/>FusionAuth"] --> cf["5. Wait for the tenant<br/>CloudFront"] --> dns["6. Cloud id CNAME<br/>Route 53"]
 ```
+
+CloudFront takes longer to deploy a tenant than every other step, and the tenant needs nothing from them. So the app
+creates the tenant first, CloudFront deploys it while the database and the pod are made, and the app only waits for
+it at the end. If a later step fails, the tenant stays, and the next try finds it.
+
+The app waits for the pod and for CloudFront to deploy the tenant. It does not wait for the cloud id CNAME to reach
+every Route 53 name server, which takes up to about a minute. The zone has the wildcard record
+`*.fusionauth-free.cloud` (`src/main/terraform/edge.tf`), which sends every cloud id name to the same CloudFront, so
+the name resolves while the CNAME spreads. Without that wildcard, a visitor who opens a new instance early could get
+"not found" from DNS, and their resolver would remember it.
 
 The app must run where it can reach the RDS instance and the private EKS API, and as the IAM role
 `fafc-account-app`. `src/main/terraform/app.tf` gives that role to the service account `account-app` in the namespace
@@ -143,7 +224,7 @@ Optional settings:
 | `provisioning.kubernetes.gatewayName`      | None                   | The gateway that routes to instances. Without it no HTTPRoute is created, and nothing outside the cluster reaches an instance |
 | `provisioning.kubernetes.gatewayNamespace` | `envoy-gateway-system` | The only namespace allowed to call an instance      |
 | `provisioning.kubernetes.vpcCIDR`          | `10.0.0.0/16`          | Instances may reach this range only for the database |
-| `provisioning.pollIntervalMilliseconds`    | `2000`                 | Wait between checks of a pod, a tenant, or a DNS change |
+| `provisioning.pollIntervalMilliseconds`    | `2000`                 | Wait between checks of a pod, a tenant, or a deleted DNS record |
 | `provisioning.retryIntervalMilliseconds`   | `30000`                | How often the app looks for unfinished work, and the wait before the first new try of work that failed |
 | `provisioning.timeoutSeconds`              | `900`                  | Longest wait for each of those                      |
 

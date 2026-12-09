@@ -36,13 +36,25 @@ public class EdgeProvisioner {
   }
 
   /**
-   * Points the cloud name at the durable name, and waits until every Route 53 name server has the record. A record
-   * that is already there is never replaced. Running it again for the same instance finds its own record and does
-   * nothing.
+   * Waits until CloudFront has deployed a tenant.
+   *
+   * @param tenantId The id of the tenant, from {@link #createTenant(Instance)}.
+   * @throws ProvisioningException If CloudFront does not deploy the tenant in time.
+   */
+  public void awaitTenant(String tenantId) {
+    poller.await("CloudFront to deploy the tenant [" + tenantId + "]",
+        () -> TENANT_DEPLOYED.equals(cloudFront.getDistributionTenant(request -> request.identifier(tenantId)).distributionTenant().status()));
+  }
+
+  /**
+   * Points the cloud name at the durable name. A record that is already there is never replaced. Running it again
+   * for the same instance finds its own record and does nothing.
+   * <p>
+   * This does not wait for the record to reach every Route 53 name server. The zone has a wildcard record that sends
+   * every cloud name to CloudFront, so the name already resolves, and to the same place, while the record spreads.
    *
    * @param instance The instance.
-   * @throws ProvisioningException If the cloud name already points anywhere else, Route 53 rejects the record, or the
-   *                               change does not spread in time.
+   * @throws ProvisioningException If the cloud name already points anywhere else, or Route 53 rejects the record.
    */
   public void createRecord(Instance instance) {
     ResourceRecordSet record = ResourceRecordSet.builder()
@@ -55,7 +67,6 @@ public class EdgeProvisioner {
     // CREATE fails if the name holds any record, so a name that is in use can never be taken over
     Change change = Change.builder().action(ChangeAction.CREATE).resourceRecordSet(record).build();
 
-    String changeId;
     try {
       Optional<ResourceRecordSet> existing = findRecord(instance);
       if (existing.isPresent()) {
@@ -67,29 +78,25 @@ public class EdgeProvisioner {
             existing.get().resourceRecords().stream().map(ResourceRecord::value).collect(Collectors.joining(", ")) + "]");
       }
 
-      changeId = route53.changeResourceRecordSets(request -> request.hostedZoneId(settings.zoneId())
-                                                                    .changeBatch(batch -> batch.changes(change)))
-                        .changeInfo()
-                        .id();
+      route53.changeResourceRecordSets(request -> request.hostedZoneId(settings.zoneId())
+                                                         .changeBatch(batch -> batch.changes(change)));
     } catch (Route53Exception e) {
       throw new ProvisioningException("Unable to create the DNS record [" + instance.cloudHost() + "]", e);
     }
-
-    poller.await("the DNS record [" + instance.cloudHost() + "] to spread",
-        () -> route53.getChange(request -> request.id(changeId)).changeInfo().status() == ChangeStatus.INSYNC);
   }
 
   /**
-   * Creates the instance's distribution tenant, which holds the durable name and the cloud name, and waits until
-   * CloudFront has deployed it. Running it again for the same instance finds the tenant and only waits.
+   * Creates the instance's distribution tenant, which holds the durable name and the cloud name. This does not wait
+   * for CloudFront to deploy it, which {@link #awaitTenant(String)} does. Running it again for the same instance
+   * finds the tenant and creates nothing.
    *
    * @param instance The instance.
-   * @throws ProvisioningException If CloudFront rejects the tenant, or does not deploy it in time.
+   * @return The id of the tenant.
+   * @throws ProvisioningException If CloudFront rejects the tenant.
    */
-  public void createTenant(Instance instance) {
-    String tenantId;
+  public String createTenant(Instance instance) {
     try {
-      tenantId = findTenant(instance).orElseGet(() -> cloudFront.createDistributionTenant(
+      return findTenant(instance).orElseGet(() -> cloudFront.createDistributionTenant(
           request -> request.distributionId(settings.distributionId())
                             .connectionGroupId(settings.connectionGroupId())
                             .name(instance.durableId())
@@ -99,9 +106,6 @@ public class EdgeProvisioner {
     } catch (CloudFrontException e) {
       throw new ProvisioningException("Unable to create the CloudFront tenant for [" + instance.durableHost() + "]", e);
     }
-
-    poller.await("CloudFront to deploy the tenant [" + tenantId + "]",
-        () -> TENANT_DEPLOYED.equals(cloudFront.getDistributionTenant(request -> request.identifier(tenantId)).distributionTenant().status()));
   }
 
   /**

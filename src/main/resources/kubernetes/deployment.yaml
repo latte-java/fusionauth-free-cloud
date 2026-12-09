@@ -52,7 +52,7 @@ spec:
             - name: FUSIONAUTH_APP_SILENT_MODE
               value: "true"
             - name: FUSIONAUTH_APP_MEMORY
-              value: 64M
+              value: 96M
             # Returns freed native memory to the OS on a timer, and uses the lighter JIT compiler
             - name: FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS
               value: "-XX:TrimNativeHeapInterval=60000 -XX:TieredStopAtLevel=1"

@@ -19,8 +19,9 @@ public class FakeCloud implements Closeable {
   public static final String CHANGE_ID = "C2682N5HXP0BZ4";
   public static final String TENANT_ID = "dt_2wjDZi3hD1ivOXf6rpZJO1AB";
   /**
-   * The answer to a request whose method and path start with a key, such as {@code PATCH /apis/apps}. The value is the
-   * HTTP status. Use a 4xx status, because the AWS SDK retries a 5xx.
+   * The answer to a request whose method and path start with a key, such as {@code PATCH /apis/apps}, or whose
+   * {@code X-Amz-Target} header is the key, such as {@code secretsmanager.GetSecretValue}. The value is the HTTP
+   * status. Use a 4xx status, because the AWS SDK retries a 5xx.
    */
   public final Map<String, Integer> failures = new ConcurrentHashMap<>();
   /**
@@ -206,7 +207,7 @@ public class FakeCloud implements Closeable {
 
     // A failure that a test asked for
     for (Map.Entry<String, Integer> failure : failures.entrySet()) {
-      if ((method + " " + path).startsWith(failure.getKey())) {
+      if ((method + " " + path).startsWith(failure.getKey()) || failure.getKey().equals(headers.get("X-Amz-Target"))) {
         boolean kubernetes = path.startsWith("/api");
         respond(res, failure.getValue(), kubernetes ? "application/json" : "text/xml", kubernetes ? """
             {"kind":"Status","status":"Failure","message":"The fake cloud answered with this error."}""" : cloudFrontError("AccessDenied"));

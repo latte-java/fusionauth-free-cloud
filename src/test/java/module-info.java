@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 module org.lattejava.fafc.tests {
+  requires java.net.http;
   requires java.sql;
   requires java.xml;
   requires org.lattejava.fafc;

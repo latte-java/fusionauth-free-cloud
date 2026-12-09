@@ -133,10 +133,47 @@
     <style>
     ${theme.stylesheet()?no_esc}
     </style>
-    [#-- The stylesheet cannot read the app URL, so the images it uses are passed in as variables. --]
+    [#-- The stylesheet cannot read the app URL, so the images it uses are passed in as variables, and the fonts are
+         declared here. FusionAuth names Inter as its font but does not serve it, and its icons are Font Awesome 4.
+         Loading the app's fonts makes these pages look the same as the app's own pages. --]
     <style>
       :root {
-        --fafc-pattern: url("${fafcAppURL}/static/images/fusionauth-io/rotating-pattern.svg");
+        --brand-pattern: url("${fafcAppURL}/static/images/fusionauth-io/rotating-pattern.svg");
+      }
+      @font-face {
+        font-display: swap;
+        font-family: Inter;
+        font-style: normal;
+        font-weight: 400;
+        src: url("${fafcAppURL}/static/fonts/Inter-Regular.woff2") format("woff2");
+      }
+      @font-face {
+        font-display: swap;
+        font-family: Inter;
+        font-style: normal;
+        font-weight: 500;
+        src: url("${fafcAppURL}/static/fonts/Inter-Medium.woff2") format("woff2");
+      }
+      @font-face {
+        font-display: swap;
+        font-family: Inter;
+        font-style: normal;
+        font-weight: 600;
+        src: url("${fafcAppURL}/static/fonts/Inter-SemiBold.woff2") format("woff2");
+      }
+      @font-face {
+        font-display: swap;
+        font-family: Inter;
+        font-style: normal;
+        font-weight: 700;
+        src: url("${fafcAppURL}/static/fonts/Inter-Bold.woff2") format("woff2");
+      }
+      @font-face {
+        font-display: block;
+        font-family: "Font Awesome 6 Pro";
+        font-style: normal;
+        font-weight: 900;
+        src: url("${fafcAppURL}/static/webfonts/fa-solid-900.woff2") format("woff2");
       }
     </style>
     [#-- Applied before the body renders so a flipped layout does not flash the default order first. --]
@@ -222,36 +259,37 @@
   [#local email = ((user.lookupEmail())!((currentUser.lookupEmail())!""))/]
   [#local query = "client_id=${client_id!''}&tenantId=${tenantId!''}"/]
   [#local logoutURL = "${request.contextPath}/account/logout?${query}"/]
-  <aside id="fafc-nav" class="fafc-aside">
-    <img src="${fafcAppURL}/static/images/logo-account-gray.svg" alt="FusionAuth Account" class="fafc-aside-logo">
-    <div class="fafc-avatar" aria-hidden="true">${email?has_content?then(email[0], "")}</div>
-    <h2 class="fafc-aside-email">${email}</h2>
-    <hr>
-    <nav>
+  <aside id="fafc-nav" class="fafc:absolute fafc:bg-white fafc:duration-500 fafc:h-0 fafc:left-0 fafc:overflow-hidden fafc:text-gray-700 fafc:top-[56px] fafc:transition-[height] fafc:w-full fafc:z-30 fafc:lg:fixed fafc:lg:h-full fafc:lg:shadow-[0_0_6px_0_rgb(0_0_0/0.2)] fafc:lg:top-0 fafc:lg:w-[270px] fafc:[&.is-open]:h-auto fafc:[&.is-open]:pb-4">
+    <img src="${fafcAppURL}/static/images/logo-account-gray.svg" alt="FusionAuth Account" class="fafc:hidden fafc:mb-10 fafc:mt-6 fafc:mx-auto fafc:w-[180px] fafc:lg:block">
+    <div class="fafc:bg-gray-700 fafc:flex fafc:font-medium fafc:h-[100px] fafc:items-center fafc:justify-center fafc:mx-auto fafc:my-6 fafc:rounded-full fafc:text-[2.25rem] fafc:text-white fafc:uppercase fafc:w-[100px] fafc:lg:mt-0" aria-hidden="true">${email?has_content?then(email[0], "")}</div>
+    <h2 class="fafc:mb-4 fafc:px-3 fafc:text-[1.125rem] fafc:text-center fafc:truncate">${email}</h2>
+    <hr class="fafc:border-gray-200 fafc:mb-4 fafc:mx-3">
+    [#-- Font Awesome sets the size of an icon outside the layers, so the size here is marked important to win. --]
+    <nav class="fafc:[&_a]:flex fafc:[&_a]:items-center fafc:[&_a]:mb-4 fafc:[&_a]:mr-8 fafc:[&_a]:pl-9 fafc:[&_a]:py-2 fafc:[&_a]:rounded-r-full fafc:[&_a]:text-[0.875rem] fafc:[&_a]:aria-[current=page]:bg-gray-200 fafc:[&_a]:hover:bg-gray-200 fafc:[&_i]:mr-3 fafc:[&_i]:text-[1.25rem]!">
       <ul>
-        <li><a href="${fafcAppURL}/account/"><i class="fa fa-fw fa-home"></i><span>Home</span></a></li>
-        <li><a href="${request.contextPath}/account/?${query}"[#if fafcURI == "/account/" || fafcURI == "/account" || fafcURI?starts_with("/account/edit")] aria-current="page"[/#if]><i class="fa fa-fw fa-user"></i><span>My Profile</span></a></li>
+        <li><a href="${fafcAppURL}/account/"><i class="fafc-icon fa fa-fw fa-home"></i><span>Home</span></a></li>
+        <li><a href="${request.contextPath}/account/?${query}"[#if fafcURI == "/account/" || fafcURI == "/account" || fafcURI?starts_with("/account/edit")] aria-current="page"[/#if]><i class="fafc-icon fa fa-fw fa-user"></i><span>My Profile</span></a></li>
         [#if multiFactorAvailable!true]
-          <li><a href="${request.contextPath}/account/two-factor/?${query}"[#if fafcURI?starts_with("/account/two-factor")] aria-current="page"[/#if]><i class="fa fa-fw fa-shield"></i><span>MFA</span></a></li>
+          <li><a href="${request.contextPath}/account/two-factor/?${query}"[#if fafcURI?starts_with("/account/two-factor")] aria-current="page"[/#if]><i class="fafc-icon fa fa-fw fa-shield"></i><span>MFA</span></a></li>
         [/#if]
         [#if webauthnAvailable!true]
-          <li><a href="${request.contextPath}/account/webauthn/?${query}"[#if fafcURI?starts_with("/account/webauthn")] aria-current="page"[/#if]><i class="fa fa-fw fa-key"></i><span>Passkeys</span></a></li>
+          <li><a href="${request.contextPath}/account/webauthn/?${query}"[#if fafcURI?starts_with("/account/webauthn")] aria-current="page"[/#if]><i class="fafc-icon fa fa-fw fa-key"></i><span>Passkeys</span></a></li>
         [/#if]
-        <li><a href="${logoutURL}"><i class="fa fa-fw fa-sign-out"></i><span>Logout</span></a></li>
+        <li><a href="${logoutURL}"><i class="fafc-icon fa fa-fw fa-sign-out"></i><span>Logout</span></a></li>
       </ul>
     </nav>
-    <p class="fafc-aside-footer">&copy; ${.now?string("yyyy")} FusionAuth</p>
+    <p class="fafc:text-[0.875rem] fafc:text-center fafc:text-gray-500 fafc:lg:absolute fafc:lg:bottom-3 fafc:lg:w-full">&copy; ${.now?string("yyyy")} FusionAuth</p>
   </aside>
-  <header class="fafc-topbar">
-    <nav>
-      <ul>
+  <header class="fafc:bg-gray-800 fafc:fixed fafc:flex fafc:h-[56px] fafc:items-center fafc:justify-between fafc:left-0 fafc:px-5 fafc:shadow-md fafc:top-0 fafc:w-full fafc:z-30 fafc:lg:left-[270px] fafc:lg:w-[calc(100%-270px)]">
+    <nav class="fafc:hidden fafc:lg:block fafc:[&_li]:mr-7 fafc:[&_li]:text-[1rem] fafc:[&_li]:text-white">
+      <ul class="fafc:flex">
         <li><a href="https://fusionauth.io/download" target="_blank" rel="noopener">Downloads</a></li>
         <li><a href="https://fusionauth.io/docs/" target="_blank" rel="noopener">Docs</a></li>
         <li><a href="${logoutURL}">Logout</a></li>
       </ul>
     </nav>
-    <img src="${fafcAppURL}/static/images/logo-account-white.svg" alt="FusionAuth Account" class="fafc-topbar-logo">
-    <button type="button" id="fafc-nav-button" class="fafc-nav-button" aria-label="Menu" aria-controls="fafc-nav" aria-expanded="false"><i class="fa fa-bars fa-fw fa-2x"></i></button>
+    <img src="${fafcAppURL}/static/images/logo-account-white.svg" alt="FusionAuth Account" class="fafc:h-[35px]">
+    <button type="button" id="fafc-nav-button" class="fafc:cursor-pointer fafc:p-1 fafc:rounded fafc:text-[0.75rem] fafc:text-white fafc:lg:hidden" aria-label="Menu" aria-controls="fafc-nav" aria-expanded="false"><i class="fafc-icon fa fa-bars fa-fw fa-2x"></i></button>
   </header>
   <script>
     document.getElementById('fafc-nav-button').addEventListener('click', function() {
@@ -265,33 +303,33 @@
      page is for someone who already has an account, so it points at what they are coming back to. An error page shares
      its URL with the page that failed, so its template asks for the neutral "error" panel by name. --]
 [#macro brandPanel panel=fafcContext]
-  <aside class="fafc-brand" aria-label="FusionAuth Free Cloud">
-    <div class="fafc-brand-inner">
-      <img src="${fafcAppURL}/static/images/fusionauth-io/logo-white-orange.svg" class="fafc-brand-logo" alt="FusionAuth">
-      <p class="fafc-brand-eyebrow"><i class="fa fa-cloud"></i> FusionAuth Free Cloud</p>
+  <aside class="fafc:bg-brand fafc:bg-position-[right_-24rem_top_-27rem,0_0,0_0] fafc:bg-size-[40rem_auto,auto,auto] fafc:flex fafc:overflow-hidden fafc:p-6 fafc:text-gray-300 fafc:lg:bg-position-[right_-18rem_top_-23rem,0_0,0_0] fafc:lg:p-12 fafc:lg:flipped:order-2" aria-label="FusionAuth Free Cloud">
+    <div class="fafc:flex fafc:flex-col fafc:max-w-136 fafc:mx-auto fafc:w-full">
+      <img src="${fafcAppURL}/static/images/fusionauth-io/logo-white-orange.svg" class="fafc:w-38" alt="FusionAuth">
+      <p class="fafc:bg-white/8 fafc:border fafc:border-white/16 fafc:font-semibold fafc:gap-2 fafc:hidden fafc:items-center fafc:mt-auto fafc:px-3.5 fafc:py-1.5 fafc:rounded-full fafc:self-start fafc:text-white fafc:text-xs fafc:tracking-wider fafc:uppercase fafc:lg:inline-flex"><i class="fafc-icon fa fa-cloud fafc:text-highlight"></i> FusionAuth Free Cloud</p>
       [#if panel == "setup"]
-        <h2 class="fafc-brand-title">Your own <b>FusionAuth</b>, free in the cloud.</h2>
-        <p class="fafc-brand-lead">Pick a hostname and get a hosted FusionAuth instance in minutes. No servers to run, no credit card.</p>
+        <h2 class="fafc:font-semibold fafc:hidden fafc:leading-[1.1] fafc:mt-5 fafc:text-[clamp(2rem,3.2vw,3rem)] fafc:text-white fafc:tracking-[-0.02em] fafc:lg:block fafc:[&>b]:font-semibold fafc:[&>b]:text-highlight">Your own <b>FusionAuth</b>, free in the cloud.</h2>
+        <p class="fafc:hidden fafc:leading-[1.6] fafc:max-w-120 fafc:mt-4 fafc:text-[1.0625rem] fafc:lg:block">Pick a hostname and get a hosted FusionAuth instance in minutes. No servers to run, no credit card.</p>
       [#elseif panel == "error"]
-        <h2 class="fafc-brand-title"><b>FusionAuth</b> Free Cloud.</h2>
-        <p class="fafc-brand-lead">Your own hosted FusionAuth instance, with nothing to install or run.</p>
+        <h2 class="fafc:font-semibold fafc:hidden fafc:leading-[1.1] fafc:mt-5 fafc:text-[clamp(2rem,3.2vw,3rem)] fafc:text-white fafc:tracking-[-0.02em] fafc:lg:block fafc:[&>b]:font-semibold fafc:[&>b]:text-highlight"><b>FusionAuth</b> Free Cloud.</h2>
+        <p class="fafc:hidden fafc:leading-[1.6] fafc:max-w-120 fafc:mt-4 fafc:text-[1.0625rem] fafc:lg:block">Your own hosted FusionAuth instance, with nothing to install or run.</p>
       [#else]
-        <h2 class="fafc-brand-title">Welcome back to <b>FusionAuth</b> Free Cloud.</h2>
-        <p class="fafc-brand-lead">Log in to get to your instance, your account, and your plan.</p>
+        <h2 class="fafc:font-semibold fafc:hidden fafc:leading-[1.1] fafc:mt-5 fafc:text-[clamp(2rem,3.2vw,3rem)] fafc:text-white fafc:tracking-[-0.02em] fafc:lg:block fafc:[&>b]:font-semibold fafc:[&>b]:text-highlight">Welcome back to <b>FusionAuth</b> Free Cloud.</h2>
+        <p class="fafc:hidden fafc:leading-[1.6] fafc:max-w-120 fafc:mt-4 fafc:text-[1.0625rem] fafc:lg:block">Log in to get to your instance, your account, and your plan.</p>
       [/#if]
-      <img src="${fafcAppURL}/static/images/fusionauth-io/cloud-hero.png" class="fafc-brand-art" alt="">
-      <ul class="fafc-brand-points">
+      <img src="${fafcAppURL}/static/images/fusionauth-io/cloud-hero.png" class="fafc:drop-shadow-[0_30px_40px_rgb(0_0_0/0.35)] fafc:hidden fafc:max-h-[38vh] fafc:max-w-full fafc:my-8 fafc:object-contain fafc:self-center fafc:w-auto fafc:lg:block" alt="">
+      <ul class="fafc:border-t fafc:border-white/12 fafc:hidden fafc:mb-auto fafc:pt-5 fafc:text-[0.9375rem] fafc:lg:block fafc:[&>li]:flex fafc:[&>li]:gap-3 fafc:[&>li]:items-start fafc:[&>li]:py-1.5 fafc:[&>li>i]:mt-1 fafc:[&>li>i]:text-indigo-300 fafc:[&_code]:font-mono fafc:[&_code]:text-[0.875em] fafc:[&_code]:text-white">
         [#if panel == "setup"]
-          <li><i class="fa fa-fw fa-globe"></i><span>Your instance at <code>{your-name}.${fafcDomain}</code></span></li>
-          <li><i class="fa fa-fw fa-shield"></i><span>Login, registration, SSO, and MFA out of the box</span></li>
-          <li><i class="fa fa-fw fa-code"></i><span>Every identity feature available by API</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-globe"></i><span>Your instance at <code>{your-name}.${fafcDomain}</code></span></li>
+          <li><i class="fafc-icon fa fa-fw fa-shield"></i><span>Login, registration, SSO, and MFA out of the box</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-code"></i><span>Every identity feature available by API</span></li>
         [#elseif panel == "error"]
-          <li><i class="fa fa-fw fa-book"></i><span>Docs and quickstarts at <code>fusionauth.io/docs</code></span></li>
-          <li><i class="fa fa-fw fa-comments"></i><span>A developer community for when you get stuck</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-book"></i><span>Docs and quickstarts at <code>fusionauth.io/docs</code></span></li>
+          <li><i class="fafc-icon fa fa-fw fa-comments"></i><span>A developer community for when you get stuck</span></li>
         [#else]
-          <li><i class="fa fa-fw fa-cloud"></i><span>Open your instance and its admin UI from your account</span></li>
-          <li><i class="fa fa-fw fa-book"></i><span>Quickstarts and docs for adding login to your app</span></li>
-          <li><i class="fa fa-fw fa-comments"></i><span>A developer community for when you get stuck</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-cloud"></i><span>Open your instance and its admin UI from your account</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-book"></i><span>Quickstarts and docs for adding login to your app</span></li>
+          <li><i class="fafc-icon fa fa-fw fa-comments"></i><span>A developer community for when you get stuck</span></li>
         [/#if]
       </ul>
     </div>
@@ -301,10 +339,10 @@
 [#-- Swaps the two halves of the split layout. It is invisible until the pointer is in the bottom right corner of the
      page or the button has keyboard focus. The choice is kept in the browser. --]
 [#macro flipControl]
-  <div class="fafc-flip-zone">
-    <div class="fafc-flip" role="group" aria-label="Page layout">
-      <span class="fafc-flip-label">Layout</span>
-      <button type="button" id="fafc-flip-button" aria-pressed="false" title="Swap the form and the branding panel"><i class="fa fa-exchange"></i> Flip</button>
+  <div id="fafc-flip-zone" class="fafc:bottom-0 fafc:group fafc:h-36 fafc:hidden fafc:items-end fafc:justify-end fafc:p-4 fafc:right-0 fafc:w-64 fafc:z-40 fafc:lg:fixed fafc:lg:flex">
+    <div class="fafc:bg-gray-800 fafc:border fafc:border-gray-600 fafc:duration-200 fafc:flex fafc:gap-0.5 fafc:items-center fafc:opacity-0 fafc:p-1 fafc:rounded-full fafc:shadow-[0_10px_15px_-3px_rgb(0_0_0/0.25)] fafc:transition-[opacity,translate] fafc:translate-y-1 fafc:focus-within:opacity-100 fafc:focus-within:translate-y-0 fafc:group-hover:opacity-100 fafc:group-hover:translate-y-0 fafc:motion-reduce:transition-none" role="group" aria-label="Page layout">
+      <span class="fafc:font-semibold fafc:pl-3 fafc:pr-2 fafc:text-[0.6875rem] fafc:text-gray-400 fafc:tracking-wider fafc:uppercase">Layout</span>
+      <button type="button" id="fafc-flip-button" class="fafc:cursor-pointer fafc:duration-200 fafc:font-medium fafc:px-3 fafc:py-1.5 fafc:rounded-full fafc:text-[0.8125rem] fafc:text-gray-200 fafc:transition-colors fafc:whitespace-nowrap fafc:aria-pressed:bg-indigo-600 fafc:aria-pressed:text-white fafc:focus-visible:outline-2 fafc:focus-visible:outline-indigo-300 fafc:focus-visible:outline-offset-2 fafc:hover:bg-gray-700" aria-pressed="false" title="Swap the form and the branding panel"><i class="fafc-icon fa fa-exchange"></i> Flip</button>
     </div>
   </div>
   <script>
@@ -376,30 +414,34 @@
 [#macro main title="Login" rowClass="row center-xs" colClass="col-xs col-sm-8 col-md-6 col-lg-5 col-xl-4" panel=""]
   [#-- The branding panel takes 60% of the width and the form 40%. Below the desktop breakpoint the panel is a short band
        above the form. --]
-  <main class="fafc-split">
+  <main class="fafc:grid fafc:grid-cols-1 fafc:grid-rows-[auto_1fr] fafc:min-h-screen fafc:lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] fafc:lg:grid-rows-none fafc:lg:flipped:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
     [@brandPanel panel=panel?has_content?then(panel, fafcContext)/]
-    <div class="fafc-pane">
-      <div class="fafc-form">
+    <div class="fafc:bg-white fafc:flex fafc:items-center fafc:justify-center fafc:pb-20 fafc:pt-12 fafc:px-6">
+      [#-- fafc-form is the hook for the stylesheet's rules about FusionAuth's own markup and for the script below. --]
+      <div class="fafc-form fafc:max-w-[400px] fafc:w-full">
         [#-- Registration is the first of the three steps that end with a running instance. --]
         [#if fafcURI?starts_with("/oauth2/register")]
-          <ol class="fafc-stepper" aria-label="Registration progress">
-            <li class="is-active" aria-current="step"><span class="fafc-stepper-dot"></span><span>Account</span></li>
-            <li><span class="fafc-stepper-dot"></span><span>Cloud id</span></li>
-            <li><span class="fafc-stepper-dot"></span><span>Instance</span></li>
+          [#local dot = "fafc:border-2 fafc:flex fafc:items-center fafc:justify-center fafc:relative fafc:rounded-full fafc:size-6 fafc:z-1"/]
+          [#local item = "fafc:flex fafc:flex-1 fafc:flex-col fafc:font-semibold fafc:gap-2 fafc:items-center fafc:relative fafc:text-xs fafc:tracking-wider fafc:uppercase"/]
+          [#local line = "fafc:before:absolute fafc:before:bg-gray-200 fafc:before:h-[2px] fafc:before:right-1/2 fafc:before:top-[calc(0.75rem-1px)] fafc:before:w-full"/]
+          <ol class="fafc:flex fafc:mb-10" aria-label="Registration progress">
+            <li class="${item} fafc:text-gray-700" aria-current="step"><span class="${dot} fafc:bg-white fafc:border-orange-600 fafc:ring-4 fafc:ring-orange-600/18 fafc:after:absolute fafc:after:bg-orange-600 fafc:after:rounded-full fafc:after:size-2"></span><span>Account</span></li>
+            <li class="${item} ${line} fafc:text-gray-400"><span class="${dot} fafc:bg-white fafc:border-gray-300"></span><span>Cloud id</span></li>
+            <li class="${item} ${line} fafc:text-gray-400"><span class="${dot} fafc:bg-white fafc:border-gray-300"></span><span>Instance</span></li>
           </ol>
         [/#if]
         [@printErrorAlerts rowClass="" colClass=""/]
         [@printInfoAlerts rowClass="" colClass=""/]
         <div data-in-progress>
           [#if title?has_content]
-            <h1 class="fafc-title">${title}</h1>
+            <h1 class="fafc:font-normal fafc:mb-7 fafc:text-3xl fafc:text-gray-700">${title}</h1>
           [/#if]
           <main>
             [#nested/]
           </main>
         </div>
         [#if theme.additionalLocales()?has_content]
-          <div class="fafc-locale">[@localeSelector/]</div>
+          <div class="fafc:mt-8 fafc:w-min">[@localeSelector/]</div>
         [/#if]
       </div>
     </div>
@@ -422,7 +464,7 @@
 
       if (node !== boundary && node.nextElementSibling !== null) {
         var rule = document.createElement('hr');
-        rule.className = 'fafc-actions-rule';
+        rule.className = 'fafc-actions-rule fafc:border-gray-200 fafc:border-t fafc:my-7 fafc:w-full';
         node.after(rule);
       }
     });
@@ -439,7 +481,7 @@
       if (last !== null && last.previousElementSibling !== null && last.tagName === 'P' && last.children.length === 1 &&
           link.tagName === 'A' && last.textContent.trim() === link.textContent.trim()) {
         var rule = document.createElement('hr');
-        rule.className = 'fafc-actions-rule';
+        rule.className = 'fafc-actions-rule fafc:border-gray-200 fafc:border-t fafc:my-7 fafc:w-full';
         last.before(rule);
       }
     })();

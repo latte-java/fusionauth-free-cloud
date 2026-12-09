@@ -1,0 +1,76 @@
+/*
+ * The design tokens that the account app and the FusionAuth theme share.
+ *
+ * The colors are the ones the production account site and FusionAuth's own stylesheet use, as hex values, so a class
+ * gives the same color in both places. Gray is slate, as it is in production. Tailwind's default palette is turned off
+ * so that a color that is not listed here fails to build instead of drifting from the rest.
+ */
+@theme {
+  --color-*: initial;
+  --color-black: #000;
+  --color-white: #fff;
+
+  --color-gray-50: #f8fafc;
+  --color-gray-100: #f1f5f9;
+  --color-gray-200: #e2e8f0;
+  --color-gray-300: #cbd5e1;
+  --color-gray-400: #94a3b8;
+  --color-gray-500: #64748b;
+  --color-gray-600: #475569;
+  --color-gray-700: #334155;
+  --color-gray-800: #1e293b;
+  --color-gray-900: #0f172a;
+
+  --color-blue-500: #3b82f6;
+  --color-blue-700: #1d4ed8;
+
+  --color-indigo-50: #eef2ff;
+  --color-indigo-300: #a5b4fc;
+  --color-indigo-500: #6366f1;
+  --color-indigo-600: #4f46e5;
+  --color-indigo-700: #4338ca;
+  --color-indigo-800: #3730a3;
+
+  /* 500 is FusionAuth's own orange. Highlight is the brighter orange of the theme's headings and icons. */
+  --color-orange-500: #f58320;
+  --color-orange-600: #ea580c;
+  --color-orange-700: #c2410c;
+  --color-highlight: #f97316;
+
+  --color-red-50: #fef2f2;
+  --color-red-200: #fecaca;
+  --color-red-600: #dc2626;
+  --color-red-700: #b91c1c;
+  --color-red-800: #991b1b;
+
+  --color-teal-100: #ccfbf1;
+  --color-teal-500: #14b8a6;
+  --color-teal-600: #0d9488;
+  --color-teal-700: #0f766e;
+
+  /* Page backgrounds, named as production names them. */
+  --color-background: #f1f5f9;
+  --color-login: #e2e8f0;
+
+  --font-awesome: "Font Awesome 6 Pro";
+  --font-sans: Inter, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  --shadow-aside: 0 2px 4px 0 #00000d24, 0 0 0 1px #3f3f440d, 0 1px 3px 0 #3f3f4426;
+  --shadow-panel: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
+}
+
+/*
+ * The dark brand background: the rotating pattern over a purple glow and a dark gradient. The page sets where the
+ * pattern sits and how big it is. --brand-pattern is the pattern image, which each stylesheet points at its own copy.
+ */
+@utility bg-brand {
+  background-color: var(--color-gray-900);
+  background-image:
+    var(--brand-pattern),
+    radial-gradient(circle at 100% 0%, rgb(124 4 170 / 0.55), rgb(92 0 210 / 0.35) 40%, rgb(15 23 42 / 0) 75%),
+    linear-gradient(226deg, rgb(55 48 163), rgb(21 32 58) 54%, rgb(15 23 42));
+  background-repeat: no-repeat;
+}
+
+/* Styles an element when the visitor has swapped the two halves of the split layout. */
+@custom-variant flipped (html[data-fafc-flip="true"] &);

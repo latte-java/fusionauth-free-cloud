@@ -1,0 +1,77 @@
+/*
+ * The stylesheet of the account app. `latte css` builds it into web/static/css/app.css.
+ *
+ * Tailwind only writes the classes it finds in the files listed as sources, so a new class shows up after a rebuild.
+ */
+@import "tailwindcss" source(none);
+@import "./tokens.css";
+
+/*
+ * Font Awesome goes in the components layer so that a utility on an icon, such as a text size, wins over Font Awesome's
+ * own rules. The file is inlined here, so the pages load one stylesheet.
+ */
+@import "./fontawesome-6.7.2.min.css" layer(components);
+
+@source "../../../web/templates";
+@source "../../../web/static/js";
+
+/* The paths are relative to web/static/css, where the built file is served from. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../fonts/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/Inter-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/Inter-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/Inter-Bold.woff2") format("woff2");
+}
+
+@layer base {
+  /* The path is relative to web/static/css, where the built file is served from. */
+  :root {
+    --brand-pattern: url("../images/fusionauth-io/rotating-pattern.svg");
+  }
+
+  /* Production sets a smaller root size, so every rem on the account pages is 14px. */
+  html {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  /* Tailwind 4 draws a border in the text color unless a class says otherwise. Production uses this gray. */
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-gray-200, currentColor);
+  }
+
+  /* Tailwind 4 leaves the default cursor on buttons. */
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}

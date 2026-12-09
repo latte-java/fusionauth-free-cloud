@@ -9,13 +9,40 @@ import module org.lattejava.fafc;
 import module org.lattejava.web;
 import module org.testng;
 
+import static org.testng.Assert.*;
+
 @Test
 public class MainTest extends BaseTest {
   @Test
-  public void getSlash() {
-    // Use case: The root path sends the browser to the account home page.
+  public void brochure() {
+    // Use case: A visitor that is not logged in sees the brochure page at the root path. It says how long it takes to
+    // get started, its buttons start a registration, its log in link leads to the account, and it may be indexed by
+    // search engines.
+    var string = new StringBodyAsserter();
     test.get("/")
-        .assertRedirect(301, "/account/");
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("<title>FusionAuth Free Cloud - Your own FusionAuth, free in the cloud</title>")
+                                    .contains(">Your own <b>FusionAuth</b>, free in the cloud.</h1>")
+                                    .contains("It takes <b>under a minute</b> to get started.")
+                                    .contains(">{your-name}.fusionauth-free.cloud</code>")
+                                    .contains("href=\"/register\">Get started free</a>")
+                                    .contains("href=\"/register\">Create my free instance")
+                                    .doesNotContain("href=\"/account/\">Create my free instance")
+                                    .doesNotContain("href=\"/account/\">Get started free")
+                                    .contains("href=\"/account/\">Log in</a>")
+                                    .contains("<link rel=\"stylesheet\" href=\"/static/css/app.css\">")
+                                    .doesNotContain("noindex"));
+  }
+
+  @Test
+  public void brochure_loggedIn() throws Exception {
+    // Use case: A logged in user still sees the brochure page at the root path, not their account.
+    var string = new StringBodyAsserter();
+    oidc.login("test@fusionauth.io", "password");
+    test.get("/")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("free in the cloud.</h1>")
+                                    .doesNotContain("test@fusionauth.io"));
   }
 
   @Test
@@ -104,10 +131,62 @@ public class MainTest extends BaseTest {
   }
 
   @Test
+  public void register() {
+    // Use case: The registration path sends a visitor that is not logged in to the registration page at FusionAuth,
+    // with the same request as a login and the cookie that the callback checks.
+    test.get("/register")
+        .assertStatus(302)
+        .assertHeaderStartsWith("Location", "http://localhost:9017/oauth2/register?response_type=code&client_id=" + main.oidcConfig.clientId() + "&redirect_uri=http%3A%2F%2Flocalhost%3A8081%2Foidc%2Freturn&scope=openid+profile+email+offline_access&state=")
+        .assertResponse(response -> {
+          // The state in the request is the value of the cookie, and its hash is the PKCE challenge
+          String location = response.headers().firstValue("Location").orElseThrow();
+          String state = location.replaceAll(".*&state=([^&]+).*", "$1");
+          assertTrue(response.headers().allValues("Set-Cookie").stream().anyMatch(cookie -> cookie.startsWith("oidc_state=" + state + ";")), response.headers().toString());
+          assertTrue(location.matches(".*&code_challenge=[A-Za-z0-9_-]{43}&code_challenge_method=S256$"), location);
+        });
+  }
+
+  @Test
+  public void register_loggedIn() throws Exception {
+    // Use case: The registration path sends a user that is already logged in to their account, not to FusionAuth.
+    oidc.login("test@fusionauth.io", "password");
+    test.get("/register")
+        .assertRedirect(303, "/account/");
+  }
+
+  @Test
   public void staticFiles() {
-    // Use case: Static files are served without a login.
-    test.get("/static/css/account.css")
-        .assertStatus(200);
+    // Use case: Static files are served without a login. The stylesheet is the built one, with the utility classes,
+    // the brand background, and the icons that the pages use.
+    var string = new StringBodyAsserter();
+    test.get("/static/css/app.css")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("tailwindcss v")
+                                    .contains(".bg-brand{")
+                                    .contains(".shadow-panel{")
+                                    .contains(".fa-cloud"));
+  }
+
+  @Test(dataProvider = "staticPaths")
+  public void staticFiles_fonts(String path, boolean font) {
+    // Use case: The FusionAuth theme loads the app's fonts from another site, so a font file says that any site may
+    // load it. Other static files do not.
+    test.get(path)
+        .assertStatus(200)
+        .assertResponse(response -> assertEquals(response.headers().firstValue("Access-Control-Allow-Origin").orElse(null), font ? "*" : null));
+  }
+
+  @DataProvider
+  public Object[][] staticPaths() {
+    return new Object[][]{
+        {"/static/fonts/Inter-Bold.woff2", true},
+        {"/static/fonts/Inter-Medium.woff2", true},
+        {"/static/fonts/Inter-Regular.woff2", true},
+        {"/static/fonts/Inter-SemiBold.woff2", true},
+        {"/static/webfonts/fa-solid-900.woff2", true},
+        {"/static/css/app.css", false},
+        {"/static/images/icon.svg", false}
+    };
   }
 
   @DataProvider

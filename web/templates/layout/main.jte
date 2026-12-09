@@ -12,9 +12,7 @@
   <title>${pageTitle} - FusionAuth Free Cloud</title>
   <meta name="robots" content="noindex">
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon-32x32.png">
-  <link rel="stylesheet" href="/static/css/fontawesome-6.7.2.min.css">
-  <link rel="stylesheet" href="/static/css/style.css">
-  <link rel="stylesheet" href="/static/css/account.css">
+  <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/ConfirmSubmit-0.1.0.js"></script>
   <script src="/static/js/CopyButton-0.1.0.js"></script>
   <script src="/static/js/Navigation-0.1.0.js"></script>
@@ -22,7 +20,7 @@
 <body class="bg-background h-full text-gray-700">
 <aside id="nav" class="absolute bg-white duration-500 h-0 left-0 overflow-hidden transition-[height] w-full z-30 lg:block lg:fixed lg:h-full lg:shadow-aside lg:top-0 lg:w-[270px]">
   <img src="/static/images/logo-account-gray.svg" alt="FusionAuth Account" class="hidden lg:block lg:mx-auto lg:mt-6 lg:mb-10 lg:w-[180px]">
-  <div class="avatar border mb-6 mt-6 mx-auto lg:mt-0" aria-hidden="true">${viewer.initial()}</div>
+  <div class="bg-gray-700 border flex font-medium h-[100px] items-center justify-center mb-6 mt-6 mx-auto rounded-full text-[2.25rem] text-white uppercase w-[100px] lg:mt-0" aria-hidden="true">${viewer.initial()}</div>
   <h2 class="mb-1 px-3 text-lg text-center truncate">${viewer.email()}</h2>
   <h3 class="mb-4 text-gray-500 text-center">${host}</h3>
   <hr class="mx-3 mb-4">
@@ -123,7 +121,7 @@
     ${content}
   </section>
 
-  <a href="#" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-indigo-500 border-indigo-500 text-white hover:bg-indigo-700 hover:text-white float-right fixed bottom-0 right-0 mr-3 mb-3"><i class="fa-regular fa-circle-question"></i>&nbsp;Support</a>
+  <a href="#" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-indigo-500 border-indigo-500 text-white hover:bg-indigo-700 hover:text-white float-right fixed bottom-0 right-0 mr-3 mb-3"><i class="fa-regular fa-circle-question"></i>&nbsp;Support</a>
 </main>
 </body>
 </html>

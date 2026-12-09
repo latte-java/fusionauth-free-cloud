@@ -1,0 +1,16 @@
+{
+  "name": "fusionauth-free-cloud-css",
+  "description": "Builds the stylesheets of the account app and of the FusionAuth theme with Tailwind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "npm run build:app && npm run build:theme",
+    "build:app": "tailwindcss --input app.css --output ../../../web/static/css/app.css --minify",
+    "build:theme": "tailwindcss --input theme.css --output build/theme.css --minify && node kickstart-stylesheet.mjs",
+    "watch": "tailwindcss --input app.css --output ../../../web/static/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.1",
+    "tailwindcss": "4.3.1"
+  }
+}

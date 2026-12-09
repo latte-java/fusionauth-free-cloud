@@ -61,6 +61,17 @@ resource "aws_route53_record" "durable" {
   records = [aws_cloudfront_connection_group.main.routing_endpoint]
 }
 
+# Every cloud id name resolves to CloudFront from the moment its tenant exists. The account app still adds a record
+# that points each cloud id at its durable name, but nothing waits for that record to spread. A more specific record,
+# such as the two wildcards around this one, always wins over it.
+resource "aws_route53_record" "cloud" {
+  zone_id = aws_route53_zone.main.zone_id
+  name    = "*.${var.domain}"
+  type    = "CNAME"
+  ttl     = 300
+  records = [aws_cloudfront_connection_group.main.routing_endpoint]
+}
+
 resource "aws_route53_record" "origin" {
   zone_id = aws_route53_zone.main.zone_id
   name    = "*.origin.${var.domain}"

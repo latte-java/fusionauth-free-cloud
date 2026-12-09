@@ -1,0 +1,143 @@
+/*
+ * The stylesheet of the FusionAuth theme. `latte css` builds it into
+ * src/main/fusionauth/kickstart/theme/stylesheet.css, which the kickstart installs. Edit this file, not that one.
+ *
+ * That file is not plain CSS. The kickstart's file include drops backslashes, so kickstart-stylesheet.mjs writes each
+ * backslash of the built CSS three times, which the include turns back into one. The plain CSS is build/theme.css.
+ *
+ * A FusionAuth page loads FusionAuth's own Tailwind stylesheet first and this one after it. Both come from the same
+ * Tailwind version, so this build only adds the theme variables and the utility classes that the theme's templates
+ * use. It leaves out Tailwind's base styles, because FusionAuth's stylesheet has them already.
+ *
+ * Every class of this build starts with fafc: so that it never shares a name with one of FusionAuth's classes. A class
+ * with the same name would be written after FusionAuth's and would override its responsive classes, such as a plain
+ * "hidden" here beating FusionAuth's "md:block". The prefix is the only difference from the classes of the account app.
+ *
+ * helpers.ftl sets data-fafc-context on <html> to setup, returning, account, or index.
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme) prefix(fafc);
+@import "tailwindcss/utilities.css" layer(utilities) prefix(fafc) source(none);
+@import "./tokens.css";
+
+@source "../fusionauth/kickstart/theme/*.ftl";
+
+/* FusionAuth's names for the link colors, for links of this theme's own. */
+@theme {
+  --color-link: var(--link-color, #6366f1);
+  --color-link-hover: var(--link-color-focus, #4f46e5);
+}
+
+/* ---------- FusionAuth variables ---------- */
+
+:root {
+  --font-color: #334155;
+  --link-color: #f97316;
+  --link-color-focus: #c2410c;
+  --normal-font: Inter, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --page-background: #ffffff;
+  --panel-background: #ffffff;
+  --primary-button: #4f46e5;
+  --primary-button-focus: #4338ca;
+  --primary-button-text: #ffffff;
+  --rounded: 4px;
+}
+
+html[data-fafc-context="account"] {
+  --link-color: #6366f1;
+  --link-color-focus: #4338ca;
+  --page-background: #f1f5f9;
+}
+
+/* ---------- FusionAuth's own markup ----------
+   The rules from here on style markup that FusionAuth's built-in templates write. That markup carries none of this
+   theme's classes, so it cannot be styled with utilities. The rules are outside the layers, which lets them win over
+   FusionAuth's own utility classes. fafc-form and fafc-actions-rule are the hooks that helpers.ftl puts in the page. */
+
+/* The default templates center "Forgot your password?" and the links like it. The split layout left-aligns them with
+   the heading and the fields. Full-width buttons in the same rows are unaffected. */
+.fafc-form form .flex.flex-col.items-center {
+  align-items: flex-start;
+}
+
+.fafc-form form .flex.justify-center {
+  justify-content: flex-start;
+}
+
+.fafc-form form .text-center {
+  text-align: left;
+}
+
+/* The templates space their rows differently from page to page. Dropping the margin of the row above the rule leaves
+   the rule's own margin as the only space on each side, so it is the same above and below on every page. */
+.fafc-form :has(+ .fafc-actions-rule) {
+  margin-block-end: 0;
+}
+
+/* The links under the rule sit close together. A template sometimes wraps the button, the rule, and the first link in
+   one row, so that row and the rows after it are tightened as well. */
+.fafc-form .fafc-actions-rule ~ :not(:last-child),
+.fafc-form fieldset > :has(> .fafc-actions-rule),
+.fafc-form fieldset > :has(> .fafc-actions-rule) ~ :not(:last-child) {
+  margin-block-end: 0.5rem;
+}
+
+/* A page with a message and no form, such as "Message sent". The default templates leave its text unstyled. */
+.fafc-form main > p {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.fafc-form main > .fafc-actions-rule + p {
+  margin-block-start: 0;
+}
+
+/* Taller fields and buttons than the FusionAuth default, to match the account app. */
+.fafc-form button.bg-primary,
+.fafc-form a.bg-primary {
+  font-weight: 600;
+  height: 2.75rem;
+}
+
+.fafc-form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+.fafc-form select {
+  min-height: 2.5rem;
+}
+
+/* The registration template's own "Step 1 of 1" counter. It has no class, and the stepper above replaces it. */
+html[data-fafc-context="setup"] .fafc-form form div.text-right.text-sm[style*="flex"] {
+  display: none;
+}
+
+/* The page's own content. The account templates center a narrow column. The account app left-aligns its panels. */
+html[data-fafc-context="account"] body > main {
+  align-items: flex-start;
+  margin-top: 56px;
+  min-height: calc(100vh - 56px);
+  padding: 1.5rem;
+}
+
+/* Panels use the account app's shadow instead of a border. */
+html[data-fafc-context="account"] body > main .bg-panel-bg {
+  border-width: 0;
+  box-shadow: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
+}
+
+@media (min-width: 1024px) {
+
+  html[data-fafc-context="account"] body > main {
+    padding: 3rem 3rem 3rem calc(270px + 3rem);
+  }
+}
+
+/* The theme's own icons. FusionAuth loads Font Awesome 4, which still picks each icon's character. This swaps in the
+   app's Font Awesome 6 font, declared in helpers.ftl, so the icons are drawn the same as on the app's pages.
+   FusionAuth's own icons are left alone, because some of their characters are not in the newer font. */
+.fafc-icon {
+  font-family: "Font Awesome 6 Pro";
+  font-weight: 900;
+}
+
+.fafc-icon.fa-fw {
+  width: 1.25em;
+}

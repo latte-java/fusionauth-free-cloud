@@ -408,7 +408,7 @@ public class ProvisioningServiceTest extends BaseTest {
     return new Object[][]{
         {"the admin login is wrong", Map.of("provisioning.database.username", "no_such_admin"), Map.of(), 1,
             DeploymentState.CREATING_DATABASE, "Unable to create the database [fa_{{durableId}}]"},
-        {"the admin secret cannot be read", Map.of("provisioning.database.secretARN", SECRET_ARN), Map.of("POST /", 400), 1,
+        {"the admin secret cannot be read", Map.of("provisioning.database.secretARN", SECRET_ARN), Map.of("secretsmanager.GetSecretValue", 400), 1,
             DeploymentState.CREATING_DATABASE, "Unable to read the admin database login"},
         {"the cluster rejects a manifest", Map.of(), Map.of("PATCH /apis/apps", 403), 1,
             DeploymentState.CREATING_SERVER, "Unable to apply the Kubernetes object [" + deployment + "]. The cluster returned HTTP [403]: " +
@@ -421,7 +421,7 @@ public class ProvisioningServiceTest extends BaseTest {
         {"FusionAuth never starts", Map.of("provisioning.timeoutSeconds", "1"), Map.of(), Integer.MAX_VALUE,
             DeploymentState.STARTING_FUSIONAUTH, "Timed out after [1] seconds waiting for FusionAuth to start in the namespace [fa-{{durableId}}]"},
         {"CloudFront rejects the tenant", Map.of(), Map.of("POST /2020-05-31/distribution-tenant", 403), 1,
-            DeploymentState.CONFIGURING_DNS, "Unable to create the CloudFront tenant for [{{durableId}}.durable.fusionauth-free.cloud]"},
+            DeploymentState.CREATING_DATABASE, "Unable to create the CloudFront tenant for [{{durableId}}.durable.fusionauth-free.cloud]"},
         {"Route 53 rejects the lookup", Map.of(), Map.of("GET /2013-04-01/hostedzone", 403), 1,
             DeploymentState.CONFIGURING_DNS, "Unable to create the DNS record [acme.fusionauth-free.cloud]"},
         {"Route 53 rejects the record", Map.of(), Map.of("POST /2013-04-01/hostedzone", 403), 1,
@@ -439,8 +439,9 @@ public class ProvisioningServiceTest extends BaseTest {
 
   @Test
   public void provision() throws Exception {
-    // Use case: Provisioning creates the database, then the Kubernetes objects, then the CloudFront tenant and the
-    // DNS record, and stores each step in the deployment as it starts.
+    // Use case: Provisioning creates the CloudFront tenant first, so that CloudFront deploys it while the database
+    // and the Kubernetes objects are created, and waits for it at the DNS step. Each step is stored in the deployment
+    // as it starts. Nothing waits for the DNS record to spread.
     Organization organization = insertOrganization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
@@ -450,8 +451,11 @@ public class ProvisioningServiceTest extends BaseTest {
     service(Map.of()).provision(organization, deployment);
     assertEquals(state(organization), DeploymentState.DONE);
 
-    // Every call, in order. Each thing that takes time is read twice: not ready, then ready.
+    // Every call, in order. Each thing that is waited for is read twice: not ready, then ready. The DNS change is
+    // never read.
     assertEquals(calls(cloud.requests), """
+        GET /2020-05-31/distribution-tenant
+        POST /2020-05-31/distribution-tenant
         PATCH /api/v1/namespaces/{{namespace}}
         PATCH /api/v1/namespaces/{{namespace}}/secrets/fusionauth-database
         PATCH /api/v1/namespaces/{{namespace}}/resourcequotas/fusionauth
@@ -460,21 +464,17 @@ public class ProvisioningServiceTest extends BaseTest {
         PATCH /api/v1/namespaces/{{namespace}}/services/fusionauth
         GET /apis/apps/v1/namespaces/{{namespace}}/deployments/fusionauth
         GET /apis/apps/v1/namespaces/{{namespace}}/deployments/fusionauth
-        GET /2020-05-31/distribution-tenant
-        POST /2020-05-31/distribution-tenant
         GET /2020-05-31/distribution-tenant/{{tenantId}}
         GET /2020-05-31/distribution-tenant/{{tenantId}}
         GET /2013-04-01/hostedzone/{{zoneId}}/rrset
-        POST /2013-04-01/hostedzone/{{zoneId}}/rrset/
-        GET /2013-04-01/change/{{changeId}}
-        GET /2013-04-01/change/{{changeId}}""".replace("{{namespace}}", namespace)
-                                              .replace("{{tenantId}}", FakeCloud.TENANT_ID)
-                                              .replace("{{zoneId}}", ZONE_ID)
-                                              .replace("{{changeId}}", FakeCloud.CHANGE_ID));
+        POST /2013-04-01/hostedzone/{{zoneId}}/rrset/""".replace("{{namespace}}", namespace)
+                                                        .replace("{{tenantId}}", FakeCloud.TENANT_ID)
+                                                        .replace("{{zoneId}}", ZONE_ID));
 
-    // The step that was stored when each call arrived.
+    // The step that was stored when each call arrived. The tenant is created in the first step and read in the last.
     for (Request request : cloud.requests) {
-      DeploymentState expected = request.method().equals("PATCH") ? DeploymentState.CREATING_SERVER :
+      DeploymentState expected = request.path().equals("/2020-05-31/distribution-tenant") ? DeploymentState.CREATING_DATABASE :
+          request.method().equals("PATCH") ? DeploymentState.CREATING_SERVER :
           request.path().startsWith("/apis/") ? DeploymentState.STARTING_FUSIONAUTH : DeploymentState.CONFIGURING_DNS;
       assertEquals(request.state(), expected, request.method() + " " + request.path());
     }
@@ -531,7 +531,7 @@ public class ProvisioningServiceTest extends BaseTest {
     service(Map.of("provisioning.database.secretARN", SECRET_ARN, "provisioning.database.username", "no_such_admin")).provision(organization, deployment);
 
     // The secret was asked for by its ARN, and its login created the database.
-    Request request = cloud.requests("POST", "/").getFirst();
+    Request request = cloud.requests("POST", "/").stream().filter(r -> r.path().equals("/")).findFirst().orElseThrow();
     assertEquals(request.headers().get("X-Amz-Target"), "secretsmanager.GetSecretValue");
     assertEquals(request.body(), """
         {"SecretId":"{{arn}}"}""".replace("{{arn}}", SECRET_ARN));

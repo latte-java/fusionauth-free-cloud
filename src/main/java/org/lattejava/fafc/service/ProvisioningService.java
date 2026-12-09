@@ -179,6 +179,10 @@ public class ProvisioningService {
     String password = newPassword();
 
     progress.advance(DeploymentState.CREATING_DATABASE);
+
+    // CloudFront takes longer to deploy a tenant than every other step, and the tenant needs nothing from them. So
+    // the tenant is created first, CloudFront deploys it while the other steps run, and the DNS step waits for it.
+    String tenantId = edge.createTenant(instance);
     database.create(instance, password);
 
     progress.advance(DeploymentState.CREATING_SERVER);
@@ -187,9 +191,10 @@ public class ProvisioningService {
     progress.advance(DeploymentState.STARTING_FUSIONAUTH);
     cluster.awaitReady(instance);
 
-    // The tenant comes before the record, so the cloud name never points at a CloudFront that does not know it
+    // The tenant is deployed before the record is created, so the record never points at a CloudFront that does not
+    // know the cloud name
     progress.advance(DeploymentState.CONFIGURING_DNS);
-    edge.createTenant(instance);
+    edge.awaitTenant(tenantId);
     edge.createRecord(instance);
 
     progress.advance(DeploymentState.DONE);

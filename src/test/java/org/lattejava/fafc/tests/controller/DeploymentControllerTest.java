@@ -28,8 +28,9 @@ public class DeploymentControllerTest extends BaseTest {
 
   @Test(dataProvider = "progressSteps")
   public void progress(DeploymentState state, List<String> statuses) throws Exception {
-    // Use case: The progress page names the instance and lists every step in order. Steps before the current one are
-    // done, the current one is active, and the rest are pending. A missing deployment is shown as the first step.
+    // Use case: The progress page is the last setup step, shown in the split layout with the earlier steps finished.
+    // It names the instance and lists every step of the deployment in order. Steps before the current one are done,
+    // the current one is active, and the rest are pending. A missing deployment is shown as the first step.
     var string = new StringBodyAsserter();
     oidc.login("test@fusionauth.io", "password");
     createOrganization("progress-test", state);
@@ -44,7 +45,13 @@ public class DeploymentControllerTest extends BaseTest {
 
     test.get("/account/deployment/progress")
         .assertStatus(200)
-        .assertBodyAs(string, s -> s.contains("progress-test.fusionauth-free.cloud")
+        .assertBodyAs(string, s -> s.contains("data-fafc-context=\"setup\"")
+                                    .contains("<li data-step=\"account\" data-state=\"done\" class=")
+                                    .contains("<li data-step=\"cloud-id\" data-state=\"done\" class=")
+                                    .contains("<li data-step=\"instance\" data-state=\"active\" aria-current=\"step\" class=")
+                                    .contains(">Creating your instance</h1>")
+                                    .contains("<script src=\"/static/js/DeploymentProgress-0.1.0.js\"></script>")
+                                    .contains(">progress-test.fusionauth-free.cloud</b>")
                                     .contains("data-status-url=\"/account/deployment/status\"")
                                     .contains("data-done-url=\"/account/\"")
                                     .matches("(?s).*" + expected + ".*"));
@@ -64,7 +71,7 @@ public class DeploymentControllerTest extends BaseTest {
   @Test
   public void progress_deleting() throws Exception {
     // Use case: While an instance is being deleted, the progress page names it and says so. It shows no steps of
-    // creating an instance, and keeps polling the status.
+    // creating an instance or of the setup, and keeps polling the status.
     var string = new StringBodyAsserter();
     oidc.login("test@fusionauth.io", "password");
     createOrganization("progress-test", DeploymentState.DELETING);
@@ -75,6 +82,7 @@ public class DeploymentControllerTest extends BaseTest {
                                     .contains("progress-test.fusionauth-free.cloud")
                                     .contains("data-status-url=\"/account/deployment/status\"")
                                     .contains("<li class=\"is-active\"><i class=\"far fa-fw fa-circle-notch fa-spin\"></i> <span>Deleting your instance</span></li>")
+                                    .doesNotContain("data-fafc-context=\"setup\"")
                                     .doesNotContain("data-state=")
                                     .doesNotContain("Creating your"));
   }

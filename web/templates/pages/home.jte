@@ -8,37 +8,37 @@ content=@`
   </ul>
 
   <!-- The Free Cloud instance -->
-  <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-cloud border-orange-500 border-l-10">
-    <div class="panel-body px-10 py-6">
+  <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:pointer-events-none after:text-gray-200 after:text-9xl after:content-['\f0c2'] border-orange-500 border-l-10">
+    <div class="px-10 py-6 relative z-1">
       <h2 class="flex items-center flex-wrap">
         <i class="text-3xl far fa-cloud"></i>
         <span class="ml-4 mr-4 text-xl">FusionAuth Free Cloud</span>
-        <span class="status-pill">Running</span>
+        <span class="bg-teal-100 font-semibold gap-1.5 inline-flex items-center px-2.5 py-0.5 rounded-full text-[0.75rem] text-teal-700 before:bg-teal-500 before:content-[''] before:rounded-full before:size-2">Running</span>
       </h2>
 
-      <div class="instance-facts mt-6">
+      <div class="flex flex-wrap gap-x-16 gap-y-6 mt-6">
         <div>
           <p class="text-sm text-gray-500">Cloud id</p>
           <p class="mt-1 text-3xl text-gray-700">${view.cloudId()}</p>
         </div>
         <div>
           <p class="text-sm text-gray-500">Instance URL</p>
-          <p class="instance-fact">
-            <span class="instance-url">${view.url()}</span>
-            <button type="button" class="copy-button" data-copy="${view.url()}" aria-label="Copy instance URL" title="Copy"><i class="far fa-copy"></i></button>
+          <p class="flex items-center min-h-9 mt-1">
+            <span class="font-mono text-[1rem] wrap-anywhere">${view.url()}</span>
+            <button type="button" class="duration-200 ml-2 px-1.5 py-1 rounded text-gray-500 transition-all hover:bg-gray-200 hover:text-gray-700" data-copy="${view.url()}" aria-label="Copy instance URL" title="Copy"><i class="far fa-copy"></i></button>
           </p>
         </div>
         <div>
           <p class="text-sm text-gray-500">Created</p>
-          <p class="instance-fact">${view.createdDisplay()}</p>
+          <p class="flex items-center min-h-9 mt-1">${view.createdDisplay()}</p>
         </div>
       </div>
 
-      <div class="instance-actions mt-10">
-        <a href="${view.url()}" target="_blank" rel="noopener" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white whitespace-nowrap">Go to your instance&nbsp;&nbsp;<i class="far fa-arrow-up-right-from-square"></i></a>
+      <div class="flex flex-wrap gap-3 items-center mt-10 [&>form]:ml-auto">
+        <a href="${view.url()}" target="_blank" rel="noopener" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-orange-600 border-orange-600 text-white hover:bg-orange-700 hover:text-white whitespace-nowrap">Go to your instance&nbsp;&nbsp;<i class="far fa-arrow-up-right-from-square"></i></a>
         @if(view.owner())
           <form method="post" action="/account/organizations/delete" data-confirm="Delete the instance ${view.host()}? Everything stored in it is deleted and cannot be recovered.">
-            <button type="submit" class="delete-button align-top border duration-200 inline-flex font-semibold items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 whitespace-nowrap">Delete instance&nbsp;&nbsp;<i class="far fa-trash"></i></button>
+            <button type="submit" class="bg-red-600 border-red-600 text-white hover:bg-red-700 hover:border-red-700 hover:text-white align-top border duration-200 inline-flex font-semibold items-center justify-between rounded px-4 py-2 transition focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 whitespace-nowrap">Delete instance&nbsp;&nbsp;<i class="far fa-trash"></i></button>
           </form>
         @endif
       </div>
@@ -46,25 +46,25 @@ content=@`
   </div>
 
   <div class="grid grid-cols-1 gap-x-6 gap-y-4 mt-6 lg:grid-cols-2 xl:gap-x-10">
-    <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-box border-blue-500 border-l-10">
-      <div class="panel-body px-10 py-6">
+    <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:pointer-events-none after:text-gray-200 after:text-9xl after:content-['\f466'] border-blue-500 border-l-10">
+      <div class="px-10 py-6 relative z-1">
         <h2 class="flex items-center"><i class="text-3xl far fa-box"></i> <span class="ml-4 text-xl">Plan</span></h2>
         <p class="mt-6 text-sm text-gray-500">Current plan</p>
         <p class="mt-1 text-3xl text-gray-700">Free Cloud</p>
         <p class="mt-10">
-          <a href="#" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-blue-500 border-blue-500 text-white hover:bg-blue-700 hover:text-white whitespace-nowrap">Compare plans</a>
+          <a href="#" class="align-top border duration-200 inline-flex font-semibold inline-block items-center justify-between rounded px-4 py-2 transition focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 bg-blue-500 border-blue-500 text-white hover:bg-blue-700 hover:text-white whitespace-nowrap">Compare plans</a>
         </p>
       </div>
     </div>
 
-    <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:text-gray-200 after:text-9xl watermark-rocket">
-      <div class="panel-body px-10 py-6">
+    <div class="bg-white rounded shadow-panel overflow-hidden relative after:absolute after:-bottom-10 after:font-awesome after:-right-4 after:pointer-events-none after:text-gray-200 after:text-9xl after:content-['\e027']">
+      <div class="px-10 py-6 relative z-1">
         <h2 class="flex items-center"><i class="text-3xl far fa-rocket-launch"></i> <span class="ml-4 text-xl">Get started</span></h2>
-        <ul class="checklist mt-6">
-          <li class="is-done"><i class="fas fa-fw fa-circle-check"></i> <span>Create your account</span></li>
-          <li class="is-done"><i class="fas fa-fw fa-circle-check"></i> <span>Choose your cloud id</span></li>
-          <li><i class="far fa-fw fa-circle"></i> <span><a href="${view.url()}" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Log into your instance</a></span></li>
-          <li><i class="far fa-fw fa-circle"></i> <span><a href="https://fusionauth.io/docs/quickstarts/" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Follow a quickstart</a> to add login to your app</span></li>
+        <ul class="mt-6">
+          <li class="flex gap-3 items-start py-1.5 text-[0.875rem]"><i class="fas fa-fw fa-circle-check mt-[0.2rem] text-teal-600"></i> <span>Create your account</span></li>
+          <li class="flex gap-3 items-start py-1.5 text-[0.875rem]"><i class="fas fa-fw fa-circle-check mt-[0.2rem] text-teal-600"></i> <span>Choose your cloud id</span></li>
+          <li class="flex gap-3 items-start py-1.5 text-[0.875rem]"><i class="far fa-fw fa-circle mt-[0.2rem] text-gray-400"></i> <span><a href="${view.url()}" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Log into your instance</a></span></li>
+          <li class="flex gap-3 items-start py-1.5 text-[0.875rem]"><i class="far fa-fw fa-circle mt-[0.2rem] text-gray-400"></i> <span><a href="https://fusionauth.io/docs/quickstarts/" target="_blank" rel="noopener" class="text-indigo-500 hover:text-indigo-700 font-semibold">Follow a quickstart</a> to add login to your app</span></li>
         </ul>
       </div>
     </div>

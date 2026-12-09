@@ -195,6 +195,7 @@ Each customer has three names. Examples in this document shorten the durable id 
 |----------------------------------------------|-------|------------------------------------------------|----------------------------------------|
 | `*.durable.fusionauth-free.cloud`            | CNAME | Connection group routing endpoint              | 1                                      |
 | `<durableId>.durable.fusionauth-free.cloud`  | CNAME | Another connection group's routing endpoint    | Only for a customer moved off the default group |
+| `*.fusionauth-free.cloud`                    | CNAME | Connection group routing endpoint              | 1                                      |
 | `acme.fusionauth-free.cloud`                 | CNAME | `<durableId>.durable.fusionauth-free.cloud`    | 1 per customer                         |
 | `*.origin.fusionauth-free.cloud`             | Private or public record, see section 9 | Internal ALB | 1                                      |
 | `auth.acme.com` (customer's zone)            | CNAME | `<durableId>.durable.fusionauth-free.cloud`    | 1 per custom domain                    |
@@ -204,9 +205,11 @@ flowchart LR
   custom["auth.acme.com<br/>(customer DNS)"] -- CNAME --> durable["q7x2m4k9.durable.fusionauth-free.cloud<br/>(durable name)"]
   cloud["acme.fusionauth-free.cloud<br/>(cloud id name)"] -- CNAME --> durable
   durable -- "wildcard CNAME" --> endpoint["dXXXX.cloudfront.net<br/>(routing endpoint)"]
+  cloud -. "wildcard CNAME, until the cloud id's own record has spread" .-> endpoint
 ```
 
-- There is no wildcard record for `*.fusionauth-free.cloud`. A cloud id that no customer holds does not resolve.
+- The wildcard record `*.fusionauth-free.cloud` makes a new cloud id name resolve at once. A Route 53 change takes up to about a minute to reach every name server, and creating an instance does not wait for that. The cloud id's own record wins over the wildcard once it has spread, and both lead to the same CloudFront.
+- Because of the wildcard, a cloud id that no customer holds still resolves. CloudFront has no tenant for it and answers with an error. A name with a record of its own, such as the platform's own pages, is not affected.
 - Route 53 allows 10,000 records per hosted zone by default. Request an increase before that many customers exist.
 - Some cloud ids are reserved: `origin` and `durable`, which the platform uses, and names that a visitor would take for the platform's own pages, such as `www`, `account`, `login`, and `status`. The list is `OrganizationValidator.RESERVED_CLOUD_IDS`.
 - The app only creates the record of a cloud name. It never replaces a record that is already there.
@@ -297,7 +300,7 @@ Probes use `GET /api/status` on port 9011.
 | `DATABASE_MINIMUM_IDLE`       | `1`                                                                |
 | `DATABASE_MAXIMUM_POOL_SIZE`  | `3`                                                                |
 | `DATABASE_MAX_LIFETIME`       | `1800000` (30 minutes)                                             |
-| `FUSIONAUTH_APP_MEMORY`       | `64M`                                                              |
+| `FUSIONAUTH_APP_MEMORY`       | `96M`                                                              |
 | `FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS` | `-XX:TrimNativeHeapInterval=60000 -XX:TieredStopAtLevel=1` |
 | `MALLOC_ARENA_MAX`            | `2`                                                                |
 
@@ -420,15 +423,18 @@ sequenceDiagram
 
   U->>A: Register, pick cloud id "acme"
   A->>A: Create durable id q7x2m4k9
+  A->>CF: CreateDistributionTenant, domains q7x2m4k9.durable.fusionauth-free.cloud and acme.fusionauth-free.cloud, durableId = q7x2m4k9
   A->>SM: Read the RDS admin login
   A->>DB: Create role and database fa_q7x2m4k9
   A->>K: Create namespace fa-q7x2m4k9 and its objects, with the database password in a Secret
   K-->>A: Pod ready (/api/status)
-  A->>CF: CreateDistributionTenant, domains q7x2m4k9.durable.fusionauth-free.cloud and acme.fusionauth-free.cloud, durableId = q7x2m4k9
   CF-->>A: Tenant deployed
   A->>R53: Create CNAME acme.fusionauth-free.cloud to q7x2m4k9.durable.fusionauth-free.cloud
   A-->>U: Instance ready at https://acme.fusionauth-free.cloud
 ```
+
+- The tenant is created first, because CloudFront takes longer to deploy it than every other step and it needs nothing from them. CloudFront deploys it while the database and the pod are made, and the account app waits for it only before it creates the CNAME.
+- The account app waits for the pod and for the tenant, but not for the CNAME to spread. The wildcard record in section 3.5 answers for the cloud id name until it has.
 
 - No certificate work is needed. The cert on the multi-tenant distribution covers both domains.
 - The durable name needs no record of its own. The wildcard `*.durable.fusionauth-free.cloud` covers it.

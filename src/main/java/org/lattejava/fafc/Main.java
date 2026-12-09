@@ -66,11 +66,16 @@ public class Main {
     // Connects to the database and applies any pending migrations
     Services.initialize(config);
 
+    BrochureController brochure = new BrochureController(templates);
+
+    // The brochure, the health check, and the static files are public. Everything under /account needs a login.
     web.baseDir(BASE_DIR)
+       .install(new FontCORS())
        .files("/static")
        .install(SecurityHeaders.defaults())
        .install(OIDC.sessionEndpoints(oidcConfig, browserSettings))
-       .get("/", this::slash)
+       .install(new RegistrationStart(oidcConfig, browserSettings))
+       .get("/", brochure::index)
        .get("/health", this::health)
        .prefix("/account", account -> {
          DeploymentController deployment = new DeploymentController(templates);
@@ -98,9 +103,5 @@ public class Main {
     res.setStatus(200);
     res.setHeader("Content-Type", "text/plain");
     res.getWriter().write("OK");
-  }
-
-  private void slash(HTTPRequest req, HTTPResponse res) {
-    res.sendRedirect("/account/", 301);
   }
 }

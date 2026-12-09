@@ -65,7 +65,8 @@ public class OrganizationControllerTest extends BaseTest {
     test.withForm(form)
         .post("/account/organizations/new")
         .assertStatus(200)
-        .assertBodyAs(string, s -> s.contains("<p class=\"field-error\">" + message + "</p>")
+        .assertBodyAs(string, s -> s.contains("data-field-error>" + message + "</p>")
+                                    .contains("aria-invalid=\"true\"")
                                     .contains("name=\"name\" value=\"" + nameValue + "\"")
                                     .contains("name=\"cloud_id\" value=\"" + cloudIdValue + "\""));
 
@@ -218,7 +219,8 @@ public class OrganizationControllerTest extends BaseTest {
                                     .contains("name=\"name\" value=\"\"")
                                     .contains("name=\"cloud_id\" value=\"\"")
                                     .contains(".fusionauth-free.cloud")
-                                    .doesNotContain("field-error"));
+                                    .doesNotContain("data-field-error")
+                                    .doesNotContain("aria-invalid=\"true\""));
   }
 
   @Test
@@ -242,6 +244,35 @@ public class OrganizationControllerTest extends BaseTest {
 
     test.get("/account/organizations/new")
         .assertRedirect(303, "/account/");
+  }
+
+  @Test
+  public void newForm_layout() throws Exception {
+    // Use case: The form is the second setup step. It is shown in the split layout with the first step finished, and
+    // every file the layout loads is served.
+    var string = new StringBodyAsserter();
+    oidc.login("test@fusionauth.io", "password");
+
+    // The page has the branding panel and the steps.
+    test.get("/account/organizations/new")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("data-fafc-context=\"setup\"")
+                                    .contains("aria-label=\"FusionAuth Free Cloud\">")
+                                    .contains(">{your-name}.fusionauth-free.cloud</code>")
+                                    .contains("<li data-step=\"account\" data-state=\"done\" class=")
+                                    .contains("<li data-step=\"cloud-id\" data-state=\"active\" aria-current=\"step\" class=")
+                                    .contains("<li data-step=\"instance\" data-state=\"pending\" class=")
+                                    .contains(">Create your organization</h1>")
+                                    .contains("<link rel=\"stylesheet\" href=\"/static/css/app.css\">")
+                                    .contains("<script src=\"/static/js/LayoutFlip-0.1.0.js\"></script>")
+                                    .contains("<button type=\"button\" id=\"fafc-flip-button\""));
+
+    // The files of the layout are served.
+    for (String file : List.of("css/app.css", "images/fusionauth-io/cloud-hero.png", "images/fusionauth-io/logo-white-orange.svg",
+        "images/fusionauth-io/rotating-pattern.svg", "js/LayoutFlip-0.1.0.js")) {
+      test.get("/static/" + file)
+          .assertStatus(200);
+    }
   }
 
   @Test

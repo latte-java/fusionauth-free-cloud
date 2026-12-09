@@ -1,12 +1,12 @@
 @import org.lattejava.fafc.model.DeploymentView
 @param DeploymentView view
 
-@template.layout.card(pageTitle="Creating your instance",
+<%-- The third and last setup step. The split layout draws the steps, and the widget follows the deployment. --%>
+@template.layout.split(pageTitle="Creating your instance", title="Creating your instance", step=3,
 content=@`
-  <h1 class="font-normal mb-3 text-3xl text-center">Creating your instance</h1>
-  <p class="mb-10 text-center text-sm text-gray-500">${view.host()}</p>
+  <p class="-mt-4 mb-8 text-gray-500 text-sm">Your FusionAuth instance will be at <b class="block break-all font-medium text-gray-900">${view.host()}</b></p>
 
-  <ol class="deployment-steps" data-widget="deployment-progress" data-status-url="/account/deployment/status" data-done-url="/account/" aria-live="polite">
+  <ol class="[&>li]:flex [&>li]:gap-3 [&>li]:items-center [&>li]:py-2 [&>li]:text-[0.875rem] [&>li]:text-gray-400 [&>li.is-active]:text-gray-700 [&>li.is-done]:text-gray-700 [&>li.is-done>i]:text-teal-600" data-widget="deployment-progress" data-status-url="/account/deployment/status" data-done-url="/account/" aria-live="polite">
     @for(DeploymentView.Step step : view.steps())
       <li class="${step.status().cssClass}" data-state="${step.state().name()}"><i class="${step.status().icon}"></i> <span>${step.state().label}</span></li>
     @endfor

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 97      |
+| Brian  | 113     |
 | Daniel | 38      |
-| Claude | 157     |
+| Claude | 308     |
 
 ## 2026-12-07
 
@@ -58,9 +58,14 @@ All times are in minutes unless the column says seconds.
 | Daniel | Timesheet request           | 1        | 98         |                | 0       |                 |                 |                   |
 | Daniel | Theme landing               | 1        | 22         |                | 0       | 81              | 1               |                   |
 | Daniel | Browser walk-through        | 11       | 1,356      |                | 7       | 2,618           | 44              |                   |
-| **Brian total** |                    | 24       | 3,394      |                | 57      |                 |                 |                   |
+| Brian  | AWS integration             | 28       | 2,148      |                | 11      | 5,094           | 85              | 18                |
+| Brian  | Onboarding flow restyle     | 3        | 365        |                | 2       | 825             | 14              |                   |
+| Brian  | Public brochure page        | 2        | 359        |                | 2       | 702             | 12              |                   |
+| Brian  | Tailwind migration          | 5        | 223        |                | 1       | 2,453           | 41              |                   |
+| Brian  | Timesheet request           | 1        | 151        |                | 1       |                 |                 |                   |
+| **Brian total** |                    | 63       | 6,640      |                | 73      |                 |                 |                   |
 | **Daniel total** |                   | 46       | 7,628      |                | 38      |                 |                 |                   |
-| **Claude total** |                   |          |            |                |         | 8,053           | 134             | 120               |
+| **Claude total** |                   |          |            |                |         | 17,127          | 285             | 137               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -76,3 +81,8 @@ All times are in minutes unless the column says seconds.
 - Daniel, Timesheet request: Claude's time on the timesheet is not counted.
 - Daniel, Theme landing: Covers creating the local postgres role, running the tests, and landing the theme branch on main.
 - Daniel, Browser walk-through: Covers porting the Playwright walk-through from another project, Mailpit and the forgot password email in the local stack, the latte e2e target, the skill, tracing and fixing the issues the screenshots showed, and restyling the email. Includes the questions about Mailpit, Node, and the launch file. Claude's time landing the branch is not counted. Time spent waiting for Daniel's permission could not be separated and is included.
+- Brian, AWS integration: Covers provisioning and deleting each organization's FusionAuth instance in AWS, merging the migrations into one file, getting it working locally step by step, the gateway, the delete button, the code review and its fixes, the commits, landing the branch on main, and restarting the app and FusionAuth. Leaves out 18 minutes when a question dialog was open and waiting for Brian or a run was going in the background.
+- Brian, Onboarding flow restyle: Covers moving the create organization page to the split layout of the FusionAuth theme with the setup steps, and restarting and stopping the app. The work was not committed in that conversation.
+- Brian, Public brochure page: Covers the public page at the root path and the registration start that its buttons lead to, with tests and the README.
+- Brian, Tailwind migration: Covers the questions about the CSS tooling, moving the account pages, the brochure, the split layout, and the FusionAuth theme to one Tailwind 4 build, the latte css target, the tests and README, deleting the old stylesheets, and the clean restart of Docker and the app. Includes 10 minutes on a test run that hung when the local FusionAuth ran out of memory. The fix for the theme stylesheet in the kickstart was handed to another conversation and is not counted.
+- Brian, Timesheet request: Asked for this conversation and the AWS integration and onboarding flow conversations to be recorded. Claude's time on the timesheet is not counted.
