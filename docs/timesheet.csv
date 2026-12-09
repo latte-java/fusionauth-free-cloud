@@ -31,3 +31,5 @@ date,person,task,messages,characters,stated_minutes,claude_seconds,excluded_seco
 2026-12-08,Brian,Timesheet request,1,52,,,,"Claude's time on the timesheet is not counted."
 2026-12-08,Brian,Code review,,,60,,,"Brian's time reading code in the evening. A figure Brian gave. It is on top of the 40 minutes in the earlier code review row."
 2026-12-08,Brian,Reading conversations and thinking,,,60,,,"Brian's time reading the conversations with Claude and thinking about the work. A figure Brian gave."
+2026-12-08,Brian,Account home page restyle,7,325,,462,,"Covers giving the account home page the look of the brochure page and the FusionAuth theme, the commit, starting the AWS tunnels, restarting the running app, and landing the branch on main. Counts the /complete-branch command as 16 typed characters. Counts the commit request as a message with no typed characters, because its text matches the app's commit button."
+2026-12-08,Brian,Timesheet request,3,129,,,,"Asked for a check of the timesheet against Daniel's pattern, for the account home page row, and for the commit. Claude's time on the timesheet is not counted."

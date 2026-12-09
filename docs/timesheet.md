@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 239     |
+| Brian  | 241     |
 | Daniel | 38      |
-| Claude | 344     |
+| Claude | 352     |
 
 ## 2026-12-07
 
@@ -73,9 +73,11 @@ All times are in minutes unless the column says seconds.
 | Brian  | Timesheet request                  | 1        | 52         |                | 0       |                 |                 |                   |
 | Brian  | Code review                        |          |            | 60             | 60      |                 |                 |                   |
 | Brian  | Reading conversations and thinking |          |            | 60             | 60      |                 |                 |                   |
-| **Brian total** |                           | 80       | 7,806      |                | 199     |                 |                 |                   |
+| Brian  | Account home page restyle          | 7        | 325        |                | 2       | 462             | 8               |                   |
+| Brian  | Timesheet request                  | 3        | 129        |                | 1       |                 |                 |                   |
+| **Brian total** |                           | 90       | 8,260      |                | 201     |                 |                 |                   |
 | **Daniel total** |                          | 46       | 7,628      |                | 38      |                 |                 |                   |
-| **Claude total** |                          |          |            |                |         | 19,291          | 322             | 138               |
+| **Claude total** |                          |          |            |                |         | 19,753          | 329             | 138               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -106,3 +108,5 @@ All times are in minutes unless the column says seconds.
 - Brian, Timesheet request: Claude's time on the timesheet is not counted.
 - Brian, Code review: Brian's time reading code in the evening. A figure Brian gave. It is on top of the 40 minutes in the earlier code review row.
 - Brian, Reading conversations and thinking: Brian's time reading the conversations with Claude and thinking about the work. A figure Brian gave.
+- Brian, Account home page restyle: Covers giving the account home page the look of the brochure page and the FusionAuth theme, the commit, starting the AWS tunnels, restarting the running app, and landing the branch on main. Counts the /complete-branch command as 16 typed characters. Counts the commit request as a message with no typed characters, because its text matches the app's commit button.
+- Brian, Timesheet request: Asked for a check of the timesheet against Daniel's pattern, for the account home page row, and for the commit. Claude's time on the timesheet is not counted.
