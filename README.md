@@ -1,24 +1,24 @@
-| `oauth2Register.ftl`  | The default registration template with its login link worded like the login page's.        || Run the browser walk-through | `latte e2e` (the docker stack, PostgreSQL and the app must be running) || Run the tests                | `latte test` (the docker stack and PostgreSQL must be running) || Mailpit             | https://mail.fusionauth-free-cloud.test (every| FusionAuth          | https://auth.fusionauth-free-cloud.test       || App                 | https://app.fusionauth-free-cloud.test (`latte run` listens on port 8080, behind Caddy) |# FusionAuth Free Cloud
+# FusionAuth Free Cloud
 
 The account app for FusionAuth Free Cloud. Users register and log in with FusionAuth, then manage their Free Cloud
 instance.
 
 ## One-time setup
 
-The local stack is served over https at names under `fusionauth-free-cloud.test`. Caddy, in the docker stack,
+The local stack is served over https at `fusionauth-free-cloud.test` and names under it. Caddy, in the docker stack,
 terminates TLS with a certificate from [mkcert](https://github.com/FiloSottile/mkcert) and proxies to the app,
 FusionAuth and Mailpit.
 
-1. Install mkcert:
+1. Install mkcert and OpenTofu:
 
    ```bash
-   brew install mkcert nss
+   brew install mkcert nss opentofu
    ```
 
 2. Point the local names at your machine. This needs your password, so an agent cannot run it for you:
 
    ```bash
-   sudo sh -c 'echo "127.0.0.1 app.fusionauth-free-cloud.test auth.fusionauth-free-cloud.test mail.fusionauth-free-cloud.test" >> /etc/hosts'
+   sudo sh -c 'echo "127.0.0.1 fusionauth-free-cloud.test auth.fusionauth-free-cloud.test mail.fusionauth-free-cloud.test" >> /etc/hosts'
    ```
 
 3. Run the setup script. It installs the mkcert root CA into the system, Firefox and Java trust stores, creates the
@@ -29,7 +29,8 @@ FusionAuth and Mailpit.
    ```
 
 `src/main/fusionauth/check-hosts.sh` checks step 2 by itself. When a name is missing it prints the command that adds
-it and exits with 1. `setup.sh`, `latte run`, `latte test` and `latte e2e` all run it first.
+it and exits with 1. `latte check-hosts` runs it, and `latte run`, `latte test`, `latte e2e` and `latte fusionauth`
+depend on that target, so they stop before doing anything else when a name is missing. `setup.sh` runs it as well.
 
 Caddy listens on ports 80 and 443, so stop any other local stack that holds them before starting this one.
 
@@ -40,6 +41,13 @@ Start FusionAuth, Mailpit and Caddy:
 ```bash
 cd src/main/fusionauth
 docker compose up -d
+```
+
+Configure FusionAuth. This waits for FusionAuth to start, then creates the theme, the application and the users with
+Terraform. See [FusionAuth configuration](#fusionauth-configuration):
+
+```bash
+latte fusionauth
 ```
 
 Create the database. This needs a local PostgreSQL on `127.0.0.1:5432` with a `postgres` superuser. It drops and
@@ -57,28 +65,60 @@ latte run
 
 | What                | Where                        |
 |---------------------|------------------------------|
-| App                 | https://app.fusionauth-free-cloud.test (`latte run` listens on port 8080, behind Caddy) |
+| App                 | https://fusionauth-free-cloud.test (`latte run` listens on port 8080, behind Caddy) |
 | Database            | `jdbc:postgresql://127.0.0.1:5432/fusionauth_free_cloud` |
 | FusionAuth          | https://auth.fusionauth-free-cloud.test       |
 | Mailpit             | https://mail.fusionauth-free-cloud.test (every email FusionAuth sends lands here) |
 | FusionAuth admin    | `admin@fusionauth.io` / `password` |
 | Ordinary user       | `test@fusionauth.io` / `password`  |
 
-To apply a kickstart change, recreate FusionAuth with `docker compose down -v && docker compose up -d`.
+### FusionAuth configuration
+
+FusionAuth is configured with [OpenTofu](https://opentofu.org) and the FusionAuth Terraform provider, the same way
+locally and in production.
+
+| Where                                         | What it is                                                           |
+|-----------------------------------------------|----------------------------------------------------------------------|
+| `src/main/fusionauth/kickstart/kickstart.json` | Creates the API key on the first boot, and nothing else. Terraform cannot create the first key |
+| `src/main/fusionauth/terraform/configuration` | The theme, email template, tenant, application, roles and users. Shared by both roots |
+| `src/main/fusionauth/terraform/local`         | The local values. `latte fusionauth` applies it                      |
+| `src/main/fusionauth/terraform/production`    | The production values. Its secrets are variables without defaults    |
+| `src/main/fusionauth/theme`, `email`          | The theme's templates and stylesheet, and the email templates        |
+
+```mermaid
+flowchart LR
+  up["docker compose up -d"] --> ks["Kickstart<br/>creates the API key"] --> tf["latte fusionauth<br/>tofu apply"] --> ready["FusionAuth<br/>is configured"]
+  change["Change a template<br/>or a .tf file"] --> tf
+```
+
+- After changing the theme, an email template, or a `.tf` file, run `latte fusionauth` again. FusionAuth keeps
+  running and keeps its users.
+- To start over, recreate FusionAuth with `docker compose down -v && docker compose up -d`, then run
+  `latte fusionauth`. Terraform notices that everything is gone and creates it again.
+- Change FusionAuth's configuration in the `.tf` files, not in its admin UI. The next apply puts back whatever the
+  files say.
+- The API key comes from the `KICKSTART_API_KEY` variable of the FusionAuth container. `docker-compose.yml` gives it
+  the local key as a default. Production sets its own.
+- The Terraform state is a file next to each root, and git ignores it. The production state holds the production
+  secrets.
+
+The default tenant exists before Terraform runs, so each root imports it. The provider sends the whole tenant and
+the whole application on every change, with its own default for each setting that the `.tf` files leave out. Where
+its default differs from FusionAuth's, the files name the setting. After a FusionAuth or provider upgrade, read the
+plan for the tenant and the application before applying it.
 
 ### Themes
 
-Kickstart creates the `FusionAuth Free Cloud` theme next to FusionAuth's default theme and assigns it to the tenant.
+Terraform creates the `FusionAuth Free Cloud` theme next to FusionAuth's default theme and assigns it to the tenant.
 
-| Theme                 | Kickstart variable | Looks like                                                        |
-|-----------------------|--------------------|-------------------------------------------------------------------|
-| FusionAuth Free Cloud | `advancedThemeId`  | Split login and registration pages, account pages in the app shell |
-| FusionAuth (default)  | `defaultThemeId`   | The stock FusionAuth pages                                         |
+| Theme                 | In `configuration/fusionauth.tf` | Looks like                                           |
+|-----------------------|----------------------------------|------------------------------------------------------|
+| FusionAuth Free Cloud | `fusionauth_theme.main.id`       | Split login and registration pages, account pages in the app shell |
+| FusionAuth (default)  | `local.default_theme_id`         | The stock FusionAuth pages                           |
 
-To switch, set `tenant.themeId` in `src/main/fusionauth/kickstart/kickstart.json` to `#{advancedThemeId}` or
-`#{defaultThemeId}` and recreate FusionAuth.
+To switch, set `theme_id` of `fusionauth_tenant.default` to one of them and run `latte fusionauth`.
 
-The theme is five files in `src/main/fusionauth/kickstart/theme`. Every other template is copied from the default theme.
+The theme is five files in `src/main/fusionauth/theme`. Every other template is copied from the default theme.
 The templates are styled with Tailwind classes that start with `fafc:`. See [Styles](#styles).
 
 | File                  | What it is                                                                                |
@@ -89,10 +129,10 @@ The templates are styled with Tailwind classes that start with `fafc:`. See [Sty
 | `oauth2Register.ftl`  | The default registration template with its login link worded like the login page's.        |
 | `stylesheet.css`      | Built by `latte css` from `src/main/tailwind/theme.css`. Do not edit it by hand.            |
 
-The theme loads its images and fonts from the app at the `appURL` kickstart variable, so the app must be running for
-them to show.
+The theme loads its images and fonts from the app at the `app_url` value of the Terraform root, so the app must be
+running for them to show.
 
-The login pages are served by `auth.fusionauth-free-cloud.test` and those files by `app.fusionauth-free-cloud.test`.
+The login pages are served by `auth.fusionauth-free-cloud.test` and those files by `fusionauth-free-cloud.test`.
 The Browser pane of the Claude desktop app blocks requests from one of these names to the other, so there the logo,
 the hero image, the background pattern and the fonts are missing and the console shows `net::ERR_BLOCKED_BY_CLIENT`.
 Nothing is wrong with the theme. Check it in Chrome or Safari, or in the walk-through's screenshots.
@@ -140,15 +180,14 @@ hand-written stylesheet for the app. The Tailwind project is `src/main/tailwind`
 | `app.css`                    | The app's stylesheet. It reads the classes in `web/templates` and `web/static/js` |
 | `theme.css`                  | The theme's stylesheet. It reads the classes in the theme's `.ftl` files          |
 | `fontawesome-6.7.2.min.css`  | Font Awesome, which the build puts into the app's stylesheet                      |
-| `kickstart-stylesheet.mjs`   | Writes the theme's built stylesheet in the form the kickstart needs               |
 
-`latte css` builds two files, and both are committed, so `latte build`, the Docker image, and the kickstart need no
-Node.
+`latte css` builds two files, and both are committed, so `latte build`, the Docker image, and the FusionAuth
+configuration need no Node.
 
 | Built file                                           | Used by                                    |
 |------------------------------------------------------|--------------------------------------------|
 | `web/static/css/app.css`                             | Every page of the app                      |
-| `src/main/fusionauth/kickstart/theme/stylesheet.css` | The FusionAuth theme, through the kickstart |
+| `src/main/fusionauth/theme/stylesheet.css`           | The FusionAuth theme, through Terraform    |
 
 - Tailwind only writes the classes it finds in the templates. Run `latte css` after adding or changing a class, and
   commit the built files with the template.
@@ -158,12 +197,7 @@ Node.
   stylesheet as well, and the prefix keeps the theme's classes from overriding FusionAuth's.
 - `theme.css` also holds a few plain rules for markup that FusionAuth's built-in templates write, which cannot carry
   the theme's classes.
-- The theme's `stylesheet.css` is not plain CSS: each backslash is written three times. The kickstart's `@{file}`
-  include drops a backslash together with the character after it, which would turn `.fafc\:flex` into `.fafcflex`
-  and leave the pages without styles. Three backslashes arrive as one. This was tested with FusionAuth 1.70.1. The
-  plain CSS is `src/main/tailwind/build/theme.css`, which is not committed.
-- The same include would damage any other kickstart file that has a backslash in it.
-- A changed theme stylesheet reaches a running FusionAuth when the kickstart runs again, which means recreating it.
+- A changed theme stylesheet reaches a running FusionAuth with `latte fusionauth`.
 
 ## Targets
 
@@ -172,7 +206,9 @@ Node.
 | Compile and JAR              | `latte build` (runs `codegen` first) |
 | Run the tests                | `latte test` (FusionAuth and PostgreSQL must be running) |
 | Run the browser walk-through | `latte e2e` (FusionAuth, Mailpit, PostgreSQL and the app must be running) |
+| Check the local names        | `latte check-hosts` (`run`, `test`, `e2e` and `fusionauth` depend on it) |
 | Run the web server           | `latte run`           |
+| Configure the local FusionAuth | `latte fusionauth` (FusionAuth must be running. Needs OpenTofu) |
 | Build the stylesheets        | `latte css` (needs Node) |
 | Build `build/bundle`         | `latte bundle`        |
 | Recreate the main database   | `latte main-database` |

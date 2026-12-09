@@ -1,9 +1,6 @@
 /*
- * The stylesheet of the FusionAuth theme. `latte css` builds it into
- * src/main/fusionauth/kickstart/theme/stylesheet.css, which the kickstart installs. Edit this file, not that one.
- *
- * That file is not plain CSS. The kickstart's file include drops backslashes, so kickstart-stylesheet.mjs writes each
- * backslash of the built CSS three times, which the include turns back into one. The plain CSS is build/theme.css.
+ * The stylesheet of the FusionAuth theme. `latte css` builds it into src/main/fusionauth/theme/stylesheet.css, which
+ * Terraform installs (src/main/fusionauth/terraform). Edit this file, not that one.
  *
  * A FusionAuth page loads FusionAuth's own Tailwind stylesheet first and this one after it. Both come from the same
  * Tailwind version, so this build only adds the theme variables and the utility classes that the theme's templates
@@ -20,7 +17,7 @@
 @import "tailwindcss/utilities.css" layer(utilities) prefix(fafc) source(none);
 @import "./tokens.css";
 
-@source "../fusionauth/kickstart/theme/*.ftl";
+@source "../fusionauth/theme/*.ftl";
 
 /* FusionAuth's names for the link colors, for links of this theme's own. */
 @theme {

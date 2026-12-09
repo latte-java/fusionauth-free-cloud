@@ -4,7 +4,7 @@
 @param gg.jte.Content content
 
 <%-- The split layout: a branding panel next to a form. It matches the login and registration pages of the FusionAuth
-     theme in src/main/fusionauth/kickstart/theme. A step of 1 or more shows the setup steps with that one active. --%>
+     theme in src/main/fusionauth/theme. A step of 1 or more shows the setup steps with that one active. --%>
 <!DOCTYPE html>
 <html lang="en" class="text-[16px]" data-fafc-context="setup">
 <head>

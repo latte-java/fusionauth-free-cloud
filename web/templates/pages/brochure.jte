@@ -1,7 +1,7 @@
 @import org.lattejava.fafc.model.Instance
 
 <%-- The public brochure page. Anyone can see it without logging in. It has the look of the FusionAuth theme in
-     src/main/fusionauth/kickstart/theme. The buttons that start a visitor off lead to /register, which opens
+     src/main/fusionauth/theme. The buttons that start a visitor off lead to /register, which opens
      FusionAuth's registration page. The log in links lead to /account/, which opens its login page. --%>
 
 <%-- Classes that several elements share. Tailwind reads them from here like any other class in a template. --%>

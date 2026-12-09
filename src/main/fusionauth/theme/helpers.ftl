@@ -34,7 +34,8 @@
   html, head, header, main, localeSelector, footer, and _input_text. brandPanel, accountShell, and flipControl are new. Everything else is
   unchanged, so a FusionAuth upgrade can be merged by diffing against the new default.
 
-  Kickstart replaces the appURL variable below. It is where the account app serves its static files.
+  Terraform replaces the appURL text below (src/main/fusionauth/terraform). It is where the account app serves its
+  static files.
 --]
 [#assign fafcAppURL = "#{appURL}"/]
 [#assign fafcDomain = "fusionauth-free.cloud"/]

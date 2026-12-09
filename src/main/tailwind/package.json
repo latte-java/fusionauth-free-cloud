@@ -6,7 +6,7 @@
   "scripts": {
     "build": "npm run build:app && npm run build:theme",
     "build:app": "tailwindcss --input app.css --output ../../../web/static/css/app.css --minify",
-    "build:theme": "tailwindcss --input theme.css --output build/theme.css --minify && node kickstart-stylesheet.mjs",
+    "build:theme": "tailwindcss --input theme.css --output ../fusionauth/theme/stylesheet.css --minify",
     "watch": "tailwindcss --input app.css --output ../../../web/static/css/app.css --watch"
   },
   "devDependencies": {

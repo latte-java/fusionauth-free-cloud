@@ -9,7 +9,7 @@
 }
 
 # The app runs on the host (`latte run`), not in this stack.
-app.fusionauth-free-cloud.test {
+fusionauth-free-cloud.test {
   import tls_local
   reverse_proxy host.docker.internal:8080
 }

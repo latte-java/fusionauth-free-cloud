@@ -1,6 +1,6 @@
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { APP, AUTH, EMAIL_DOMAIN, MAILPIT, PREFIX, kickstart } from './env';
+import { API_KEY, APP, AUTH, EMAIL_DOMAIN, MAILPIT, PREFIX } from './env';
 import { sql } from './db';
 
 async function answers(name: string, url: string, fix: string): Promise<void> {
@@ -28,7 +28,7 @@ export default async function setup(): Promise<void> {
   // Members and deployments go with their organization.
   sql(`DELETE FROM organizations WHERE cloud_id LIKE :'prefix' || '%';`, { prefix: PREFIX });
 
-  const headers = { Authorization: kickstart('apiKey'), 'Content-Type': 'application/json' };
+  const headers = { Authorization: API_KEY, 'Content-Type': 'application/json' };
   const res = await fetch(`${AUTH}/api/user/search?queryString=${encodeURIComponent(PREFIX)}&numberOfResults=200`, { headers });
   const users = ((await res.json()) as { users?: { id: string; email?: string }[] }).users ?? [];
   for (const user of users) {

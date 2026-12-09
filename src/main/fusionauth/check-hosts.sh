@@ -1,7 +1,7 @@
 #!/bin/sh
 # Checks that the local names resolve to this machine. Prints the command that adds the missing ones and exits 1 if
 # any is missing. `setup.sh`, `latte run`, `latte test` and `latte e2e` all run it. `--names` prints the names.
-NAMES="app.fusionauth-free-cloud.test auth.fusionauth-free-cloud.test mail.fusionauth-free-cloud.test"
+NAMES="fusionauth-free-cloud.test auth.fusionauth-free-cloud.test mail.fusionauth-free-cloud.test"
 
 if [ "$1" = "--names" ]; then
   echo "$NAMES"

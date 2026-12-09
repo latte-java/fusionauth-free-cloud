@@ -103,9 +103,10 @@ database.settings.type = "postgresql"
 java.settings.javaVersion = "25"
 javaTestNG.settings.javaVersion = "25"
 
-// The app, the tests and the walk-through all reach FusionAuth at https://auth.fusionauth-free-cloud.test, so each of
-// them first checks that the local names resolve. The script prints the command that adds the missing ones.
-checkHosts = {
+// The app, the tests, the walk-through and the FusionAuth configuration all reach FusionAuth at
+// https://auth.fusionauth-free-cloud.test, so their targets depend on this one. It is first in each list, so a missing
+// name stops the target before anything is built. The script prints the command that adds the missing ones.
+target(name: "check-hosts", description: "Checks that fusionauth-free-cloud.test and the names under it resolve to this machine") {
   def exitCode = new ProcessBuilder(["src/main/fusionauth/check-hosts.sh"]).inheritIO().start().waitFor()
   if (exitCode != 0) {
     fail("The local names are not set up. Run the command printed above, then try again. See \"One-time setup\" in README.md.")
@@ -121,14 +122,11 @@ target(name: "build", description: "Compiles and JARs the project", dependsOn: [
   java.jar()
 }
 
-target(name: "test", description: "Runs the project's tests", dependsOn: ["build", "test-database"]) {
-  checkHosts()
+target(name: "test", description: "Runs the project's tests", dependsOn: ["check-hosts", "build", "test-database"]) {
   javaTestNG.test()
 }
 
-target(name: "e2e", description: "Runs the browser walk-through in `e2e`. FusionAuth, Mailpit, PostgreSQL and the app must be running.") {
-  checkHosts()
-
+target(name: "e2e", description: "Runs the browser walk-through in `e2e`. FusionAuth, Mailpit, PostgreSQL and the app must be running.", dependsOn: ["check-hosts"]) {
   // The walk-through is a Playwright suite, so this only hands off to npm. It is not part of `test`.
   def npm = { String... arguments ->
     def exitCode = new ProcessBuilder(["npm", *arguments]).directory(new File("e2e")).inheritIO().start().waitFor()
@@ -147,7 +145,7 @@ target(name: "e2e", description: "Runs the browser walk-through in `e2e`. Fusion
 
 target(name: "css", description: "Builds the stylesheets of the app and of the FusionAuth theme with Tailwind. Run it after changing a class in a template.") {
   // The build is a Tailwind project, so this only hands off to npm. The built files are committed, which keeps Node
-  // out of `build`, the Docker image, and the kickstart.
+  // out of `build`, the Docker image, and the FusionAuth configuration.
   def npm = { String... arguments ->
     def exitCode = new ProcessBuilder(["npm", *arguments]).directory(new File("src/main/tailwind")).inheritIO().start().waitFor()
     if (exitCode != 0) {
@@ -162,8 +160,15 @@ target(name: "css", description: "Builds the stylesheets of the app and of the F
   npm("run", "build")
 }
 
-target(name: "run", description: "Runs the web server", dependsOn: ["build"]) {
-  checkHosts()
+target(name: "fusionauth", description: "Configures the local FusionAuth with Terraform. Run it after `docker compose up -d`, and after changing the theme, an email template, or `src/main/fusionauth/terraform`.", dependsOn: ["check-hosts"]) {
+  // The script waits for FusionAuth, then applies src/main/fusionauth/terraform/local with OpenTofu.
+  def exitCode = new ProcessBuilder(["src/main/fusionauth/configure.sh"]).inheritIO().start().waitFor()
+  if (exitCode != 0) {
+    fail("[src/main/fusionauth/configure.sh] failed with exit code [${exitCode}]")
+  }
+}
+
+target(name: "run", description: "Runs the web server", dependsOn: ["check-hosts", "build"]) {
   java.run(main: "org.lattejava.fafc.Main")
 }
 

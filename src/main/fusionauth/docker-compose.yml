@@ -1,8 +1,8 @@
 name: fusionauth-free-cloud
 
 services:
-  # Terminates TLS for the app, auth and mail names under fusionauth-free-cloud.test, and is the only way in from the
-  # host. The certificate comes from setup.sh. The app runs on the host, so Caddy reaches it through
+  # Terminates TLS for fusionauth-free-cloud.test (the app) and the auth and mail names under it, and is the only way
+  # in from the host. The certificate comes from setup.sh. The app runs on the host, so Caddy reaches it through
   # host.docker.internal.
   caddy:
     image: caddy:2.11-alpine
@@ -57,6 +57,10 @@ services:
       FUSIONAUTH_APP_MEMORY: ${FUSIONAUTH_APP_MEMORY}
       FUSIONAUTH_APP_RUNTIME_MODE: ${FUSIONAUTH_APP_RUNTIME_MODE}
       FUSIONAUTH_APP_URL: http://fusionauth:9011
+      # The one value that kickstart/kickstart.json reads. Kickstart only creates the API key, because Terraform cannot
+      # create the first one. Everything else is configured by src/main/fusionauth/terraform. This default is the local
+      # key. Production sets its own.
+      KICKSTART_API_KEY: ${KICKSTART_API_KEY:-ee01acf1-674b-44dc-bd3d-be4a60a3ff85-not-for-prod}
       SEARCH_SERVERS: http://search:9200
       SEARCH_TYPE: ${FUSIONAUTH_SEARCH_TYPE}
       FUSIONAUTH_APP_INSTALLATION_SOURCE: fusionauth-containers
