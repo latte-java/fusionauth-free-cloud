@@ -204,3 +204,22 @@ resource "aws_cloudfront_multitenant_distribution" "main" {
     }
   }
 }
+
+# The tenant of the FusionAuth that the account app logs its users in with. Every other tenant belongs to a customer
+# instance and is created by the account app. The wildcard record above already answers for the name, and the
+# distribution's certificate covers it. src/main/scripts/install-auth.sh installs what the tenant points at.
+resource "aws_cloudfront_distribution_tenant" "auth" {
+  name                = "auth"
+  distribution_id     = aws_cloudfront_multitenant_distribution.main.id
+  connection_group_id = aws_cloudfront_connection_group.main.id
+  enabled             = true
+
+  domain {
+    domain = "auth.${var.domain}"
+  }
+
+  parameter {
+    name  = "durableId"
+    value = "auth"
+  }
+}

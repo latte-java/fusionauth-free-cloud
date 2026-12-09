@@ -355,6 +355,46 @@ src/main/scripts/install-gateway.sh
 Then set `provisioning.kubernetes.gatewayName` to `fusionauth`. The settings and manifests are in
 `src/main/kubernetes`. To upgrade, change the version in the script and run it again.
 
+### Production FusionAuth
+
+The FusionAuth that the account app logs its users in with runs in the same cluster as the customer instances, at
+`https://auth.fusionauth-free.cloud`.
+
+| Part                        | Where                                                              |
+|-----------------------------|--------------------------------------------------------------------|
+| CloudFront tenant `auth`    | `src/main/terraform/edge.tf`                                       |
+| Namespace `auth`: Deployment, Service, HTTPRoute, NetworkPolicy | `src/main/kubernetes/auth.yaml`   |
+| Database and role `auth`, Secret `fusionauth`, ConfigMap `kickstart` | `src/main/scripts/install-auth.sh` creates them |
+| Theme, tenant, application, admin user | `src/main/fusionauth/terraform/production`              |
+
+```mermaid
+flowchart LR
+  tenant["tofu apply<br/>src/main/terraform"] --> install["install-auth.sh"] --> ks["Kickstart<br/>creates the API key"] --> tf["tofu apply<br/>terraform/production"]
+```
+
+1. Apply `src/main/terraform`, which creates the tenant.
+2. Open the two SSM tunnels of [Running the app on your own machine](#running-the-app-on-your-own-machine), point
+   `kubectl` at the cluster, and run:
+
+   ```bash
+   src/main/scripts/install-auth.sh
+   ```
+
+3. Create `src/main/fusionauth/terraform/production/terraform.tfvars`, which git ignores, with `admin_email`,
+   `admin_password`, `api_key`, `client_secret`, `smtp_username` and `smtp_password`. The API key is in the Secret:
+
+   ```bash
+   kubectl get secret fusionauth --namespace auth --output 'jsonpath={.data.api-key}' | base64 --decode
+   ```
+
+4. Run `tofu init` and `tofu apply` in `src/main/fusionauth/terraform/production`.
+
+- Run the script again after changing `auth.yaml` or the FusionAuth version in the script. Run step 4 again after
+  changing the theme, an email template, or a `.tf` file.
+- Email is not set up. `smtp_username` and `smtp_password` are placeholders, so the forgot password email is not
+  sent.
+- The account app's `FUSIONAUTH_CLIENTSECRET` must be the `client_secret` of `terraform.tfvars`.
+
 ### Running the app on your own machine
 
 The EKS API and the database are private. The app reaches them through SSM tunnels on the admin host, and logs in to

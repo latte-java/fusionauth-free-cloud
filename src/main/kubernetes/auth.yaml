@@ -1,0 +1,200 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# The FusionAuth that the account app logs its users in with, at auth.<domain>. It runs in the same cluster as the
+# customer instances and is reached the same way: CloudFront, the internal ALB, then the gateway.
+# src/main/scripts/install-auth.sh applies this file. It replaces {{image}}, {{databaseURL}}, {{domain}} and
+# {{vpcCIDR}}, and creates the Secret `fusionauth` and the ConfigMap `kickstart` that the Deployment reads.
+
+# The label lets the namespace add a route to the gateway (src/main/kubernetes/gateway.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: auth
+  labels:
+    app.kubernetes.io/managed-by: fusionauth-free-cloud
+---
+# One FusionAuth node. It is larger than a customer instance, because every user of the account app logs in here.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fusionauth
+  namespace: auth
+  labels:
+    app.kubernetes.io/name: fusionauth
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: fusionauth
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: fusionauth
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: fusionauth
+          image: "{{image}}"
+          # The image tag is a fixed version, so a node that already holds the image never pulls it again
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 9011
+          env:
+            - name: DATABASE_URL
+              value: "{{databaseURL}}"
+            - name: DATABASE_USERNAME
+              value: auth
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth
+                  key: database-password
+            - name: DATABASE_MINIMUM_IDLE
+              value: "2"
+            - name: DATABASE_MAXIMUM_POOL_SIZE
+              value: "10"
+            - name: DATABASE_MAX_LIFETIME
+              value: "1800000"
+            - name: SEARCH_TYPE
+              value: database
+            - name: FUSIONAUTH_APP_RUNTIME_MODE
+              value: production
+            # Creates the schema in the empty database without the setup wizard, which kickstart needs
+            - name: FUSIONAUTH_APP_SILENT_MODE
+              value: "true"
+            - name: FUSIONAUTH_APP_MEMORY
+              value: 384M
+            # Kickstart only creates the API key, on the first boot. Terraform does the rest
+            # (src/main/fusionauth/terraform/production).
+            - name: FUSIONAUTH_APP_KICKSTART_FILE
+              value: /usr/local/fusionauth/kickstart/kickstart.json
+            - name: KICKSTART_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth
+                  key: api-key
+            # Returns freed native memory to the OS on a timer
+            - name: FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS
+              value: "-XX:TrimNativeHeapInterval=60000"
+            # Limits the C library's memory pools
+            - name: MALLOC_ARENA_MAX
+              value: "2"
+          resources:
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            # No CPU limit, because FusionAuth needs a full core for a short time when it starts
+            limits:
+              memory: 1Gi
+          # Up to five minutes to start, which covers creating the schema in a new database
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 2
+            failureThreshold: 150
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: kickstart
+              mountPath: /usr/local/fusionauth/kickstart
+              readOnly: true
+      volumes:
+        - name: kickstart
+          configMap:
+            name: kickstart
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fusionauth
+  namespace: auth
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: fusionauth
+  ports:
+    - name: http
+      port: 9011
+      targetPort: http
+---
+# Tells the gateway to send requests for the origin name to FusionAuth. The CloudFront tenant `auth`
+# (src/main/terraform/edge.tf) sends requests for auth.<domain> to this origin name.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: fusionauth
+  namespace: auth
+spec:
+  parentRefs:
+    - name: fusionauth
+      namespace: envoy-gateway-system
+  hostnames:
+    - "auth.origin.{{domain}}"
+  rules:
+    - backendRefs:
+        - name: fusionauth
+          port: 9011
+---
+# Only the gateway can call FusionAuth. FusionAuth can reach DNS, the database, and the internet, but nothing else
+# inside the VPC.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fusionauth
+  namespace: auth
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: envoy-gateway-system
+      ports:
+        - protocol: TCP
+          port: 9011
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The database
+    - to:
+        - ipBlock:
+            cidr: "{{vpcCIDR}}"
+      ports:
+        - protocol: TCP
+          port: 5432
+    # The internet, but not the VPC and not the link-local range that holds the instance metadata service
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - "{{vpcCIDR}}"
+              - 169.254.0.0/16
