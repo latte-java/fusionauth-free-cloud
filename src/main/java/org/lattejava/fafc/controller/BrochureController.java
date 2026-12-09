@@ -18,6 +18,10 @@ public class BrochureController {
     this.templates = templates;
   }
 
+  public void costs(HTTPRequest req, HTTPResponse res) throws IOException {
+    templates.html("pages/costs.jte", req, res, Map.of());
+  }
+
   public void index(HTTPRequest req, HTTPResponse res) throws IOException {
     templates.html("pages/brochure.jte", req, res, Map.of());
   }

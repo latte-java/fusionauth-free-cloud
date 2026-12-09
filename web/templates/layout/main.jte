@@ -104,17 +104,10 @@
   </div>
 </aside>
 
-<main class="mt-[56px] pb-16 w-full lg:pl-[270px]">
-  <header class="bg-gray-800 fixed flex items-center justify-between px-5 py-3 shadow-md top-0 w-full z-30 lg:w-[calc(100%-270px)]">
-    <nav class="hidden lg:block">
-      <ul class="flex">
-        <li class="mr-7 text-white"><a href="https://fusionauth.io/download" target="_blank" rel="noopener">Downloads</a></li>
-        <li class="mr-7 text-white"><a href="https://fusionauth.io/docs/" target="_blank" rel="noopener">Docs</a></li>
-        <li class="mr-7 text-white"><a href="/logout">Logout</a></li>
-      </ul>
-    </nav>
+<main class="mt-[56px] pb-16 w-full lg:mt-0 lg:pl-[270px]">
+  <header class="bg-gray-800 fixed flex items-center justify-between px-5 py-3 shadow-md top-0 w-full z-30 lg:hidden">
     <img src="/static/images/logo-account-white.svg" alt="FusionAuth Account" class="h-[35px]">
-    <a href="#" id="mobile-nav-button" class="p-1 pt-2 rounded text-white lg:hidden" aria-label="Menu"><i class="fal fa-bars fa-fw fa-2x"></i></a>
+    <a href="#" id="mobile-nav-button" class="p-1 pt-2 rounded text-white" aria-label="Menu"><i class="fal fa-bars fa-fw fa-2x"></i></a>
   </header>
 
   <section class="p-6 lg:p-12">

@@ -46,6 +46,19 @@ public class MainTest extends BaseTest {
   }
 
   @Test
+  public void costs() {
+    // Use case: The cost model page is public, is kept out of search engines, and loads the script that works out
+    // every figure on it.
+    var string = new StringBodyAsserter();
+    test.get("/costs")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("<title>Cost model - FusionAuth Free Cloud</title>")
+                                    .contains("<meta name=\"robots\" content=\"noindex\">")
+                                    .contains("data-widget=\"cost-model\"")
+                                    .contains("src=\"/static/js/CostModel-0.1.0.js\""));
+  }
+
+  @Test
   public void health() {
     // Use case: The health check answers without a login.
     var string = new StringBodyAsserter();

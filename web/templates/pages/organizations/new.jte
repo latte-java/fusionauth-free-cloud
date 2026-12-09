@@ -35,7 +35,7 @@ content=@`
       </div>
 
       <div>
-        <label for="cloud_id" class="block font-medium mb-1 text-gray-900 text-xs">Cloud id <span class="text-red-600">*</span></label>
+        <label for="cloud_id" class="block font-medium mb-1 text-gray-900 text-xs">Host name <span class="text-red-600">*</span></label>
         <div class="${inputBox} ${cloudIdErrors.isEmpty() ? inputOK : inputError}">
           <input type="text" class="flex-1 min-h-10 min-w-0 outline-hidden px-3 py-1.5 text-gray-900 text-sm/6 placeholder:text-gray-900/50" id="cloud_id" name="cloud_id" value="${cloudId}" maxlength="${OrganizationValidator.CLOUD_ID_MAX_LENGTH}" required autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="acme" aria-invalid="${!cloudIdErrors.isEmpty()}">
           <span class="flex-none pr-3 select-none text-[0.875rem] text-gray-500 whitespace-nowrap">.${HomeView.DOMAIN}</span>
@@ -46,7 +46,7 @@ content=@`
       </div>
 
       <div class="bg-gray-50 border border-gray-200 px-4 py-3 rounded text-[0.8125rem]/5">
-        <p>The cloud id becomes the address of your FusionAuth instance. It must meet the following requirements:</p>
+        <p>The host name becomes the address of your FusionAuth instance. It must meet the following requirements:</p>
         <ul class="list-disc mt-2 pl-4.5 [&>li+li]:mt-1">
           <li>Between ${OrganizationValidator.CLOUD_ID_MIN_LENGTH} and ${OrganizationValidator.CLOUD_ID_MAX_LENGTH} characters in length</li>
           <li>Lowercase letters, numbers, and hyphens only</li>

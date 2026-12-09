@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 241     |
+| Brian  | 247     |
 | Daniel | 53      |
-| Claude | 375     |
+| Claude | 384     |
 
 ## 2026-12-07
 
@@ -118,7 +118,12 @@ All times are in minutes unless the column says seconds.
 | Person | Task                               | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
 |--------|------------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Daniel | Local https review and theme links | 10       | 1,958      |                | 10      | 664             | 11              | 5                 |
+| Brian  | Account header and host name label | 3        | 214        |                | 1       | 58              | 1               |                   |
+| Brian  | Cost model page                    | 9        | 934        |                | 5       | 490             | 8               |                   |
+| **Brian total** |                           | 12       | 1,148      |                | 6       |                 |                 |                   |
 | **Daniel total** |                          | 10       | 1,958      |                | 10      |                 |                 |                   |
-| **Claude total** |                          |          |            |                |         | 664             | 11              | 5                 |
+| **Claude total** |                          |          |            |                |         | 1,212           | 20              | 5                 |
 
 - Daniel, Local https review and theme links: Covers the Plannotator review, the rename to fusionauth-free-cloud.test, the rebase onto main, the note about the Claude Browser pane, the logo link on the FusionAuth pages, and the login link on the registration page. Counts the two review annotations as messages (125 characters) and a pasted link in one request as typed. Leaves out 5 minutes when the review was open and waiting for Daniel. Claude's time landing the branch is not counted.
+- Brian, Account header and host name label: Covers removing the Downloads, Docs and Logout bar from the account pages on wide screens and renaming the Cloud id label on the create organization form to Host name. One request arrived while Claude was working. Counts one reply as a message with no typed characters, because its text matches a button in the app.
+- Brian, Cost model page: Covers the search for an earlier cost chat, building the public cost model page at /costs from a spec file, the tile label sizes, the 1K label, the row of marketing tiles assumed from benchmarks, the split between the two rows, and the request to commit and push. Counts one reply as a message with no typed characters, because its text matches a button in the app. Claude's time on the commit and push is not counted.
