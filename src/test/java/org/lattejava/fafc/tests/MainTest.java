@@ -46,6 +46,30 @@ public class MainTest extends BaseTest {
   }
 
   @Test
+  public void buildTime() {
+    // Use case: The build time page is public, is kept out of search engines, and shows the totals of the timesheet
+    // next to the estimate it is compared with. The bars get their lengths from the script, since the content security
+    // policy blocks a style in the page.
+    BuildTimeView view = Services.timesheetService().buildTime();
+    var string = new StringBodyAsserter();
+    test.get("/build-time")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("<title>Build time - FusionAuth Free Cloud</title>")
+                                    .contains("<meta name=\"robots\" content=\"noindex\">")
+                                    .contains("data-figure=\"total-hours\">" + view.totalHours() + "</p>")
+                                    .contains("data-figure=\"people-hours\">" + view.peopleHours() + "</p>")
+                                    .contains("data-figure=\"claude-hours\">" + view.claudeHours() + "</p>")
+                                    .contains("data-figure=\"calendar-days\">" + view.calendarDays() + "</p>")
+                                    .contains("data-figure=\"hours-times\">" + view.hoursTimes() + "x</p>")
+                                    .contains("data-figure=\"calendar-times\">" + view.calendarTimes() + "x</p>")
+                                    .contains(">" + BuildTimeView.ESTIMATE_HOURS + " hours</span>")
+                                    .contains(">" + view.tasks().getFirst().label() + "</p>")
+                                    .contains("data-bar-width=\"" + view.hoursPercent() + "\"")
+                                    .contains("src=\"/static/js/BarChart-0.1.0.js\"")
+                                    .doesNotContain("style=\""));
+  }
+
+  @Test
   public void costs() {
     // Use case: The cost model page is public, is kept out of search engines, and loads the script that works out
     // every figure on it.

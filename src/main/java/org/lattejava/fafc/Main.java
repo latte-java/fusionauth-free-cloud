@@ -76,6 +76,7 @@ public class Main {
        .install(OIDC.sessionEndpoints(oidcConfig, browserSettings))
        .install(new RegistrationStart(oidcConfig, browserSettings))
        .get("/", brochure::index)
+       .get("/build-time", brochure::buildTime)
        .get("/costs", brochure::costs)
        .get("/health", this::health)
        .prefix("/account", account -> {

@@ -17,6 +17,7 @@ public class Services {
   private static MembershipService membershipService;
   private static OrganizationService organizationService;
   private static ProvisioningService provisioningService;
+  private static TimesheetService timesheetService;
 
   public static DatabaseService databaseService() {
     return databaseService;
@@ -34,6 +35,7 @@ public class Services {
     deploymentService = new DeploymentService(databaseService, provisioningService);
     membershipService = new MembershipService(databaseService);
     organizationService = new OrganizationService(databaseService);
+    timesheetService = new TimesheetService(TimesheetService.TIMESHEET);
 
     // Both run in the background and do nothing when provisioning is off
     provisioningService.startImageCache();
@@ -50,6 +52,10 @@ public class Services {
 
   public static ProvisioningService provisioningService() {
     return provisioningService;
+  }
+
+  public static TimesheetService timesheetService() {
+    return timesheetService;
   }
 
   public static void shutdown() {

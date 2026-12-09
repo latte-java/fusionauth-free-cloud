@@ -5,6 +5,7 @@
 package org.lattejava.fafc.controller;
 
 import module java.base;
+import module org.lattejava.fafc;
 import module org.lattejava.http;
 import module org.lattejava.web;
 
@@ -16,6 +17,10 @@ public class BrochureController {
 
   public BrochureController(JTETemplates templates) {
     this.templates = templates;
+  }
+
+  public void buildTime(HTTPRequest req, HTTPResponse res) throws IOException {
+    templates.html("pages/build-time.jte", req, res, Map.of("view", Services.timesheetService().buildTime()));
   }
 
   public void costs(HTTPRequest req, HTTPResponse res) throws IOException {

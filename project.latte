@@ -212,6 +212,11 @@ target(name: "bundle", description: "Builds a runnable bundle into `build/bundle
     fileSet(dir: "web", includePatterns: [/.*/])
   }
 
+  // The build time page reads the timesheet
+  file.copy(to: "build/bundle/docs") {
+    fileSet(dir: "docs", includePatterns: [/timesheet\.csv/])
+  }
+
   file.copy(to: "build/bundle/lib") {
     fileSet(dir: "build/jars", includePatterns: [/fusionauth-free-cloud-${project.version}.jar/])
   }

@@ -67,6 +67,22 @@
     }
   }
 
+  /* A bar of a chart growing to its length, sideways and upward, for the build time page. */
+  --animate-grow: grow 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-rise: rise 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes grow {
+    from {
+      transform: scaleX(0);
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: scaleY(0);
+    }
+  }
+
   --shadow-aside: 0 2px 4px 0 #00000d24, 0 0 0 1px #3f3f440d, 0 1px 3px 0 #3f3f4426;
   --shadow-panel: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
 }
