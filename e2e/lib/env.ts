@@ -36,7 +36,7 @@ export function config(name: string): string {
 export const APP = kickstart('appURL');
 export const AUTH = config('fusionauth.issuer');
 export const CLIENT_ID = config('fusionauth.clientId');
-export const MAILPIT = 'http://127.0.0.1:8027';
+export const MAILPIT = 'https://mail.fusionauth-free-cloud.test';
 // Everything a run creates starts with this, which is how cleanup finds it.
 export const PREFIX = 'e2e-';
 export const EMAIL_DOMAIN = '@example.test';

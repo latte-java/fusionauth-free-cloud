@@ -103,6 +103,15 @@ database.settings.type = "postgresql"
 java.settings.javaVersion = "25"
 javaTestNG.settings.javaVersion = "25"
 
+// The app, the tests and the walk-through all reach FusionAuth at https://auth.fusionauth-free-cloud.test, so each of
+// them first checks that the local names resolve. The script prints the command that adds the missing ones.
+checkHosts = {
+  def exitCode = new ProcessBuilder(["src/main/fusionauth/check-hosts.sh"]).inheritIO().start().waitFor()
+  if (exitCode != 0) {
+    fail("The local names are not set up. Run the command printed above, then try again. See \"One-time setup\" in README.md.")
+  }
+}
+
 target(name: "clean", description: "Cleans the project") {
   java.clean()
 }
@@ -113,10 +122,13 @@ target(name: "build", description: "Compiles and JARs the project", dependsOn: [
 }
 
 target(name: "test", description: "Runs the project's tests", dependsOn: ["build", "test-database"]) {
+  checkHosts()
   javaTestNG.test()
 }
 
 target(name: "e2e", description: "Runs the browser walk-through in `e2e`. FusionAuth, Mailpit, PostgreSQL and the app must be running.") {
+  checkHosts()
+
   // The walk-through is a Playwright suite, so this only hands off to npm. It is not part of `test`.
   def npm = { String... arguments ->
     def exitCode = new ProcessBuilder(["npm", *arguments]).directory(new File("e2e")).inheritIO().start().waitFor()
@@ -151,6 +163,7 @@ target(name: "css", description: "Builds the stylesheets of the app and of the F
 }
 
 target(name: "run", description: "Runs the web server", dependsOn: ["build"]) {
+  checkHosts()
   java.run(main: "org.lattejava.fafc.Main")
 }
 

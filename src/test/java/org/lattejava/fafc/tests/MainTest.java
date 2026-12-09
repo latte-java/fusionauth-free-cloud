@@ -116,7 +116,7 @@ public class MainTest extends BaseTest {
     oidc.login("test@fusionauth.io", "password");
     test.get("/login")
         .assertStatus(302)
-        .assertHeaderStartsWith("Location", "http://localhost:9017/oauth2/authorize");
+        .assertHeaderStartsWith("Location", "https://auth.fusionauth-free-cloud.test/oauth2/authorize");
   }
 
   @Test
@@ -127,7 +127,7 @@ public class MainTest extends BaseTest {
         .reset(ResetItem.Request)
         .get("/login")
         .assertStatus(302)
-        .assertHeaderStartsWith("Location", "http://localhost:9017/oauth2/authorize");
+        .assertHeaderStartsWith("Location", "https://auth.fusionauth-free-cloud.test/oauth2/authorize");
   }
 
   @Test
@@ -136,7 +136,7 @@ public class MainTest extends BaseTest {
     // with the same request as a login and the cookie that the callback checks.
     test.get("/register")
         .assertStatus(302)
-        .assertHeaderStartsWith("Location", "http://localhost:9017/oauth2/register?response_type=code&client_id=" + main.oidcConfig.clientId() + "&redirect_uri=http%3A%2F%2Flocalhost%3A8081%2Foidc%2Freturn&scope=openid+profile+email+offline_access&state=")
+        .assertHeaderStartsWith("Location", "https://auth.fusionauth-free-cloud.test/oauth2/register?response_type=code&client_id=" + main.oidcConfig.clientId() + "&redirect_uri=http%3A%2F%2Flocalhost%3A8081%2Foidc%2Freturn&scope=openid+profile+email+offline_access&state=")
         .assertResponse(response -> {
           // The state in the request is the value of the cookie, and its hash is the PKCE challenge
           String location = response.headers().firstValue("Location").orElseThrow();

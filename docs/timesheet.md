@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 241     |
-| Daniel | 38      |
-| Claude | 352     |
+| Daniel | 53      |
+| Claude | 375     |
 
 ## 2026-12-07
 
@@ -75,9 +75,10 @@ All times are in minutes unless the column says seconds.
 | Brian  | Reading conversations and thinking |          |            | 60             | 60      |                 |                 |                   |
 | Brian  | Account home page restyle          | 7        | 325        |                | 2       | 462             | 8               |                   |
 | Brian  | Timesheet request                  | 3        | 129        |                | 1       |                 |                 |                   |
+| Daniel | Local https at .test names         | 8        | 934        |                | 5       | 722             | 12              |                   |
 | **Brian total** |                           | 90       | 8,260      |                | 201     |                 |                 |                   |
-| **Daniel total** |                          | 46       | 7,628      |                | 38      |                 |                 |                   |
-| **Claude total** |                          |          |            |                |         | 19,753          | 329             | 138               |
+| **Daniel total** |                          | 54       | 8,562      |                | 43      |                 |                 |                   |
+| **Claude total** |                          |          |            |                |         | 20,475          | 341             | 138               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -110,3 +111,14 @@ All times are in minutes unless the column says seconds.
 - Brian, Reading conversations and thinking: Brian's time reading the conversations with Claude and thinking about the work. A figure Brian gave.
 - Brian, Account home page restyle: Covers giving the account home page the look of the brochure page and the FusionAuth theme, the commit, starting the AWS tunnels, restarting the running app, and landing the branch on main. Counts the /complete-branch command as 16 typed characters. Counts the commit request as a message with no typed characters, because its text matches the app's commit button.
 - Brian, Timesheet request: Asked for a check of the timesheet against Daniel's pattern, for the account home page row, and for the commit. Claude's time on the timesheet is not counted.
+- Daniel, Local https at .test names: Covers the questions about local URLs, the .test names, whether the setup is optional, and the Caddy port, porting the mkcert and Caddy setup from another project, the hosts check in the latte targets, and running the tests and the walk-through over https. Daniel ran the hosts command and stopped the other stack, and that wait is not in Claude's seconds.
+
+## 2026-12-09
+
+| Person | Task                               | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|------------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Daniel | Local https review and theme links | 10       | 1,958      |                | 10      | 664             | 11              | 5                 |
+| **Daniel total** |                          | 10       | 1,958      |                | 10      |                 |                 |                   |
+| **Claude total** |                          |          |            |                |         | 664             | 11              | 5                 |
+
+- Daniel, Local https review and theme links: Covers the Plannotator review, the rename to fusionauth-free-cloud.test, the rebase onto main, the note about the Claude Browser pane, the logo link on the FusionAuth pages, and the login link on the registration page. Counts the two review annotations as messages (125 characters) and a pasted link in one request as typed. Leaves out 5 minutes when the review was open and waiting for Daniel. Claude's time landing the branch is not counted.

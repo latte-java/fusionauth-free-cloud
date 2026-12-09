@@ -305,7 +305,9 @@
 [#macro brandPanel panel=fafcContext]
   <aside class="fafc:bg-brand fafc:bg-position-[right_-24rem_top_-27rem,0_0,0_0] fafc:bg-size-[40rem_auto,auto,auto] fafc:flex fafc:overflow-hidden fafc:p-6 fafc:text-gray-300 fafc:lg:bg-position-[right_-18rem_top_-23rem,0_0,0_0] fafc:lg:p-12 fafc:lg:flipped:order-2" aria-label="FusionAuth Free Cloud">
     <div class="fafc:flex fafc:flex-col fafc:max-w-136 fafc:mx-auto fafc:w-full">
-      <img src="${fafcAppURL}/static/images/fusionauth-io/logo-white-orange.svg" class="fafc:w-38" alt="FusionAuth">
+      [#-- The logo leads back to the app's home page. It is the only way out of these pages that is not part of a
+           form. --]
+      <a href="${fafcAppURL}/" class="fafc:flex fafc:self-start fafc:focus-visible:outline-2 fafc:focus-visible:outline-offset-2 fafc:focus-visible:outline-indigo-300"><img src="${fafcAppURL}/static/images/fusionauth-io/logo-white-orange.svg" class="fafc:w-38" alt="FusionAuth Free Cloud home"></a>
       <p class="fafc:bg-white/8 fafc:border fafc:border-white/16 fafc:font-semibold fafc:gap-2 fafc:hidden fafc:items-center fafc:mt-auto fafc:px-3.5 fafc:py-1.5 fafc:rounded-full fafc:self-start fafc:text-white fafc:text-xs fafc:tracking-wider fafc:uppercase fafc:lg:inline-flex"><i class="fafc-icon fa fa-cloud fafc:text-highlight"></i> FusionAuth Free Cloud</p>
       [#if panel == "setup"]
         <h2 class="fafc:font-semibold fafc:hidden fafc:leading-[1.1] fafc:mt-5 fafc:text-[clamp(2rem,3.2vw,3rem)] fafc:text-white fafc:tracking-[-0.02em] fafc:lg:block fafc:[&>b]:font-semibold fafc:[&>b]:text-highlight">Your own <b>FusionAuth</b>, free in the cloud.</h2>

@@ -10,7 +10,7 @@
     "adminPassword": "password",
     "adminUserId": "#{UUID()}",
     "advancedThemeId": "b8f6a1d4-3c2e-4f7a-9d15-6e0c8a2b7f31",
-    "appURL": "http://localhost:8080",
+    "appURL": "https://app.fusionauth-free-cloud.test",
     "defaultThemeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
     "forgotPasswordEmailTemplateId": "2c7d9e41-6a3f-4b58-8e1d-5f0a9c3b7d26",
     "idTokenKeyId": "#{UUID()}",
@@ -64,7 +64,8 @@
           "templates": {
             "helpers": "@{theme/helpers.ftl}",
             "oauth2Authorize": "@{theme/oauth2Authorize.ftl}",
-            "oauth2Error": "@{theme/oauth2Error.ftl}"
+            "oauth2Error": "@{theme/oauth2Error.ftl}",
+            "oauth2Register": "@{theme/oauth2Register.ftl}"
           }
         }
       }
@@ -95,7 +96,7 @@
             "port": 1025,
             "security": "NONE"
           },
-          "issuer": "http://localhost:9017",
+          "issuer": "https://auth.fusionauth-free-cloud.test",
           "themeId": "#{advancedThemeId}"
         }
       }
@@ -121,12 +122,12 @@
           "name": "FusionAuth Free Cloud",
           "oauthConfiguration": {
             "authorizedRedirectURLs": [
-              "http://localhost:8080/oidc/logout-return",
-              "http://localhost:8080/oidc/return",
+              "https://app.fusionauth-free-cloud.test/oidc/logout-return",
+              "https://app.fusionauth-free-cloud.test/oidc/return",
               "http://localhost:8081/oidc/logout-return",
               "http://localhost:8081/oidc/return"
             ],
-            "logoutURL": "http://localhost:8080/oidc/logout-return",
+            "logoutURL": "https://app.fusionauth-free-cloud.test/oidc/logout-return",
             "clientSecret": "#{clientSecret}",
             "enabledGrants": [
               "authorization_code",

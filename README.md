@@ -1,15 +1,44 @@
-# FusionAuth Free Cloud
+| `oauth2Register.ftl`  | The default registration template with its login link worded like the login page's.        || Run the browser walk-through | `latte e2e` (the docker stack, PostgreSQL and the app must be running) || Run the tests                | `latte test` (the docker stack and PostgreSQL must be running) || Mailpit             | https://mail.fusionauth-free-cloud.test (every| FusionAuth          | https://auth.fusionauth-free-cloud.test       || App                 | https://app.fusionauth-free-cloud.test (`latte run` listens on port 8080, behind Caddy) |# FusionAuth Free Cloud
 
 The account app for FusionAuth Free Cloud. Users register and log in with FusionAuth, then manage their Free Cloud
 instance.
 
+## One-time setup
+
+The local stack is served over https at names under `fusionauth-free-cloud.test`. Caddy, in the docker stack,
+terminates TLS with a certificate from [mkcert](https://github.com/FiloSottile/mkcert) and proxies to the app,
+FusionAuth and Mailpit.
+
+1. Install mkcert:
+
+   ```bash
+   brew install mkcert nss
+   ```
+
+2. Point the local names at your machine. This needs your password, so an agent cannot run it for you:
+
+   ```bash
+   sudo sh -c 'echo "127.0.0.1 app.fusionauth-free-cloud.test auth.fusionauth-free-cloud.test mail.fusionauth-free-cloud.test" >> /etc/hosts'
+   ```
+
+3. Run the setup script. It installs the mkcert root CA into the system, Firefox and Java trust stores, creates the
+   certificate in `src/main/fusionauth/certs`, and creates `src/main/fusionauth/.env`. It is safe to run again.
+
+   ```bash
+   src/main/fusionauth/setup.sh
+   ```
+
+`src/main/fusionauth/check-hosts.sh` checks step 2 by itself. When a name is missing it prints the command that adds
+it and exits with 1. `setup.sh`, `latte run`, `latte test` and `latte e2e` all run it first.
+
+Caddy listens on ports 80 and 443, so stop any other local stack that holds them before starting this one.
+
 ## Running locally
 
-Start FusionAuth:
+Start FusionAuth, Mailpit and Caddy:
 
 ```bash
 cd src/main/fusionauth
-cp .env.template .env
 docker compose up -d
 ```
 
@@ -28,10 +57,10 @@ latte run
 
 | What                | Where                        |
 |---------------------|------------------------------|
-| App                 | http://localhost:8080        |
+| App                 | https://app.fusionauth-free-cloud.test (`latte run` listens on port 8080, behind Caddy) |
 | Database            | `jdbc:postgresql://127.0.0.1:5432/fusionauth_free_cloud` |
-| FusionAuth          | http://localhost:9017        |
-| Mailpit             | http://localhost:8027 (every email FusionAuth sends lands here) |
+| FusionAuth          | https://auth.fusionauth-free-cloud.test       |
+| Mailpit             | https://mail.fusionauth-free-cloud.test (every email FusionAuth sends lands here) |
 | FusionAuth admin    | `admin@fusionauth.io` / `password` |
 | Ordinary user       | `test@fusionauth.io` / `password`  |
 
@@ -49,7 +78,7 @@ Kickstart creates the `FusionAuth Free Cloud` theme next to FusionAuth's default
 To switch, set `tenant.themeId` in `src/main/fusionauth/kickstart/kickstart.json` to `#{advancedThemeId}` or
 `#{defaultThemeId}` and recreate FusionAuth.
 
-The theme is four files in `src/main/fusionauth/kickstart/theme`. Every other template is copied from the default theme.
+The theme is five files in `src/main/fusionauth/kickstart/theme`. Every other template is copied from the default theme.
 The templates are styled with Tailwind classes that start with `fafc:`. See [Styles](#styles).
 
 | File                  | What it is                                                                                |
@@ -57,10 +86,16 @@ The templates are styled with Tailwind classes that start with `fafc:`. See [Sty
 | `helpers.ftl`         | The default helpers template with the layout macros changed. Its header lists which ones.  |
 | `oauth2Authorize.ftl` | The default login template with its own heading and registration link.                     |
 | `oauth2Error.ftl`     | The error page, with a neutral panel and the JSON error body behind a toggle.              |
+| `oauth2Register.ftl`  | The default registration template with its login link worded like the login page's.        |
 | `stylesheet.css`      | Built by `latte css` from `src/main/tailwind/theme.css`. Do not edit it by hand.            |
 
 The theme loads its images and fonts from the app at the `appURL` kickstart variable, so the app must be running for
 them to show.
+
+The login pages are served by `auth.fusionauth-free-cloud.test` and those files by `app.fusionauth-free-cloud.test`.
+The Browser pane of the Claude desktop app blocks requests from one of these names to the other, so there the logo,
+the hero image, the background pattern and the fonts are missing and the console shows `net::ERR_BLOCKED_BY_CLIENT`.
+Nothing is wrong with the theme. Check it in Chrome or Safari, or in the walk-through's screenshots.
 
 - FusionAuth names Inter as its font but does not serve it, and its icons are Font Awesome 4. `helpers.ftl` declares
   the app's Inter and Font Awesome 6 fonts, so the theme's pages look the same as the app's own pages.

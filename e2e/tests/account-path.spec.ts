@@ -81,6 +81,7 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await expect(owner.page).toHaveURL(new RegExp(`${AUTH_PATTERN}/oauth2/authorize`));
   await expect.soft(owner.page.getByRole('heading', { level: 1 }), 'the login page has its own heading').toHaveText('Account Login');
   await expect.soft(owner.page.locator('html'), 'the login page shows the returning panel').toHaveAttribute('data-fafc-context', 'returning');
+  await expect.soft(owner.page.getByRole('link', { name: 'FusionAuth Free Cloud home' }), 'the logo on the login page leads back to the home page').toHaveAttribute('href', `${APP}/`);
   await shot(owner.page, 'login');
 
   // ---- The layout control stays hidden until the cursor reaches the bottom right corner, then swaps the panels.
@@ -101,6 +102,8 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
 
   // ---- Registration, first with nothing filled in to see the error state.
   await expect.soft(owner.page.locator('html'), 'registration shows the setup panel').toHaveAttribute('data-fafc-context', 'setup');
+  await expect.soft(owner.page.getByText('Already have an account?'), 'the registration page asks whether the person has an account').toBeVisible();
+  await expect.soft(owner.page.getByRole('link', { name: 'Login', exact: true }), 'the registration page links to the login page').toHaveAttribute('href', /\/oauth2\/authorize/);
   await shot(owner.page, 'register');
   await owner.page.locator('#email').fill('not-an-email');
   await owner.page.locator('#password').fill('short');

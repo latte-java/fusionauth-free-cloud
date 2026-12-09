@@ -1,8 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
 // Runs against the local stack as it is: FusionAuth and Mailpit from src/main/fusionauth, the local PostgreSQL, and
-// the app on :8080 (`latte run`). Nothing is started here, because FusionAuth takes too long to boot for a test run
-// to own it. The setup step checks that each one answers before any test starts.
+// the app (`latte run`), all behind Caddy at the fusionauth-free-cloud.test names. Nothing is started here, because
+// FusionAuth takes too long to boot for a test run to own it. The setup step checks that each one answers before any
+// test starts.
 export default defineConfig({
   testDir: './tests',
   globalSetup: './lib/setup.ts',

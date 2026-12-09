@@ -1,6 +1,26 @@
 name: fusionauth-free-cloud
 
 services:
+  # Terminates TLS for the app, auth and mail names under fusionauth-free-cloud.test, and is the only way in from the
+  # host. The certificate comes from setup.sh. The app runs on the host, so Caddy reaches it through
+  # host.docker.internal.
+  caddy:
+    image: caddy:2.11-alpine
+    depends_on:
+      - fusionauth
+      - mailpit
+    extra_hosts:
+      - host.docker.internal:host-gateway
+    ports:
+      - 80:80
+      - 443:443
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certs:/certs:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
   # Postgresql is the default database. You can swap this out for MySQL if you prefer.
   db:
     image: postgres:16.0-bookworm
@@ -47,21 +67,18 @@ services:
       timeout: 5s
       retries: 5
     restart: unless-stopped
-    ports:
-      - 9017:9011
     volumes:
       - fusionauth_config:/usr/local/fusionauth/config
       - ${FUSIONAUTH_LOCAL_KICKSTART_DIRECTORY}:/usr/local/fusionauth/kickstart
       - ${FUSIONAUTH_LOCAL_PLUGIN_DIRECTORY}:/usr/local/fusionauth/plugins
 
-  # Catches every email FusionAuth sends, so nothing leaves the machine. The inbox is at http://localhost:8027.
+  # Catches every email FusionAuth sends, so nothing leaves the machine. The inbox is at
+  # https://mail.fusionauth-free-cloud.test.
   mailpit:
     image: axllent/mailpit:v1.34
     environment:
       MP_SMTP_AUTH_ACCEPT_ANY: "true"
       MP_SMTP_AUTH_ALLOW_INSECURE: "true"
-    ports:
-      - 127.0.0.1:8027:8025
     restart: unless-stopped
 
   # Open Search isn't technically required, but the `fusionauth` service currently depends on it, so we start it here.
@@ -92,6 +109,8 @@ services:
       - search_data:/usr/share/opensearch/data
 
 volumes:
+  caddy_config:
+  caddy_data:
   db_data:
   fusionauth_config:
   search_data:

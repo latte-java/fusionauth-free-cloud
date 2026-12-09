@@ -1,0 +1,25 @@
+# TLS for the local names. The certificate comes from mkcert through setup.sh. Caddy sets X-Forwarded-For, -Proto and
+# -Host on every proxied request, which is how the app and FusionAuth know the address the browser used.
+{
+  auto_https disable_certs
+}
+
+(tls_local) {
+  tls /certs/fusionauth-free-cloud.test.pem /certs/fusionauth-free-cloud.test-key.pem
+}
+
+# The app runs on the host (`latte run`), not in this stack.
+app.fusionauth-free-cloud.test {
+  import tls_local
+  reverse_proxy host.docker.internal:8080
+}
+
+auth.fusionauth-free-cloud.test {
+  import tls_local
+  reverse_proxy fusionauth:9011
+}
+
+mail.fusionauth-free-cloud.test {
+  import tls_local
+  reverse_proxy mailpit:8025
+}
