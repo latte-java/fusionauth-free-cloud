@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 113     |
+| Brian  | 119     |
 | Daniel | 38      |
-| Claude | 308     |
+| Claude | 344     |
 
 ## 2026-12-07
 
@@ -63,9 +63,17 @@ All times are in minutes unless the column says seconds.
 | Brian  | Public brochure page        | 2        | 359        |                | 2       | 702             | 12              |                   |
 | Brian  | Tailwind migration          | 5        | 223        |                | 1       | 2,453           | 41              |                   |
 | Brian  | Timesheet request           | 1        | 151        |                | 1       |                 |                 |                   |
-| **Brian total** |                    | 63       | 6,640      |                | 73      |                 |                 |                   |
+| Brian  | Theme stylesheet fix        |          |            |                | 0       | 267             | 4               |                   |
+| Brian  | Local environment           | 4        | 119        |                | 1       | 194             | 3               |                   |
+| Brian  | Instance wait page          | 2        | 167        |                | 1       | 769             | 13              |                   |
+| Brian  | FusionAuth heap increase    | 2        | 125        |                | 1       | 64              | 1               |                   |
+| Brian  | Theme fonts and icons       | 1        | 96         |                | 0       | 357             | 6               |                   |
+| Brian  | Faster instance creation    | 6        | 587        |                | 3       | 462             | 8               |                   |
+| Brian  | Branch landing              | 1        | 20         |                | 0       | 51              | 1               | 0                 |
+| Brian  | Timesheet request           | 1        | 52         |                | 0       |                 |                 |                   |
+| **Brian total** |                    | 80       | 7,806      |                | 79      |                 |                 |                   |
 | **Daniel total** |                   | 46       | 7,628      |                | 38      |                 |                 |                   |
-| **Claude total** |                   |          |            |                |         | 17,127          | 285             | 137               |
+| **Claude total** |                   |          |            |                |         | 19,291          | 322             | 138               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -86,3 +94,11 @@ All times are in minutes unless the column says seconds.
 - Brian, Public brochure page: Covers the public page at the root path and the registration start that its buttons lead to, with tests and the README.
 - Brian, Tailwind migration: Covers the questions about the CSS tooling, moving the account pages, the brochure, the split layout, and the FusionAuth theme to one Tailwind 4 build, the latte css target, the tests and README, deleting the old stylesheets, and the clean restart of Docker and the app. Includes 10 minutes on a test run that hung when the local FusionAuth ran out of memory. The fix for the theme stylesheet in the kickstart was handed to another conversation and is not counted.
 - Brian, Timesheet request: Asked for this conversation and the AWS integration and onboarding flow conversations to be recorded. Claude's time on the timesheet is not counted.
+- Brian, Theme stylesheet fix: Covers finding that the kickstart drops backslashes from the built theme stylesheet, the build step that writes it in a form the kickstart keeps, and the check on the live login page. Claude did this in a second conversation that it started itself, so Brian typed nothing.
+- Brian, Local environment: Covers starting the AWS tunnels, restarting Docker, the tunnels, and the app for a click test, checking that the tunnels answer, and starting them again after they closed from sitting idle.
+- Brian, Instance wait page: Covers moving the page that waits for an instance into the split layout as the third setup step, and checking that no cloud instance had been started. Includes 10 minutes on a test run that hung when the local FusionAuth ran out of memory.
+- Brian, FusionAuth heap increase: Covers the question about the memory settings of an instance, and raising the Java heap to 96M in the local env files, the instance manifest, and the design document.
+- Brian, Theme fonts and icons: Covers loading Inter and Font Awesome 6 from the app in the FusionAuth theme, letting other sites load the app's fonts, and matching the line height of the branding list.
+- Brian, Faster instance creation: Covers timing a real instance creation, the options to speed it up, the wildcard DNS record and its Terraform apply, no longer waiting for the CNAME to spread, and creating the CloudFront tenant at the start.
+- Brian, Branch landing: Covers committing the branch, the full test run, the squash merge to main, the push, and deleting the branch. Leaves out the wait for the test run, which ran in the background.
+- Brian, Timesheet request: Claude's time on the timesheet is not counted.
