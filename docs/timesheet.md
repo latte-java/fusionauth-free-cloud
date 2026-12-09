@@ -22,7 +22,7 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 119     |
+| Brian  | 239     |
 | Daniel | 38      |
 | Claude | 344     |
 
@@ -42,38 +42,40 @@ All times are in minutes unless the column says seconds.
 
 ## 2026-12-08
 
-| Person | Task                        | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
-|--------|-----------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
-| Brian  | Application bootstrap       | 3        | 1,196      |                | 6       | 626             | 10              |                   |
-| Brian  | Code review                 |          |            | 40             | 40      |                 |                 |                   |
-| Brian  | Database and services       | 4        | 458        |                | 2       | 802             | 13              |                   |
-| Brian  | AWS bootstrap Terraform     | 3        | 543        |                | 3       | 938             | 16              | 42                |
-| Brian  | FusionAuth memory reduction | 5        | 329        |                | 2       | 235             | 4               | 21                |
-| Brian  | Organization onboarding     | 4        | 499        |                | 2       | 612             | 10              |                   |
-| Brian  | Timesheet requests          | 5        | 369        |                | 2       |                 |                 |                   |
-| Daniel | Login layout prototype      | 9        | 1,791      |                | 9       | 635             | 11              | 57                |
-| Daniel | Timesheet CSV conversion    | 10       | 1,035      |                | 5       |                 |                 |                   |
-| Daniel | Free Cloud login theme      | 12       | 2,859      |                | 14      | 1,506           | 25              |                   |
-| Daniel | Signing key change          | 2        | 467        |                | 2       |                 |                 |                   |
-| Daniel | Timesheet request           | 1        | 98         |                | 0       |                 |                 |                   |
-| Daniel | Theme landing               | 1        | 22         |                | 0       | 81              | 1               |                   |
-| Daniel | Browser walk-through        | 11       | 1,356      |                | 7       | 2,618           | 44              |                   |
-| Brian  | AWS integration             | 28       | 2,148      |                | 11      | 5,094           | 85              | 18                |
-| Brian  | Onboarding flow restyle     | 3        | 365        |                | 2       | 825             | 14              |                   |
-| Brian  | Public brochure page        | 2        | 359        |                | 2       | 702             | 12              |                   |
-| Brian  | Tailwind migration          | 5        | 223        |                | 1       | 2,453           | 41              |                   |
-| Brian  | Timesheet request           | 1        | 151        |                | 1       |                 |                 |                   |
-| Brian  | Theme stylesheet fix        |          |            |                | 0       | 267             | 4               |                   |
-| Brian  | Local environment           | 4        | 119        |                | 1       | 194             | 3               |                   |
-| Brian  | Instance wait page          | 2        | 167        |                | 1       | 769             | 13              |                   |
-| Brian  | FusionAuth heap increase    | 2        | 125        |                | 1       | 64              | 1               |                   |
-| Brian  | Theme fonts and icons       | 1        | 96         |                | 0       | 357             | 6               |                   |
-| Brian  | Faster instance creation    | 6        | 587        |                | 3       | 462             | 8               |                   |
-| Brian  | Branch landing              | 1        | 20         |                | 0       | 51              | 1               | 0                 |
-| Brian  | Timesheet request           | 1        | 52         |                | 0       |                 |                 |                   |
-| **Brian total** |                    | 80       | 7,806      |                | 79      |                 |                 |                   |
-| **Daniel total** |                   | 46       | 7,628      |                | 38      |                 |                 |                   |
-| **Claude total** |                   |          |            |                |         | 19,291          | 322             | 138               |
+| Person | Task                               | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|------------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Application bootstrap              | 3        | 1,196      |                | 6       | 626             | 10              |                   |
+| Brian  | Code review                        |          |            | 40             | 40      |                 |                 |                   |
+| Brian  | Database and services              | 4        | 458        |                | 2       | 802             | 13              |                   |
+| Brian  | AWS bootstrap Terraform            | 3        | 543        |                | 3       | 938             | 16              | 42                |
+| Brian  | FusionAuth memory reduction        | 5        | 329        |                | 2       | 235             | 4               | 21                |
+| Brian  | Organization onboarding            | 4        | 499        |                | 2       | 612             | 10              |                   |
+| Brian  | Timesheet requests                 | 5        | 369        |                | 2       |                 |                 |                   |
+| Daniel | Login layout prototype             | 9        | 1,791      |                | 9       | 635             | 11              | 57                |
+| Daniel | Timesheet CSV conversion           | 10       | 1,035      |                | 5       |                 |                 |                   |
+| Daniel | Free Cloud login theme             | 12       | 2,859      |                | 14      | 1,506           | 25              |                   |
+| Daniel | Signing key change                 | 2        | 467        |                | 2       |                 |                 |                   |
+| Daniel | Timesheet request                  | 1        | 98         |                | 0       |                 |                 |                   |
+| Daniel | Theme landing                      | 1        | 22         |                | 0       | 81              | 1               |                   |
+| Daniel | Browser walk-through               | 11       | 1,356      |                | 7       | 2,618           | 44              |                   |
+| Brian  | AWS integration                    | 28       | 2,148      |                | 11      | 5,094           | 85              | 18                |
+| Brian  | Onboarding flow restyle            | 3        | 365        |                | 2       | 825             | 14              |                   |
+| Brian  | Public brochure page               | 2        | 359        |                | 2       | 702             | 12              |                   |
+| Brian  | Tailwind migration                 | 5        | 223        |                | 1       | 2,453           | 41              |                   |
+| Brian  | Timesheet request                  | 1        | 151        |                | 1       |                 |                 |                   |
+| Brian  | Theme stylesheet fix               |          |            |                | 0       | 267             | 4               |                   |
+| Brian  | Local environment                  | 4        | 119        |                | 1       | 194             | 3               |                   |
+| Brian  | Instance wait page                 | 2        | 167        |                | 1       | 769             | 13              |                   |
+| Brian  | FusionAuth heap increase           | 2        | 125        |                | 1       | 64              | 1               |                   |
+| Brian  | Theme fonts and icons              | 1        | 96         |                | 0       | 357             | 6               |                   |
+| Brian  | Faster instance creation           | 6        | 587        |                | 3       | 462             | 8               |                   |
+| Brian  | Branch landing                     | 1        | 20         |                | 0       | 51              | 1               | 0                 |
+| Brian  | Timesheet request                  | 1        | 52         |                | 0       |                 |                 |                   |
+| Brian  | Code review                        |          |            | 60             | 60      |                 |                 |                   |
+| Brian  | Reading conversations and thinking |          |            | 60             | 60      |                 |                 |                   |
+| **Brian total** |                           | 80       | 7,806      |                | 199     |                 |                 |                   |
+| **Daniel total** |                          | 46       | 7,628      |                | 38      |                 |                 |                   |
+| **Claude total** |                          |          |            |                |         | 19,291          | 322             | 138               |
 
 - Brian, Application bootstrap: Covers FusionAuth login and registration, the account home page, the Dockerfile, the package change, and the commit.
 - Brian, Code review: Brian's time reading code: 10 minutes on the bootstrap code, and 30 minutes Brian added later in the day. Both are figures Brian gave.
@@ -102,3 +104,5 @@ All times are in minutes unless the column says seconds.
 - Brian, Faster instance creation: Covers timing a real instance creation, the options to speed it up, the wildcard DNS record and its Terraform apply, no longer waiting for the CNAME to spread, and creating the CloudFront tenant at the start.
 - Brian, Branch landing: Covers committing the branch, the full test run, the squash merge to main, the push, and deleting the branch. Leaves out the wait for the test run, which ran in the background.
 - Brian, Timesheet request: Claude's time on the timesheet is not counted.
+- Brian, Code review: Brian's time reading code in the evening. A figure Brian gave. It is on top of the 40 minutes in the earlier code review row.
+- Brian, Reading conversations and thinking: Brian's time reading the conversations with Claude and thinking about the work. A figure Brian gave.

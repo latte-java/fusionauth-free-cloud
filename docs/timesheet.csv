@@ -29,3 +29,5 @@ date,person,task,messages,characters,stated_minutes,claude_seconds,excluded_seco
 2026-12-08,Brian,Faster instance creation,6,587,,462,,"Covers timing a real instance creation, the options to speed it up, the wildcard DNS record and its Terraform apply, no longer waiting for the CNAME to spread, and creating the CloudFront tenant at the start."
 2026-12-08,Brian,Branch landing,1,20,,51,21,"Covers committing the branch, the full test run, the squash merge to main, the push, and deleting the branch. Leaves out the wait for the test run, which ran in the background."
 2026-12-08,Brian,Timesheet request,1,52,,,,"Claude's time on the timesheet is not counted."
+2026-12-08,Brian,Code review,,,60,,,"Brian's time reading code in the evening. A figure Brian gave. It is on top of the 40 minutes in the earlier code review row."
+2026-12-08,Brian,Reading conversations and thinking,,,60,,,"Brian's time reading the conversations with Claude and thinking about the work. A figure Brian gave."
