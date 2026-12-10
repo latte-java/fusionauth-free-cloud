@@ -35,6 +35,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
   <title>Build time - FusionAuth Free Cloud</title>
   <meta name="robots" content="noindex">
+  @template.layout.open-graph(title="FusionAuth Free Cloud was built in " + view.totalHours() + " hours", description="The whole system took " + view.totalHours() + " hours over " + view.calendarDays() + " days, by the timesheet. The FusionAuth team estimates " + BuildTimeView.ESTIMATE_MONTHS + " months.", path="/build-time", image="build-time")
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon-32x32.png">
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/BarChart-0.1.0.js"></script>

@@ -167,6 +167,17 @@ and the page that waits for the instance to be created is the third.
 The brochure page is `web/templates/pages/brochure.jte`. It has the look of the theme. Its "Get started" buttons lead to `/register` and its log in links to `/account/`. Logging out ends on the
 brochure page.
 
+Each public page has Open Graph tags, so a link to it shows as a card with a picture in a chat app or on a social site.
+
+| Part       | Where                                                                                   |
+|------------|-----------------------------------------------------------------------------------------|
+| The tags   | `web/templates/layout/open-graph.jte`. The addresses in them are always at the production domain |
+| The images | `web/static/images/og/<page>.png`, 1200 by 630, committed                               |
+| The maker  | `e2e/og/images.mjs` takes a picture of `e2e/og/card.html` for each page                  |
+
+The cost and build time images show figures that `latte og-images` reads from the running app. Run it again when the
+timesheet or the cost model changes a figure on an image.
+
 `/register` is the login start pointed at FusionAuth's registration page, `/oauth2/register`, which takes the same
 request as the login page. `RegistrationStart` holds it.
 
@@ -211,6 +222,7 @@ configuration need no Node.
 | Run the web server           | `latte run`           |
 | Configure the local FusionAuth | `latte fusionauth` (FusionAuth must be running. Needs OpenTofu) |
 | Build the stylesheets        | `latte css` (needs Node) |
+| Make the share images        | `latte og-images` (the app must be running. Needs Node) |
 | Build `build/bundle`         | `latte bundle`        |
 | Recreate the main database   | `latte main-database` |
 | Recreate the test database   | `latte test-database` (`latte test` runs it) |

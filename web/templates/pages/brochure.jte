@@ -5,6 +5,7 @@
      FusionAuth's registration page. The log in links lead to /account/, which opens its login page. --%>
 
 <%-- Classes that several elements share. Tailwind reads them from here like any other class in a template. --%>
+!{String description = "FusionAuth Free Cloud is your own hosted FusionAuth instance. It takes under a minute to get started. No servers to run, no credit card.";}
 !{String button = "bg-orange-600 border border-orange-600 duration-200 font-semibold gap-2.5 items-center justify-center rounded text-white transition-colors whitespace-nowrap hover:bg-orange-700 hover:border-orange-700 motion-reduce:transition-none";}
 !{String ghostButton = "bg-transparent border border-white/30 duration-200 font-semibold gap-2.5 h-12 inline-flex items-center justify-center px-6 rounded text-white transition-colors whitespace-nowrap hover:bg-white/8 hover:border-white/50 motion-reduce:transition-none";}
 !{String card = "bg-white p-8 rounded shadow-panel";}
@@ -32,7 +33,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
   <title>FusionAuth Free Cloud - Your own FusionAuth, free in the cloud</title>
-  <meta name="description" content="FusionAuth Free Cloud is your own hosted FusionAuth instance. It takes under a minute to get started. No servers to run, no credit card.">
+  <meta name="description" content="${description}">
+  @template.layout.open-graph(title="Your own FusionAuth, free in the cloud", description=description, path="/", image="home")
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon-32x32.png">
   <link rel="stylesheet" href="/static/css/app.css">
 </head>

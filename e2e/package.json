@@ -5,6 +5,7 @@
   "description": "Browser tests that walk the local stack end to end. Not part of the app build or `latte test`.",
   "scripts": {
     "test": "NODE_EXTRA_CA_CERTS=\"$(mkcert -CAROOT)/rootCA.pem\" playwright test",
+    "og": "node og/images.mjs",
     "shots": "open screenshots"
   },
   "devDependencies": {

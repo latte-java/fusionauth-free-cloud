@@ -9,6 +9,8 @@ import module org.lattejava.fafc;
 import module org.lattejava.web;
 import module org.testng;
 
+import java.nio.file.Files;
+
 import static org.testng.Assert.*;
 
 @Test
@@ -32,6 +34,45 @@ public class MainTest extends BaseTest {
                                     .contains("href=\"/account/\">Log in</a>")
                                     .contains("<link rel=\"stylesheet\" href=\"/static/css/app.css\">")
                                     .doesNotContain("noindex"));
+  }
+
+  @DataProvider
+  public Object[][] openGraph() {
+    BuildTimeView view = Services.timesheetService().buildTime();
+    return new Object[][]{
+        {"/", "home", "Your own FusionAuth, free in the cloud", "FusionAuth Free Cloud is your own hosted FusionAuth instance. It takes under a minute to get started. No servers to run, no credit card."},
+        {"/build-time", "build-time", "FusionAuth Free Cloud was built in " + view.totalHours() + " hours", "The whole system took " + view.totalHours() + " hours over " + view.calendarDays() + " days, by the timesheet. The FusionAuth team estimates 3 months."},
+        {"/costs", "costs", "What FusionAuth Free Cloud costs to run", "The fixed cost each month, the cost of each free customer, and a calculator to try your own numbers. All figures are estimates."}
+    };
+  }
+
+  @Test(dataProvider = "openGraph")
+  public void openGraph(String path, String image, String title, String description) throws Exception {
+    // Use case: Each public page has the tags that show a link to it as a card, with the page and its picture at the
+    // production domain, and the picture is served as a PNG of the size the tags state.
+    var string = new StringBodyAsserter();
+    test.get(path)
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("<meta property=\"og:type\" content=\"website\">")
+                                    .contains("<meta property=\"og:site_name\" content=\"FusionAuth Free Cloud\">")
+                                    .contains("<meta property=\"og:title\" content=\"" + title + "\">")
+                                    .contains("<meta property=\"og:description\" content=\"" + description + "\">")
+                                    .contains("<meta property=\"og:url\" content=\"https://fusionauth-free.cloud" + path + "\">")
+                                    .contains("<meta property=\"og:image\" content=\"https://fusionauth-free.cloud/static/images/og/" + image + ".png\">")
+                                    .contains("<meta property=\"og:image:type\" content=\"image/png\">")
+                                    .contains("<meta property=\"og:image:width\" content=\"1200\">")
+                                    .contains("<meta property=\"og:image:height\" content=\"630\">")
+                                    .contains("<meta property=\"og:image:alt\" content=\"" + title + "\">")
+                                    .contains("<meta name=\"twitter:card\" content=\"summary_large_image\">"));
+
+    // The picture the tags point at is served, and is as big as they say
+    byte[] bytes = Files.readAllBytes(Path.of("web").resolve("static/images/og/" + image + ".png"));
+    test.get("/static/images/og/" + image + ".png")
+        .assertStatus(200)
+        .assertHeader("Content-Type", "image/png");
+    ByteBuffer header = ByteBuffer.wrap(bytes);
+    assertEquals(header.getInt(16), 1200);
+    assertEquals(header.getInt(20), 630);
   }
 
   @Test

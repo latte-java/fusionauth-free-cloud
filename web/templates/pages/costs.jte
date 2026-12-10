@@ -34,6 +34,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
   <title>Cost model - FusionAuth Free Cloud</title>
   <meta name="robots" content="noindex">
+  @template.layout.open-graph(title="What FusionAuth Free Cloud costs to run", description="The fixed cost each month, the cost of each free customer, and a calculator to try your own numbers. All figures are estimates.", path="/costs", image="costs")
   <link rel="icon" type="image/png" sizes="32x32" href="/static/images/favicon-32x32.png">
   <link rel="stylesheet" href="/static/css/app.css">
   <script src="/static/js/CostModel-0.1.0.js"></script>

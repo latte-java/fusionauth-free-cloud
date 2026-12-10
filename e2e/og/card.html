@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<!-- The share image of a public page, 1200 by 630. images.mjs opens this file once for each page, hands it the words
+     of the card as JSON in the query of the address, and saves a picture of it. It has the look of the brochure page:
+     the dark brand background, the pattern, and the orange highlight. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Share image</title>
+  <style>
+    @font-face {
+      font-family: Inter;
+      font-weight: 500;
+      src: url("../../web/static/fonts/Inter-Medium.woff2") format("woff2");
+    }
+
+    @font-face {
+      font-family: Inter;
+      font-weight: 600;
+      src: url("../../web/static/fonts/Inter-SemiBold.woff2") format("woff2");
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    body {
+      background-color: #0f172a;
+      background-image:
+        url("../../web/static/images/fusionauth-io/rotating-pattern.svg"),
+        radial-gradient(circle at 100% 0%, rgb(124 4 170 / 0.55), rgb(92 0 210 / 0.35) 40%, rgb(15 23 42 / 0) 75%),
+        linear-gradient(226deg, rgb(55 48 163), rgb(21 32 58) 54%, rgb(15 23 42));
+      background-position: right -19rem top -21rem, 0 0, 0 0;
+      background-repeat: no-repeat;
+      background-size: 44rem auto, auto, auto;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      font-family: Inter, sans-serif;
+      font-weight: 600;
+      height: 630px;
+      overflow: hidden;
+      padding: 56px 64px;
+      width: 1200px;
+    }
+
+    .logo {
+      width: 230px;
+    }
+
+    .kicker {
+      color: #f97316;
+      font-size: 22px;
+      letter-spacing: 0.08em;
+      margin-top: 52px;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      font-size: 66px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+      margin-top: 16px;
+      max-width: 1000px;
+    }
+
+    h1 b {
+      color: #f97316;
+      font-weight: 600;
+    }
+
+    /* The picture of the brochure page sits to the right of a narrower headline. */
+    body.hero h1 {
+      font-size: 62px;
+      max-width: 640px;
+    }
+
+    body.hero .stat p:first-child {
+      font-size: 31px;
+      white-space: nowrap;
+    }
+
+    .hero-image {
+      bottom: 190px;
+      display: none;
+      filter: drop-shadow(0 30px 40px rgb(0 0 0 / 0.35));
+      position: absolute;
+      right: 110px;
+      width: 310px;
+    }
+
+    body.hero .hero-image {
+      display: block;
+    }
+
+    .stats {
+      display: flex;
+      gap: 20px;
+      margin-top: auto;
+    }
+
+    .stat {
+      background: rgb(255 255 255 / 0.08);
+      border: 1px solid rgb(255 255 255 / 0.16);
+      border-radius: 6px;
+      flex: 1;
+      padding: 18px 24px;
+    }
+
+    .stat:first-child {
+      border-color: rgb(249 115 22 / 0.7);
+    }
+
+    .stat p:first-child {
+      font-size: 40px;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .stat:first-child p:first-child {
+      color: #f97316;
+    }
+
+    .stat p:last-child {
+      color: #cbd5e1;
+      font-size: 20px;
+      font-weight: 500;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+<img class="logo" src="../../web/static/images/fusionauth-io/logo-white-orange.svg" alt="">
+<p class="kicker"></p>
+<h1></h1>
+<img class="hero-image" src="../../web/static/images/fusionauth-io/cloud-hero.png" alt="">
+<div class="stats"></div>
+<script>
+  // The words come from images.mjs, which is the only caller, so the headline may hold <b> for the highlight.
+  const card = JSON.parse(decodeURIComponent(location.search.substring(1)));
+  document.body.classList.toggle('hero', card.hero === true);
+  document.querySelector('.kicker').textContent = card.kicker;
+  document.querySelector('h1').innerHTML = card.headline;
+  for (const stat of card.stats) {
+    const div = document.createElement('div');
+    div.className = 'stat';
+    div.append(Object.assign(document.createElement('p'), {textContent: stat.value}));
+    div.append(Object.assign(document.createElement('p'), {textContent: stat.label}));
+    document.querySelector('.stats').append(div);
+  }
+</script>
+</body>
+</html>
