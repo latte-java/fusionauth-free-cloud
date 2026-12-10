@@ -294,7 +294,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void deploymentService_create() throws Exception {
     // Use case: Creating a deployment starts the instance in the background, and it reaches the last step by itself.
     Organization organization = insertOrganization("acme", "Acme");
-    Deployment created = new DeploymentService(db, service(Map.of())).create(organization);
+    Deployment created = new DeploymentService(db, service(Map.of()), Services.userService()).create(organization);
     instances.add(new Instance(organization, created));
 
     // The deployment is returned on its first step, with a durable id.
@@ -317,7 +317,7 @@ public class ProvisioningServiceTest extends BaseTest {
     cloud.requests.clear();
     cloud.stateProbe = () -> db.findDeployment(organization.id()).map(Deployment::state).orElse(null);
 
-    new DeploymentService(db, service).delete(organization);
+    new DeploymentService(db, service, Services.userService()).delete(organization);
     assertEventually("the organization to be deleted", () -> db.findOrganization(organization.id()).isEmpty());
 
     // Every call was made while the deployment was marked as being deleted.
@@ -341,7 +341,7 @@ public class ProvisioningServiceTest extends BaseTest {
     // Another process holds the claim, so the deletion is recorded and nothing is deleted.
     Instant now = Instant.now();
     assertTrue(db.claimDeployment(organization.id(), "another-process", now, now.plusSeconds(3600)));
-    new DeploymentService(db, service).delete(organization);
+    new DeploymentService(db, service, Services.userService()).delete(organization);
     Thread.sleep(300);
     assertEquals(state(organization), DeploymentState.DELETING);
     assertTrue(cloud.requests.isEmpty(), calls(cloud.requests));
@@ -358,7 +358,7 @@ public class ProvisioningServiceTest extends BaseTest {
     // Use case: An organization that this app has no instance for is deleted at once, with no call to the cloud:
     // one with no deployment, and any organization when provisioning is off.
     Organization noDeployment = insertOrganization("acme", "Acme");
-    new DeploymentService(db, service(Map.of())).delete(noDeployment);
+    new DeploymentService(db, service(Map.of()), Services.userService()).delete(noDeployment);
     assertTrue(db.findOrganization(noDeployment.id()).isEmpty());
 
     Organization organization = insertOrganization("other", "Other");
@@ -369,7 +369,7 @@ public class ProvisioningServiceTest extends BaseTest {
     services.add(off);
     Files.delete(file);
 
-    new DeploymentService(db, off).delete(organization);
+    new DeploymentService(db, off, Services.userService()).delete(organization);
     assertTrue(db.findOrganization(organization.id()).isEmpty());
     assertTrue(cloud.requests.isEmpty(), calls(cloud.requests));
   }

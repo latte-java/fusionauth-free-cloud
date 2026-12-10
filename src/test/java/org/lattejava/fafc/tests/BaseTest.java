@@ -115,6 +115,19 @@ public abstract class BaseTest {
   }
 
   /**
+   * Logs in, which leaves the user logged in.
+   *
+   * @return The FusionAuth user UUID of the user.
+   */
+  public static UUID login(String email) throws Exception {
+    Tokens tokens = oidc.login(email, "password");
+    String claims = new String(Base64.getUrlDecoder().decode(tokens.accessToken().split("\\.")[1]), StandardCharsets.UTF_8);
+    Matcher subject = Pattern.compile("\"sub\"\\s*:\\s*\"([0-9a-f-]{36})\"").matcher(claims);
+    assertTrue(subject.find(), "The access token has no subject");
+    return UUID.fromString(subject.group(1));
+  }
+
+  /**
    * Changes the role of every member of the organization, bypassing the services.
    */
   public static void setRole(Organization organization, Role role) {

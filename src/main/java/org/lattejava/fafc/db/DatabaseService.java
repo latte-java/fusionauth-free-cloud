@@ -204,10 +204,42 @@ public class DatabaseService {
               .fetch(DatabaseService::toDeployment);
   }
 
+  /**
+   * @param organizationIds The ids of organizations.
+   * @return The members of those organizations, whatever the state of the membership.
+   */
+  public List<Member> listMembers(Collection<UUID> organizationIds) {
+    return dsl.selectFrom(MEMBERS)
+              .where(MEMBERS.ORGANIZATION_ID.in(organizationIds))
+              .fetch(DatabaseService::toMember);
+  }
+
   public List<Member> listMembers(UUID organizationId) {
     return dsl.selectFrom(MEMBERS)
               .where(MEMBERS.ORGANIZATION_ID.eq(organizationId))
               .fetch(DatabaseService::toMember);
+  }
+
+  /**
+   * @param state A deployment state.
+   * @return The deployments in that state, oldest first.
+   */
+  public List<Deployment> listDeployments(DeploymentState state) {
+    return dsl.selectFrom(DEPLOYMENTS)
+              .where(DEPLOYMENTS.STATE.eq(state))
+              .orderBy(DEPLOYMENTS.CREATED_AT, DEPLOYMENTS.ORGANIZATION_ID)
+              .fetch(DatabaseService::toDeployment);
+  }
+
+  /**
+   * @param ids The ids of organizations.
+   * @return The organizations with those ids that exist, ordered by cloud id.
+   */
+  public List<Organization> listOrganizations(Collection<UUID> ids) {
+    return dsl.selectFrom(ORGANIZATIONS)
+              .where(ORGANIZATIONS.ID.in(ids))
+              .orderBy(ORGANIZATIONS.CLOUD_ID)
+              .fetch(DatabaseService::toOrganization);
   }
 
   /**

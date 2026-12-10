@@ -37,6 +37,8 @@ module "fusionauth" {
 
   admin_email    = "admin@fusionauth.io"
   admin_password = "password"
+  # The same as fusionauth.apiKey in src/main/resources/config.properties
+  app_api_key = "account-app-a3f1c7e29b5d48607c1e-not-for-prod"
   app_url        = "https://fusionauth-free-cloud.test"
   # The same as fusionauth.clientSecret in src/main/resources/config.properties
   client_secret = "super-secret-secret-that-should-be-regenerated-for-production"

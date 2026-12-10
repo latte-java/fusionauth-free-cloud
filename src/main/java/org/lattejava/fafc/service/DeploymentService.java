@@ -7,13 +7,17 @@ package org.lattejava.fafc.service;
 import module java.base;
 import module org.lattejava.fafc;
 
+import org.lattejava.fafc.model.Member;
+
 public class DeploymentService {
   private final DatabaseService databaseService;
   private final ProvisioningService provisioningService;
+  private final UserService userService;
 
-  public DeploymentService(DatabaseService databaseService, ProvisioningService provisioningService) {
+  public DeploymentService(DatabaseService databaseService, ProvisioningService provisioningService, UserService userService) {
     this.databaseService = databaseService;
     this.provisioningService = provisioningService;
+    this.userService = userService;
   }
 
   /**
@@ -54,5 +58,41 @@ public class DeploymentService {
 
   public Optional<Deployment> find(Organization organization) {
     return databaseService.findDeployment(organization.id());
+  }
+
+  /**
+   * Lists every deployment that is done, and so has an instance that should be running, with what the EKS cluster
+   * holds for it and the emails of the organization's members. The cluster and FusionAuth are asked on every call.
+   *
+   * @return The deployments, ordered by cloud id.
+   */
+  public List<DeploymentStatus> listActive() {
+    Map<UUID, Deployment> deployments = new HashMap<>();
+    for (Deployment deployment : databaseService.listDeployments(DeploymentState.DONE)) {
+      deployments.put(deployment.organizationId(), deployment);
+    }
+
+    // An organization that was deleted between the two queries is left out
+    List<Organization> organizations = databaseService.listOrganizations(deployments.keySet());
+    List<Instance> instances = organizations.stream().map(organization -> new Instance(organization, deployments.get(organization.id()))).toList();
+    Map<String, ClusterState> states = provisioningService.clusterStates(instances);
+
+    // The members of every listed organization, and their emails, which only FusionAuth holds
+    List<Member> members = databaseService.listMembers(organizations.stream().map(Organization::id).toList());
+    Map<UUID, String> emails = userService.emails(members.stream().map(Member::userId).toList());
+
+    List<DeploymentStatus> statuses = new ArrayList<>();
+    for (Organization organization : organizations) {
+      Deployment deployment = deployments.get(organization.id());
+      List<String> memberEmails = members.stream()
+                                         .filter(member -> member.organizationId().equals(organization.id()))
+                                         .map(member -> emails.get(member.userId()))
+                                         .filter(Objects::nonNull)
+                                         .sorted()
+                                         .toList();
+      statuses.add(new DeploymentStatus(organization, deployment, states.get(deployment.durableId()), memberEmails));
+    }
+
+    return statuses;
   }
 }

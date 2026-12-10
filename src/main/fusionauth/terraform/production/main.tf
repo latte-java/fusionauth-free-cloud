@@ -37,6 +37,12 @@ variable "api_key" {
   sensitive   = true
 }
 
+variable "app_api_key" {
+  description = "The API key that the account app reads the emails of its users with. Make up a long random value. The account app's FUSIONAUTH_APIKEY must be the same."
+  type        = string
+  sensitive   = true
+}
+
 variable "client_secret" {
   description = "Client secret of the application. The account app's FUSIONAUTH_CLIENTSECRET must be the same."
   type        = string
@@ -75,6 +81,7 @@ module "fusionauth" {
 
   admin_email    = var.admin_email
   admin_password = var.admin_password
+  app_api_key    = var.app_api_key
   app_url        = "https://fusionauth-free.cloud"
   client_secret  = var.client_secret
   issuer         = "https://auth.fusionauth-free.cloud"

@@ -2,6 +2,7 @@
 @param User viewer
 @param String host
 @param String pageTitle
+@param String activeNav = "home"
 @param gg.jte.Content content
 
 <!DOCTYPE html>
@@ -27,7 +28,7 @@
   <nav id="fa-side-nav">
     <ul class="mb-10 lg:h-[calc(100vh-350px)] lg:overflow-y-auto flex flex-col">
       <li>
-        <a href="/account/" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-gray-200">
+        <a href="/account/" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 ${activeNav.equals("home") ? "bg-gray-200" : "bg-white"}">
           <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
           <i class="fal fa-fw fa-house text-2xl mr-3"></i>
           <span>Home</span>
@@ -87,6 +88,15 @@
           </li>
         </ul>
       </li>
+      @if(viewer.admin())
+        <li>
+          <a href="/account/admin/deployments/" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 ${activeNav.equals("deployments") ? "bg-gray-200" : "bg-white"}">
+            <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>
+            <i class="fal fa-fw fa-server text-2xl mr-3"></i>
+            <span>Deployments</span>
+          </a>
+        </li>
+      @endif
       <li>
         <a href="/logout" class="flex items-center mr-8 py-1 rounded-r-full text-sm hover:bg-gray-200 mb-4 pl-4 bg-white">
           <i class="duration-200 fas fa-fw fa-caret-right text-lg text-transparent transition-all"></i>

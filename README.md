@@ -79,7 +79,7 @@ locally and in production.
 
 | Where                                         | What it is                                                           |
 |-----------------------------------------------|----------------------------------------------------------------------|
-| `src/main/fusionauth/kickstart/kickstart.json` | Creates the API key on the first boot, and nothing else. Terraform cannot create the first key |
+| `src/main/fusionauth/kickstart/kickstart.json` | Creates the API key on the first boot, and nothing else. Terraform cannot create the first key. It is a key manager, so that Terraform can create the account app's key with it |
 | `src/main/fusionauth/terraform/configuration` | The theme, email template, tenant, application, roles and users. Shared by both roots |
 | `src/main/fusionauth/terraform/local`         | The local values. `latte fusionauth` applies it                      |
 | `src/main/fusionauth/terraform/production`    | The production values. Its secrets are variables without defaults    |
@@ -91,6 +91,9 @@ flowchart LR
   change["Change a template<br/>or a .tf file"] --> tf
 ```
 
+- A FusionAuth that first booted before the kickstart key was a key manager needs one step by hand, or Terraform
+  fails with a 401 when it creates the account app's API key: log in to FusionAuth as its admin, open
+  **Settings > API Keys**, edit the kickstart key, and turn on **Key manager**. This applies to production too.
 - After changing the theme, an email template, or a `.tf` file, run `latte fusionauth` again. FusionAuth keeps
   running and keeps its users.
 - To start over, recreate FusionAuth with `docker compose down -v && docker compose up -d`, then run
@@ -394,7 +397,8 @@ flowchart LR
    ```
 
 3. Create `src/main/fusionauth/terraform/production/terraform.tfvars`, which git ignores, with `admin_email`,
-   `admin_password`, `api_key`, `client_secret`, `smtp_username` and `smtp_password`. The API key is in the Secret:
+   `admin_password`, `api_key`, `app_api_key`, `client_secret`, `smtp_username` and `smtp_password`. `app_api_key` is a
+   long random value that you make up. The API key is in the Secret:
 
    ```bash
    kubectl get secret fusionauth --namespace auth --output 'jsonpath={.data.api-key}' | base64 --decode
@@ -406,7 +410,8 @@ flowchart LR
   changing the theme, an email template, or a `.tf` file.
 - Email is not set up. `smtp_username` and `smtp_password` are placeholders, so the forgot password email is not
   sent.
-- The account app's `FUSIONAUTH_CLIENTSECRET` must be the `client_secret` of `terraform.tfvars`.
+- The account app's `FUSIONAUTH_CLIENTSECRET` must be the `client_secret` of `terraform.tfvars`, and its
+  `FUSIONAUTH_APIKEY` must be the `app_api_key`. `deploy-app.sh` reads both from that file.
 
 ### Production account app
 
@@ -504,6 +509,7 @@ The image reads its settings from environment variables:
 | `DB_PASSWORD`             | `db.password`             |
 | `DB_URL`                  | `db.url`                  |
 | `DB_USERNAME`             | `db.username`             |
+| `FUSIONAUTH_APIKEY`       | `fusionauth.apiKey`       |
 | `FUSIONAUTH_ISSUER`       | `fusionauth.issuer`       |
 | `FUSIONAUTH_CLIENTID`     | `fusionauth.clientId`     |
 | `FUSIONAUTH_CLIENTSECRET` | `fusionauth.clientSecret` |

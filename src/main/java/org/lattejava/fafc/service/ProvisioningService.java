@@ -126,6 +126,37 @@ public class ProvisioningService {
   }
 
   /**
+   * Asks the EKS cluster what it holds for each instance. The instances are read at the same time.
+   *
+   * @param instances The instances.
+   * @return The state of each instance in the cluster, by durable id. The state is {@link ClusterState#UNKNOWN} for
+   *     every instance if provisioning is not enabled, and for an instance whose read failed.
+   */
+  public Map<String, ClusterState> clusterStates(Collection<Instance> instances) {
+    Map<String, ClusterState> states = new ConcurrentHashMap<>();
+    if (!settings.enabled()) {
+      instances.forEach(instance -> states.put(instance.durableId(), ClusterState.UNKNOWN));
+      return states;
+    }
+
+    // The executor's close waits for every read
+    try (ExecutorService readers = Executors.newVirtualThreadPerTaskExecutor()) {
+      for (Instance instance : instances) {
+        readers.execute(() -> {
+          try {
+            states.put(instance.durableId(), cluster.state(instance));
+          } catch (RuntimeException e) {
+            LOG.log(System.Logger.Level.WARNING, "Unable to read the instance [" + instance.durableId() + "] from the cluster", e);
+            states.put(instance.durableId(), ClusterState.UNKNOWN);
+          }
+        });
+      }
+    }
+
+    return states;
+  }
+
+  /**
    * Deletes everything that {@link #provision(Organization, Deployment)} created for the instance, and then the
    * organization. Returns when all of it is gone. The data in the instance's database cannot be recovered.
    *

@@ -92,12 +92,19 @@ if [ -z "$CLIENT_SECRET" ]; then
   exit 1
 fi
 
+APP_API_KEY="$(sed -n 's/^app_api_key *= *"\(.*\)"$/\1/p' "$TFVARS")"
+if [ -z "$APP_API_KEY" ]; then
+  echo "No app_api_key in [$TFVARS]. Add one and apply src/main/fusionauth/terraform/production first." >&2
+  exit 1
+fi
+
 SETTINGS="$(mktemp)"
 trap 'rm -f "$SETTINGS"' EXIT
 cat > "$SETTINGS" << EOF
 DB_PASSWORD=$DB_PASSWORD
 DB_URL=jdbc:postgresql://$DB_ENDPOINT/$DATABASE?sslmode=require
 DB_USERNAME=$DATABASE
+FUSIONAUTH_APIKEY=$APP_API_KEY
 FUSIONAUTH_CLIENTID=878677c9-39bc-4a3b-9b65-5c6976caf905
 FUSIONAUTH_CLIENTSECRET=$CLIENT_SECRET
 FUSIONAUTH_ISSUER=https://auth.$DOMAIN

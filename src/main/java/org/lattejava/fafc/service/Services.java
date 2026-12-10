@@ -18,6 +18,7 @@ public class Services {
   private static OrganizationService organizationService;
   private static ProvisioningService provisioningService;
   private static TimesheetService timesheetService;
+  private static UserService userService;
 
   public static DatabaseService databaseService() {
     return databaseService;
@@ -32,7 +33,8 @@ public class Services {
     // uses it.
     databaseService = new DatabaseService(config);
     provisioningService = new ProvisioningService(config, databaseService);
-    deploymentService = new DeploymentService(databaseService, provisioningService);
+    userService = new UserService(config);
+    deploymentService = new DeploymentService(databaseService, provisioningService, userService);
     membershipService = new MembershipService(databaseService);
     organizationService = new OrganizationService(databaseService);
     timesheetService = new TimesheetService(TimesheetService.TIMESHEET);
@@ -58,10 +60,18 @@ public class Services {
     return timesheetService;
   }
 
+  public static UserService userService() {
+    return userService;
+  }
+
   public static void shutdown() {
     // Provisioning uses the database, so it stops first
     if (provisioningService != null) {
       provisioningService.close();
+    }
+
+    if (userService != null) {
+      userService.close();
     }
 
     if (databaseService != null) {

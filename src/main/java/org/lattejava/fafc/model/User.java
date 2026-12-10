@@ -11,8 +11,13 @@ import module java.base;
  */
 public record User(
     UUID userId,  // FusionAuth user UUID (sub claim)
-    String email  // primary identifier
+    String email, // primary identifier
+    boolean admin // whether the user is an admin of FusionAuth Free Cloud itself
 ) {
+  public User(UUID userId, String email) {
+    this(userId, email, false);
+  }
+
   public User {
     email = email != null ? email.trim().toLowerCase() : null;
   }

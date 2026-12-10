@@ -80,15 +80,20 @@ public class Main {
        .get("/costs", brochure::costs)
        .get("/health", this::health)
        .prefix("/account", account -> {
+         AdminController admin = new AdminController(oidc, templates);
          DeploymentController deployment = new DeploymentController(templates);
          HomeController home = new HomeController(oidc, templates);
          OrganizationController organizations = new OrganizationController(oidc, templates);
          OrganizationSecurity organizationSecurity = new OrganizationSecurity(oidc);
 
          // A user must have an organization to see anything but the form that creates one, and the organization's
-         // instance must be deployed for anything but the deployment progress.
+         // instance must be deployed for anything but the deployment progress. The admin pages need the admin role
+         // and no organization.
          account.install(oidc.authenticated())
                 .get("/", home::home, organizationSecurity.deployed())
+                .prefix("/admin", adminRoute ->
+                    adminRoute.install(oidc.authorized((_, jwt) -> UserService.isAdmin(jwt)))
+                              .get("/deployments/", admin::deployments))
                 .prefix("/deployment", deploymentRoute ->
                     deploymentRoute.install(organizationSecurity)
                                    .get("/progress", deployment::progress)

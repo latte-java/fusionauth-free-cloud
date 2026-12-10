@@ -5,7 +5,8 @@
   "apiKeys": [
     {
       "key": "#{ENV.KICKSTART_API_KEY}",
-      "description": "Unrestricted API key. Terraform configures FusionAuth with it. See src/main/fusionauth/terraform"
+      "description": "Unrestricted API key. Terraform configures FusionAuth with it. See src/main/fusionauth/terraform",
+      "keyManager": true
     }
   ]
 }

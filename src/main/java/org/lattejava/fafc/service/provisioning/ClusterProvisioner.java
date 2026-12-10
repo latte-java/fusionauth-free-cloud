@@ -123,6 +123,22 @@ public class ClusterProvisioner {
     }
   }
 
+  /**
+   * Reads what the cluster holds for the instance.
+   *
+   * @param instance The instance.
+   * @return {@link ClusterState#MISSING} if the cluster has no FusionAuth Deployment for the instance,
+   *     {@link ClusterState#RUNNING} if its pod is running and answers its status check, and
+   *     {@link ClusterState#NOT_READY} otherwise.
+   * @throws ProvisioningException If the cluster rejects the request or cannot be reached.
+   */
+  public ClusterState state(Instance instance) {
+    return kubernetes.get(deploymentPath(instance))
+                     .map(KubernetesDeploymentJSON::fromJSON)
+                     .map(deployment -> deployment.ready() ? ClusterState.RUNNING : ClusterState.NOT_READY)
+                     .orElse(ClusterState.MISSING);
+  }
+
   private String render(String name, Map<String, String> values) {
     String template = templates.computeIfAbsent(name, ClusterProvisioner::load);
     return PLACEHOLDER.matcher(template).replaceAll(match -> {

@@ -170,6 +170,17 @@ resource "fusionauth_application" "main" {
   }
 }
 
+# The account app stores only the ids of its users. It reads their emails with this key, which can do nothing else.
+resource "fusionauth_api_key" "app" {
+  key         = var.app_api_key
+  description = "The account app searches users with it, to show their emails to its admins."
+
+  permissions_endpoints {
+    endpoint = "/api/user/search"
+    post     = true
+  }
+}
+
 resource "fusionauth_application_role" "admin" {
   application_id = fusionauth_application.main.id
   name           = "admin"
@@ -196,6 +207,13 @@ resource "fusionauth_registration" "admin" {
   user_id        = fusionauth_user.admin.id
   application_id = local.fusionauth_application_id
   roles          = ["admin"]
+}
+
+# The same user is an admin of the account app, which lets it see the admin pages.
+resource "fusionauth_registration" "app_admin" {
+  user_id        = fusionauth_user.admin.id
+  application_id = fusionauth_application.main.id
+  roles          = [fusionauth_application_role.admin.name]
 }
 
 resource "fusionauth_user" "test" {

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 255     |
+| Brian  | 258     |
 | Daniel | 53      |
-| Claude | 417     |
+| Claude | 429     |
 
 ## 2026-12-07
 
@@ -141,7 +141,9 @@ All times are in minutes unless the column says seconds.
 | Person | Task                                 | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
 |--------|--------------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Brian  | Build time page without the estimate | 2        | 161        |                | 1       | 102             | 2               |                   |
-| **Brian total** |                             | 2        | 161        |                | 1       |                 |                 |                   |
-| **Claude total** |                            |          |            |                |         | 102             | 2               |                   |
+| Brian  | Admin deployments page               | 7        | 526        |                | 3       | 733             | 12              | 1                 |
+| **Brian total** |                             | 9        | 687        |                | 3       |                 |                 |                   |
+| **Claude total** |                            |          |            |                |         | 835             | 14              | 1                 |
 
 - Brian, Build time page without the estimate: Covers removing the FusionAuth team's estimate and the comparison from the build time page, its view, its tests, its share image, and the README. Counts the commit request as a message with no typed characters, because its text matches a button in the app. Claude's time on the commit is not counted.
+- Brian, Admin deployments page: Covers the admin page that lists the active deployments and checks each one against the EKS cluster, sending admins without an organization to it, the member emails read from FusionAuth with the app's own API key, the key manager setting on the local kickstart key, the production steps, and the request to land the branch. Counts the /complete-branch command as 16 typed characters and one reply as a message with no typed characters, because its text matches a button in the app. Leaves out the wait for Brian's answers to two questions. Claude's time landing the branch is not counted.

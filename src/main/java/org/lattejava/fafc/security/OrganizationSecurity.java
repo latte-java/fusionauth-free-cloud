@@ -10,12 +10,14 @@ import module org.lattejava.http;
 import module org.lattejava.web;
 
 /**
- * Requires the logged in user to belong to an organization. A user without one is sent to the form that creates one.
- * It must run after the OIDC authentication middleware.
+ * Requires the logged in user to belong to an organization. A user without one is sent to the form that creates one,
+ * unless the user is an admin, who is sent to the admin pages and so never has to create one. It must run after the
+ * OIDC authentication middleware.
  * <p>
  * {@link #deployed()} adds a second check, for pages that need the organization's instance to exist.
  */
 public class OrganizationSecurity implements Middleware {
+  public static final String ADMIN_PATH = "/account/admin/deployments/";
   public static final String DEPLOYMENT_PROGRESS_PATH = "/account/deployment/progress";
   public static final String HOME_PATH = "/account/";
   public static final String NEW_ORGANIZATION_PATH = "/account/organizations/new";
@@ -60,9 +62,10 @@ public class OrganizationSecurity implements Middleware {
   @Override
   public void handle(HTTPRequest req, HTTPResponse res, MiddlewareChain chain) throws Exception {
     // A user can belong to many organizations, but nothing lets them pick one yet. Use the first.
-    List<Organization> organizations = organizationService.listForUser(oidc.user());
+    User user = oidc.user();
+    List<Organization> organizations = organizationService.listForUser(user);
     if (organizations.isEmpty()) {
-      res.sendRedirect(NEW_ORGANIZATION_PATH, 303);
+      res.sendRedirect(user.admin() ? ADMIN_PATH : NEW_ORGANIZATION_PATH, 303);
       return;
     }
 

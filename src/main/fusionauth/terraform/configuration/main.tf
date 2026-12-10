@@ -30,6 +30,12 @@ variable "admin_password" {
   sensitive   = true
 }
 
+variable "app_api_key" {
+  description = "The API key that the account app reads the emails of its users with. The account app's fusionauth.apiKey setting must be the same."
+  type        = string
+  sensitive   = true
+}
+
 variable "app_url" {
   description = "Where the browser reaches the account app, without a trailing slash. The theme loads its images and fonts from here, and the application's redirect and logout URLs start with it."
   type        = string
