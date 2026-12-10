@@ -37,7 +37,7 @@ public class TimesheetServiceTest {
 
   @Test
   public void buildTime() {
-    // Use case: The view adds the rows up into totals, and compares the hours and the calendar days with the estimate.
+    // Use case: The view adds the rows up into totals.
     BuildTimeView view = new TimesheetService(file).buildTime();
     assertEquals(view.people(), List.of("Ann", "Bob"));
     assertEquals(view.peopleMinutes(), 85.0);
@@ -46,10 +46,6 @@ public class TimesheetServiceTest {
     assertEquals(view.claudeHours(), "1.7");
     assertEquals(view.totalHours(), "3.1");
     assertEquals(view.calendarDays(), 3);
-    assertEquals(view.hoursPercent(), "0.59");
-    assertEquals(view.hoursTimes(), "169");
-    assertEquals(view.calendarPercent(), "3.30");
-    assertEquals(view.calendarTimes(), "30");
   }
 
   @Test
@@ -90,9 +86,6 @@ public class TimesheetServiceTest {
     BuildTimeView view = new TimesheetService(file).buildTime();
     assertEquals(view.totalHours(), "0.0");
     assertEquals(view.calendarDays(), 0);
-    assertEquals(view.hoursTimes(), "0");
-    assertEquals(view.calendarTimes(), "0");
-    assertEquals(view.hoursPercent(), "0.00");
     assertEquals(view.days(), List.of());
     assertEquals(view.tasks(), List.of());
   }

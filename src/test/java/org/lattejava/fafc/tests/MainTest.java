@@ -41,7 +41,7 @@ public class MainTest extends BaseTest {
     BuildTimeView view = Services.timesheetService().buildTime();
     return new Object[][]{
         {"/", "home", "Your own FusionAuth, free in the cloud", "FusionAuth Free Cloud is your own hosted FusionAuth instance. It takes under a minute to get started. No servers to run, no credit card."},
-        {"/build-time", "build-time", "FusionAuth Free Cloud was built in " + view.totalHours() + " hours", "The whole system took " + view.totalHours() + " hours over " + view.calendarDays() + " days, by the timesheet. The FusionAuth team estimates 3 months."},
+        {"/build-time", "build-time", "FusionAuth Free Cloud was built in " + view.totalHours() + " hours", "The whole system took " + view.totalHours() + " hours over " + view.calendarDays() + " days, by the timesheet."},
         {"/costs", "costs", "What FusionAuth Free Cloud costs to run", "The fixed cost each month, the cost of each free customer, and a calculator to try your own numbers. All figures are estimates."}
     };
   }
@@ -89,7 +89,7 @@ public class MainTest extends BaseTest {
   @Test
   public void buildTime() {
     // Use case: The build time page is public, is kept out of search engines, and shows the totals of the timesheet
-    // next to the estimate it is compared with. The bars get their lengths from the script, since the content security
+    // with no estimate to compare them with. The bars get their lengths from the script, since the content security
     // policy blocks a style in the page.
     BuildTimeView view = Services.timesheetService().buildTime();
     var string = new StringBodyAsserter();
@@ -101,11 +101,10 @@ public class MainTest extends BaseTest {
                                     .contains("data-figure=\"people-hours\">" + view.peopleHours() + "</p>")
                                     .contains("data-figure=\"claude-hours\">" + view.claudeHours() + "</p>")
                                     .contains("data-figure=\"calendar-days\">" + view.calendarDays() + "</p>")
-                                    .contains("data-figure=\"hours-times\">" + view.hoursTimes() + "x</p>")
-                                    .contains("data-figure=\"calendar-times\">" + view.calendarTimes() + "x</p>")
-                                    .contains(">" + BuildTimeView.ESTIMATE_HOURS + " hours</span>")
                                     .contains(">" + view.tasks().getFirst().label() + "</p>")
-                                    .contains("data-bar-width=\"" + view.hoursPercent() + "\"")
+                                    .contains("data-bar-width=\"" + view.totals().getFirst().percent() + "\"")
+                                    .doesNotContain("FusionAuth team")
+                                    .doesNotContain("data-figure=\"hours-times\"")
                                     .contains("src=\"/static/js/BarChart-0.1.0.js\"")
                                     .doesNotContain("style=\""));
   }

@@ -7,23 +7,13 @@ package org.lattejava.fafc.model;
 import module java.base;
 
 /**
- * Data shown on the build time page: the time in the timesheet, by day and by task, next to the estimate of the
- * FusionAuth team.
+ * Data shown on the build time page: the time in the timesheet, by day, by task, and by person.
  */
 public record BuildTimeView(List<TimesheetEntry> entries) {
   /**
    * The name of Claude's part of a bar. It is always the last part.
    */
   public static final String CLAUDE = "Claude";
-
-  /**
-   * The estimate of the FusionAuth team, and what it comes to when a month is 13/3 weeks, a week is 5 days of 8 hours,
-   * and one engineer does the work.
-   */
-  public static final int ESTIMATE_MONTHS = 3;
-  public static final int ESTIMATE_WEEKS = 13;
-  public static final int ESTIMATE_CALENDAR_DAYS = ESTIMATE_WEEKS * 7;
-  public static final int ESTIMATE_HOURS = ESTIMATE_WEEKS * 5 * 8;
 
   private static final DateTimeFormatter DAY_FORMAT = DateTimeFormatter.ofPattern("EEE, MMM d", Locale.US);
 
@@ -39,10 +29,6 @@ public record BuildTimeView(List<TimesheetEntry> entries) {
     return whole > 0 ? String.format(Locale.US, "%.2f", part / whole * 100) : "0";
   }
 
-  private static String times(double big, double small) {
-    return small > 0 ? String.valueOf(Math.round(big / small)) : "0";
-  }
-
   /**
    * @return How many days the work ran over, from the first day in the timesheet to the last.
    */
@@ -53,14 +39,6 @@ public record BuildTimeView(List<TimesheetEntry> entries) {
 
     var dates = entries.stream().map(TimesheetEntry::date).sorted().toList();
     return ChronoUnit.DAYS.between(dates.getFirst(), dates.getLast()) + 1;
-  }
-
-  public String calendarPercent() {
-    return percent(calendarDays(), ESTIMATE_CALENDAR_DAYS);
-  }
-
-  public String calendarTimes() {
-    return times(ESTIMATE_CALENDAR_DAYS, calendarDays());
   }
 
   public String claudeHours() {
@@ -76,14 +54,6 @@ public record BuildTimeView(List<TimesheetEntry> entries) {
    */
   public List<Bar> days() {
     return bars(entry -> DAY_FORMAT.format(entry.date()));
-  }
-
-  public String hoursPercent() {
-    return percent(totalMinutes() / 60, ESTIMATE_HOURS);
-  }
-
-  public String hoursTimes() {
-    return times(ESTIMATE_HOURS, totalMinutes() / 60);
   }
 
   /**

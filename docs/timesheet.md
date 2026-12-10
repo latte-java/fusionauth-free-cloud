@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 254     |
+| Brian  | 255     |
 | Daniel | 53      |
-| Claude | 415     |
+| Claude | 417     |
 
 ## 2026-12-07
 
@@ -135,3 +135,13 @@ All times are in minutes unless the column says seconds.
 - Brian, Production account app: Covers deploying the account app to the cluster at the bare domain: the image repository, the manifests, the deploy script, the bare domain on the certificate, the app's CloudFront tenant, pointing the production FusionAuth theme at the bare domain, and the search for why CloudFront rejected new certificates, which ended when Brian chose the certificate in the console. Also covers the tunnel commands and the AWS profile for latte run. Counts only the typed line of a message with a pasted error. Includes Claude's work after a background wait ended. Leaves out the wait for Brian's answer to one question and a 10 minute background wait.
 - Brian, Timesheet request: Asked for the timesheet to be updated. Claude's time on the timesheet is not counted.
 - Brian, Host name auto-fill: Covers filling in the host name as the organization name is typed on the create organization form, leaving out characters a DNS name can't have, the walk-through checks for it, and the request to land the branch. Counts the /complete-branch command as 16 typed characters. Claude's time landing the branch is not counted.
+
+## 2026-12-10
+
+| Person | Task                                 | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|--------------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Build time page without the estimate | 2        | 161        |                | 1       | 102             | 2               |                   |
+| **Brian total** |                             | 2        | 161        |                | 1       |                 |                 |                   |
+| **Claude total** |                            |          |            |                |         | 102             | 2               |                   |
+
+- Brian, Build time page without the estimate: Covers removing the FusionAuth team's estimate and the comparison from the build time page, its view, its tests, its share image, and the README. Counts the commit request as a message with no typed characters, because its text matches a button in the app. Claude's time on the commit is not counted.

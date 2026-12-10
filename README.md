@@ -160,7 +160,7 @@ and the page that waits for the instance to be created is the third.
 | Path          | Needs a login | What it is                                                                  |
 |---------------|---------------|-----------------------------------------------------------------------------|
 | `/`           | No            | The brochure page. It tells a visitor what Free Cloud is and how to start   |
-| `/build-time` | No            | The time it took to build this system, from `docs/timesheet.csv`, next to the FusionAuth team's estimate |
+| `/build-time` | No            | The time it took to build this system, from `docs/timesheet.csv`            |
 | `/register`   | No            | Starts a registration at FusionAuth. A logged in user is sent to the account |
 | `/account/`   | Yes           | The account. A visitor that is not logged in is sent to the login page      |
 

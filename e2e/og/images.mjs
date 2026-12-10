@@ -28,7 +28,7 @@ async function figures(path, attribute, names) {
 }
 
 const cost = await figures('/costs', 'data-cost', ['baseMonthly', 'heroPod', 'heroPerCustomer', 'target', 'targetShort', 'heroTotal']);
-const build = await figures('/build-time', 'data-figure', ['total-hours', 'people-hours', 'claude-hours', 'calendar-days', 'hours-times']);
+const build = await figures('/build-time', 'data-figure', ['total-hours', 'people-hours', 'claude-hours', 'calendar-days']);
 
 const cards = {
   'home': {
@@ -52,9 +52,9 @@ const cards = {
   },
   'build-time': {
     kicker: 'FusionAuth Free Cloud · Build time',
-    headline: `Built in <b>${build['total-hours']} hours</b> over <b>${build['calendar-days']} days</b>. The estimate was <b>3 months</b>.`,
+    headline: `Built in <b>${build['total-hours']} hours</b> over <b>${build['calendar-days']} days</b>.`,
     stats: [
-      { value: build['hours-times'], label: 'Fewer working hours' },
+      { value: `${build['total-hours']} hours`, label: 'Total' },
       { value: `${build['people-hours']} hours`, label: 'People' },
       { value: `${build['claude-hours']} hours`, label: 'Claude' },
     ],
