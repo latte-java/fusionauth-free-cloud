@@ -1,7 +1,7 @@
 import { rmSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { API_KEY, APP, AUTH, EMAIL_DOMAIN, MAILPIT, PREFIX } from './env';
-import { sql } from './db';
+import { APP, AUTH, MAILPIT } from './env';
+import { cleanup } from './cleanup';
 
 async function answers(name: string, url: string, fix: string): Promise<void> {
   const status = await fetch(url).then((res) => res.status, () => 0);
@@ -10,9 +10,8 @@ async function answers(name: string, url: string, fix: string): Promise<void> {
   }
 }
 
-// Runs before the tests, not after, so the last run's organizations, users and screenshots stay around to look at.
-// It checks that the stack is up, then removes what earlier runs left in the app database and in FusionAuth:
-// everything whose cloud id or email starts with the e2e prefix.
+// Runs before the tests. It checks that the stack is up, then removes the last run's screenshots, and whatever a run
+// that was stopped early left behind (see cleanup.ts). The screenshots of the latest run stay around to look at.
 export default async function setup(): Promise<void> {
   // Node only trusts the mkcert root CA when it is named at startup, which `npm test` does.
   if (!process.env.NODE_EXTRA_CA_CERTS) {
@@ -25,15 +24,5 @@ export default async function setup(): Promise<void> {
 
   rmSync(fileURLToPath(new URL('../screenshots', import.meta.url)), { recursive: true, force: true });
 
-  // Members and deployments go with their organization.
-  sql(`DELETE FROM organizations WHERE cloud_id LIKE :'prefix' || '%';`, { prefix: PREFIX });
-
-  const headers = { Authorization: API_KEY, 'Content-Type': 'application/json' };
-  const res = await fetch(`${AUTH}/api/user/search?queryString=${encodeURIComponent(PREFIX)}&numberOfResults=200`, { headers });
-  const users = ((await res.json()) as { users?: { id: string; email?: string }[] }).users ?? [];
-  for (const user of users) {
-    if (user.email?.startsWith(PREFIX) && user.email.endsWith(EMAIL_DOMAIN)) {
-      await fetch(`${AUTH}/api/user/${user.id}?hardDelete=true`, { method: 'DELETE', headers });
-    }
-  }
+  await cleanup();
 }

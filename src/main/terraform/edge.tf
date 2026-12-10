@@ -131,6 +131,24 @@ resource "aws_cloudfront_function" "forwarded_host" {
   EOT
 }
 
+# FusionAuth's logout page loads /admin/single-logout in a hidden frame, and that answer is empty and has no content
+# type. The policy above adds nosniff to it, and Safari downloads a framed answer that has nosniff and no content type.
+# Naming a type stops the download.
+resource "aws_cloudfront_function" "content_type" {
+  name    = "${local.name}-content-type"
+  runtime = "cloudfront-js-2.0"
+
+  code = <<-EOT
+    function handler(event) {
+      var response = event.response;
+      if (!response.headers['content-type']) {
+        response.headers['content-type'] = {value: 'text/plain'};
+      }
+      return response;
+    }
+  EOT
+}
+
 resource "aws_cloudfront_vpc_origin" "alb" {
   vpc_origin_endpoint_config {
     name                   = local.name
@@ -181,6 +199,11 @@ resource "aws_cloudfront_multitenant_distribution" "main" {
     function_association {
       event_type   = "viewer-request"
       function_arn = aws_cloudfront_function.forwarded_host.arn
+    }
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.content_type.arn
     }
   }
 

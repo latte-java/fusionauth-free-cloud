@@ -1,8 +1,8 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { APP, AUTH, CLIENT_ID, EMAIL_DOMAIN, PREFIX } from '../lib/env';
-import { sql } from '../lib/db';
+import { APP, AUTH, CLIENT_ID, EMAIL_DOMAIN, INSTANCE_TIMEOUT, PREFIX, PROVISIONING } from '../lib/env';
+import { query, sql } from '../lib/db';
 import { clearMail, htmlView, waitForLink } from '../lib/mail';
 
 // The path a new Free Cloud user takes, walked in a real browser against the local stack: read the brochure page,
@@ -13,7 +13,7 @@ import { clearMail, htmlView, waitForLink } from '../lib/mail';
 const run = Date.now().toString(36);
 const cloudId = `${PREFIX}${run}`;
 const email = `${PREFIX}owner-${run}${EMAIL_DOMAIN}`;
-// Test-only passwords for the user this run creates. The user exists in the local FusionAuth until the next run.
+// Test-only passwords for the user this run creates. The user is deleted from the local FusionAuth when the run ends.
 const firstPassword = `First-${run}-Aa1!`;
 const secondPassword = `Second-${run}-Bb2!`;
 
@@ -65,8 +65,9 @@ async function logIn(page: Page, loginId: string, password: string): Promise<voi
   await page.locator('#submit-button').click();
 }
 
-test('register, choose a cloud id, log out and back in, forgot password', async ({ browser }) => {
+test('register, choose a cloud id, log out and back in, forgot password, delete the instance', async ({ browser }) => {
   await clearMail(email);
+  let password = firstPassword;
 
   // ---- A new person arrives at the app and sees the brochure page without logging in.
   const owner = await person(browser, 'owner');
@@ -137,13 +138,20 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await expect(owner.page.getByText(cloudId)).toBeVisible();
   await shot(owner.page, 'deployment-progress');
 
-  // ---- Nothing creates the instance yet, so the walk-through moves the deployment along itself. The page polls the
-  // status and goes to the account home on its own once the deployment is done.
-  sql(`UPDATE deployments SET state = 'STARTING_FUSIONAUTH' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
-  await expect.soft(owner.page.locator('[data-state="STARTING_FUSIONAUTH"]'), 'the page follows the deployment').not.toHaveClass(/is-pending/);
-  await shot(owner.page, 'deployment-progress-later');
-  sql(`UPDATE deployments SET state = 'DONE' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
-  await expect(owner.page).toHaveURL(`${APP}/account/`);
+  // ---- The page polls the status and goes to the account home on its own once the deployment is done. When the
+  // app's provisioning is on, the app creates a real instance and the walk-through waits for it. When it is off,
+  // nothing creates the instance, so the walk-through moves the deployment along itself.
+  if (PROVISIONING) {
+    await expect.soft(owner.page.locator('[data-state="STARTING_FUSIONAUTH"]'), 'the page follows the deployment').not.toHaveClass(/is-pending/, { timeout: INSTANCE_TIMEOUT });
+    await shot(owner.page, 'deployment-progress-later');
+    await expect(owner.page, 'the app creates the instance. It needs AWS credentials for that').toHaveURL(`${APP}/account/`, { timeout: INSTANCE_TIMEOUT });
+  } else {
+    sql(`UPDATE deployments SET state = 'STARTING_FUSIONAUTH' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
+    await expect.soft(owner.page.locator('[data-state="STARTING_FUSIONAUTH"]'), 'the page follows the deployment').not.toHaveClass(/is-pending/);
+    await shot(owner.page, 'deployment-progress-later');
+    sql(`UPDATE deployments SET state = 'DONE' WHERE organization_id = (SELECT id FROM organizations WHERE cloud_id = :'cloudId');`, { cloudId });
+    await expect(owner.page).toHaveURL(`${APP}/account/`);
+  }
   await expect(owner.page.getByText(cloudId).first()).toBeVisible();
   await shot(owner.page, 'account-home');
 
@@ -191,6 +199,7 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
     await owner.page.locator('#password').fill(secondPassword);
     await owner.page.locator('#passwordConfirm').fill(secondPassword);
     await owner.page.locator('form[action$="/password/change"] button:not([type="button"])').click();
+    password = secondPassword;
     await owner.page.waitForLoadState('networkidle');
     await shot(owner.page, 'after-password-change');
     if (owner.page.url().includes('/oauth2/authorize')) {
@@ -224,6 +233,23 @@ test('register, choose a cloud id, log out and back in, forgot password', async 
   await shot(owner.page, 'mobile-login');
   await owner.page.getByRole('link', { name: 'Register now' }).click();
   await shot(owner.page, 'mobile-register');
+
+  // ---- The owner deletes the instance, so the run leaves nothing behind. With provisioning on, the app deletes the
+  // real instance first, and the page waits for it. Then the owner has no organization, and is sent to the form that
+  // creates one.
+  await owner.page.setViewportSize({ width: 1280, height: 800 });
+  await owner.page.goto(`${APP}/account/`);
+  await logIn(owner.page, email, password);
+  await expect(owner.page).toHaveURL(`${APP}/account/`);
+  owner.page.once('dialog', (dialog) => dialog.accept());
+  await owner.page.getByRole('button', { name: 'Delete instance' }).click();
+  if (PROVISIONING) {
+    await expect.soft(owner.page.getByRole('heading', { level: 1 }), 'the page shows that the instance is being deleted').toHaveText('Deleting your instance');
+    await shot(owner.page, 'deployment-deleting');
+  }
+  await expect(owner.page, 'the app deletes the instance and the organization').toHaveURL(`${APP}/account/organizations/new`, { timeout: INSTANCE_TIMEOUT });
+  await shot(owner.page, 'after-delete');
+  expect.soft(query(`SELECT cloud_id FROM organizations WHERE cloud_id = :'cloudId';`, { cloudId }), 'the organization is gone').toEqual([]);
 
   expect.soft(problems, 'no script errors, console errors or 5xx responses along the way').toEqual([]);
 });
