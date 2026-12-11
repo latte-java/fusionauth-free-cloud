@@ -214,6 +214,32 @@ configuration need no Node.
   the theme's classes.
 - A changed theme stylesheet reaches a running FusionAuth with `latte fusionauth`.
 
+### FusionAuth admin UI
+
+The admin UI of FusionAuth is restyled to look like the app. The work is done in a copy of FusionAuth in `.fusionauth`,
+which is not committed, because the templates are FusionAuth's.
+
+| Part                            | Where                                                                          |
+|---------------------------------|--------------------------------------------------------------------------------|
+| The copy of FusionAuth          | `.fusionauth`, the extracted `fusionauth-app-1.70.1.zip`                       |
+| The templates                   | `.fusionauth/fusionauth-app/web/templates` and `web/control-templates`         |
+| FusionAuth's shipped stylesheet | `.fusionauth/original/fusionauth-admin.css`, an untouched copy                 |
+| The Tailwind input              | `src/main/tailwind/admin.css`                                                  |
+| The built stylesheet            | `.fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css`   |
+
+| Task                              | Command, in `src/main/tailwind` |
+|-----------------------------------|---------------------------------|
+| Build the admin stylesheet once   | `npm run build:admin`           |
+| Rebuild on every template change  | `npm run watch:admin`           |
+| Start this FusionAuth             | `.fusionauth/fusionauth-app/bin/start.sh`, from the project root |
+
+- FusionAuth ships its stylesheet built, without its Tailwind project. `admin.css` starts from the shipped file and
+  adds the classes the templates use, the app's font, colors and shadows, and a few plain rules.
+- The watcher does not see a change to `admin.css` itself. Restart it, or run `npm run build:admin`.
+- This FusionAuth runs at `http://localhost:9011` on the local PostgreSQL database `fusionauth_admin_ui`. Its settings
+  are in `.fusionauth/config/fusionauth.properties`.
+- The Inter fonts and the brand pattern are copied from `web/static` into `.fusionauth/fusionauth-app/web/static`.
+
 ## Targets
 
 | Task                         | Command               |
@@ -290,6 +316,7 @@ Set these in the environment or in `~/.config/latte/fusionauth-free-cloud/config
 | Setting                                        | Value                                                        |
 |------------------------------------------------|--------------------------------------------------------------|
 | `provisioning.enabled`                         | `true`                                                       |
+| `provisioning.apiKey.secretARN`                | Output `api_key_secret_arn`. The key that encrypts each instance's API key in the `deployments` table is read from this secret |
 | `provisioning.aws.region`                      | `us-east-2`                                                  |
 | `provisioning.cloudfront.connectionGroupId`    | Output `connection_group_id`                                 |
 | `provisioning.cloudfront.distributionId`       | Output `distribution_id`                                     |
@@ -301,10 +328,15 @@ Set these in the environment or in `~/.config/latte/fusionauth-free-cloud/config
 | `provisioning.kubernetes.url`                  | Output `cluster_endpoint`                                    |
 | `provisioning.route53.zoneId`                  | Output `zone_id`                                             |
 
+Provisioning also uses `fusionauth.apiKey` and `fusionauth.issuer`. The app creates one application in that FusionAuth
+for each instance, and registers the members of the organization with it. The members log in to their instance with
+it. See `docs/design/2026-12-11-instance-login-design.md`.
+
 Optional settings:
 
 | Setting                                    | Default                | Purpose                                             |
 |--------------------------------------------|------------------------|-----------------------------------------------------|
+| `provisioning.apiKey.encryptionKey`        | None                   | The key that encrypts each instance's API key, when no secret is named: 32 random bytes as Base64. For a local run |
 | `provisioning.claimSeconds`                | `120`                  | How long an app process keeps its claim on an instance without renewing it. If the process stops, another one takes the work over after this long |
 | `provisioning.database.instanceURL`        | `provisioning.database.url` | The JDBC URL that instances use to reach the database server. Set it when the app reaches the server at another address, such as a tunnel |
 | `provisioning.database.username`, `provisioning.database.password` | None | The admin login, when no secret is named. For a local PostgreSQL |

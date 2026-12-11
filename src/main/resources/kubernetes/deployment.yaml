@@ -51,6 +51,28 @@ spec:
               value: production
             - name: FUSIONAUTH_APP_SILENT_MODE
               value: "true"
+            # Runs once, on an empty database. It creates the API key, the first admin and the identity provider
+            - name: FUSIONAUTH_APP_KICKSTART_FILE
+              value: /usr/local/fusionauth/kickstart/kickstart.json
+            - name: KICKSTART_ACCOUNT_URL
+              value: "{{accountURL}}"
+            - name: KICKSTART_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: admin-email
+            - name: KICKSTART_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: api-key
+            - name: KICKSTART_CLIENT_ID
+              value: "{{clientId}}"
+            - name: KICKSTART_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: client-secret
             - name: FUSIONAUTH_APP_MEMORY
               value: 96M
             # Returns freed native memory to the OS on a timer, and uses the lighter JIT compiler
@@ -89,3 +111,11 @@ spec:
             capabilities:
               drop:
                 - ALL
+          volumeMounts:
+            - name: kickstart
+              mountPath: /usr/local/fusionauth/kickstart
+              readOnly: true
+      volumes:
+        - name: kickstart
+          configMap:
+            name: fusionauth-kickstart

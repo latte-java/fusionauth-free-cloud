@@ -29,7 +29,7 @@ public class HomeController {
     LocalDate created = LocalDate.ofInstant(organization.createdAt(), ZoneOffset.UTC);
     templates.html("pages/home.jte", req, res,
         Map.of(
-            "view", new HomeView(user, organization.cloudId(), created, membershipService.isOwner(organization.id(), user))
+            "view", new HomeView(user, organization.cloudId(), created, membershipService.isOwner(organization.id(), user), req.getParameter("repair"))
         )
     );
   }

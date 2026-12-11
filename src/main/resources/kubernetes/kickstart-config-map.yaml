@@ -1,0 +1,63 @@
+# The kickstart file, which FusionAuth runs once, when it first starts on an empty database. It is the same for every
+# instance, and reads the instance's own values from the pod's variables. It holds no secret.
+#
+# The API key comes first, so that the account app can still reach the instance if a later request fails. The user is
+# created without a password, because they log in through the identity provider.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: fusionauth-kickstart
+  namespace: "{{namespace}}"
+data:
+  kickstart.json: |
+    {
+      "apiKeys": [
+        {
+          "key": "#{ENV.KICKSTART_API_KEY}",
+          "description": "FusionAuth Free Cloud uses this key to set up and repair the login of this instance. Do not delete it."
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "/api/user/registration",
+          "body": {
+            "user": {
+              "email": "#{ENV.KICKSTART_ADMIN_EMAIL}"
+            },
+            "registration": {
+              "applicationId": "{{adminApplicationId}}",
+              "roles": ["admin"]
+            },
+            "skipVerification": true
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/api/identity-provider/{{identityProviderId}}",
+          "body": {
+            "identityProvider": {
+              "type": "OpenIDConnect",
+              "name": "FusionAuth Free Cloud",
+              "enabled": true,
+              "buttonText": "Log in with FusionAuth Free Cloud",
+              "linkingStrategy": "LinkByEmailForExistingUser",
+              "oauth2": {
+                "authorization_endpoint": "#{ENV.KICKSTART_ACCOUNT_URL}/oauth2/authorize",
+                "token_endpoint": "#{ENV.KICKSTART_ACCOUNT_URL}/oauth2/token",
+                "userinfo_endpoint": "#{ENV.KICKSTART_ACCOUNT_URL}/oauth2/userinfo",
+                "client_id": "#{ENV.KICKSTART_CLIENT_ID}",
+                "client_secret": "#{ENV.KICKSTART_CLIENT_SECRET}",
+                "scope": "openid email"
+              },
+              "applicationConfiguration": {
+                "{{adminApplicationId}}": {
+                  "enabled": true,
+                  "createRegistration": false
+                }
+              }
+            }
+          }
+        }
+      ]
+    }

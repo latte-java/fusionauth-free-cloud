@@ -158,7 +158,10 @@ public class DeploymentServiceTest extends BaseTest {
   // A provisioning service whose cluster and AWS services are the fake cloud.
   private ProvisioningService provisioning(String url) {
     Properties properties = new Properties();
+    properties.setProperty("fusionauth.apiKey", main.config.get("fusionauth.apiKey"));
+    properties.setProperty("fusionauth.issuer", main.config.get("fusionauth.issuer"));
     properties.setProperty("provisioning.enabled", "true");
+    properties.setProperty("provisioning.apiKey.encryptionKey", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
     properties.setProperty("provisioning.aws.endpoint", url);
     properties.setProperty("provisioning.aws.region", "us-east-2");
     properties.setProperty("provisioning.cloudfront.connectionGroupId", "cg_test");
@@ -167,6 +170,7 @@ public class DeploymentServiceTest extends BaseTest {
     properties.setProperty("provisioning.database.url", main.config.get("db.url"));
     properties.setProperty("provisioning.database.username", main.config.get("db.username"));
     properties.setProperty("provisioning.fusionauth.image", "123456789012.dkr.ecr.us-east-2.amazonaws.com/fusionauth/fusionauth-app:1.70.1");
+    properties.setProperty("provisioning.instance.url", url);
     properties.setProperty("provisioning.kubernetes.cluster", "fafc");
     properties.setProperty("provisioning.kubernetes.url", url);
     properties.setProperty("provisioning.route53.zoneId", "Z0123456789TEST");
@@ -177,7 +181,7 @@ public class DeploymentServiceTest extends BaseTest {
         properties.store(writer, null);
       }
 
-      ProvisioningService provisioning = new ProvisioningService(new Configuration(file), db);
+      ProvisioningService provisioning = new ProvisioningService(new Configuration(file), db, Services.userService());
       Files.delete(file);
       return provisioning;
     } catch (IOException e) {

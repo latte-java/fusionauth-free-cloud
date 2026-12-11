@@ -61,6 +61,20 @@ public class DeploymentService {
   }
 
   /**
+   * Repairs how the members of the organization log in to its instance. See
+   * {@link ProvisioningService#repairLogin(Organization)}. If provisioning is off, there is no instance to repair,
+   * and this does nothing.
+   *
+   * @param organization The organization.
+   * @throws ProvisioningException If the login cannot be repaired.
+   */
+  public void repairLogin(Organization organization) {
+    if (provisioningService.enabled()) {
+      provisioningService.repairLogin(organization);
+    }
+  }
+
+  /**
    * Lists every deployment that is done, and so has an instance that should be running, with what the EKS cluster
    * holds for it and the emails of the organization's members. The cluster and FusionAuth are asked on every call.
    *

@@ -17,6 +17,10 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.75"
     }
+    random = {
+      source  = "hashicorp/random"
+      version = "~> 3.7"
+    }
   }
 }
 
@@ -108,6 +112,11 @@ output "app_ecr_repository_url" {
 
 output "ecr_repository_url" {
   value = aws_ecr_repository.fusionauth.repository_url
+}
+
+output "api_key_secret_arn" {
+  description = "The key that encrypts each instance's API key. The setting provisioning.apiKey.secretARN."
+  value       = aws_secretsmanager_secret.api_key_encryption.arn
 }
 
 output "db_endpoint" {

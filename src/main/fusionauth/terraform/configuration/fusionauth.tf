@@ -170,10 +170,27 @@ resource "fusionauth_application" "main" {
   }
 }
 
-# The account app stores only the ids of its users. It reads their emails with this key, which can do nothing else.
+# The account app stores only the ids of its users, and reads their emails with this key. It also creates one
+# application for each customer instance, which the instance's identity provider logs in with, and registers the
+# members of the organization with that application. The key can do nothing else.
 resource "fusionauth_api_key" "app" {
   key         = var.app_api_key
-  description = "The account app searches users with it, to show their emails to its admins."
+  description = "The account app reads emails with it, and manages the application and registrations of each instance."
+
+  permissions_endpoints {
+    endpoint = "/api/application"
+    delete   = true
+    get      = true
+    post     = true
+    put      = true
+  }
+
+  permissions_endpoints {
+    endpoint = "/api/user/registration"
+    delete   = true
+    get      = true
+    post     = true
+  }
 
   permissions_endpoints {
     endpoint = "/api/user/search"

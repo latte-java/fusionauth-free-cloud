@@ -143,6 +143,19 @@ public class DatabaseService {
               .fetchOptional(DatabaseService::toDeployment);
   }
 
+  /**
+   * @param organizationId The organization of the deployment.
+   * @return The stored API key of the organization's instance, which is encrypted. Empty if the organization has no
+   *     deployment, or the deployment has no key yet.
+   */
+  public Optional<String> findDeploymentAPIKey(UUID organizationId) {
+    return dsl.select(DEPLOYMENTS.API_KEY)
+              .from(DEPLOYMENTS)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .and(DEPLOYMENTS.API_KEY.isNotNull())
+              .fetchOptional(DEPLOYMENTS.API_KEY);
+  }
+
   public Optional<Member> findMember(UUID organizationId, UUID userId) {
     return dsl.selectFrom(MEMBERS)
               .where(MEMBERS.ORGANIZATION_ID.eq(organizationId))
@@ -160,6 +173,22 @@ public class DatabaseService {
     return dsl.selectFrom(ORGANIZATIONS)
               .where(ORGANIZATIONS.CLOUD_ID.eq(cloudId))
               .fetchOptional(DatabaseService::toOrganization);
+  }
+
+  /**
+   * Stores the API key of the organization's instance, unless the deployment already has one. The key in the instance
+   * can never be replaced, so the first one stored is kept.
+   *
+   * @param organizationId The organization of the deployment.
+   * @param apiKey         The encrypted API key.
+   * @return True if the key was stored. False if the deployment already had a key, or does not exist.
+   */
+  public boolean initializeDeploymentAPIKey(UUID organizationId, String apiKey) {
+    return dsl.update(DEPLOYMENTS)
+              .set(DEPLOYMENTS.API_KEY, apiKey)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .and(DEPLOYMENTS.API_KEY.isNull())
+              .execute() == 1;
   }
 
   public void insertDeployment(Deployment deployment) {

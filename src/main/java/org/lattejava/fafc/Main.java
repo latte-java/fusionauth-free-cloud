@@ -81,7 +81,7 @@ public class Main {
        .get("/health", this::health)
        .prefix("/account", account -> {
          AdminController admin = new AdminController(oidc, templates);
-         DeploymentController deployment = new DeploymentController(templates);
+         DeploymentController deployment = new DeploymentController(oidc, templates);
          HomeController home = new HomeController(oidc, templates);
          OrganizationController organizations = new OrganizationController(oidc, templates);
          OrganizationSecurity organizationSecurity = new OrganizationSecurity(oidc);
@@ -97,6 +97,7 @@ public class Main {
                 .prefix("/deployment", deploymentRoute ->
                     deploymentRoute.install(organizationSecurity)
                                    .get("/progress", deployment::progress)
+                                   .post("/repair-login", deployment::repairLogin, organizationSecurity.deployed())
                                    .get("/status", deployment::status))
                 .prefix("/organizations", organizationsRoute ->
                     organizationsRoute.post("/delete", organizations::delete, organizationSecurity.deployed())

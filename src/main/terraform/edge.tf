@@ -120,12 +120,28 @@ resource "aws_cloudfront_function" "forwarded_host" {
   name    = "${local.name}-forwarded-host"
   runtime = "cloudfront-js-2.0"
 
+  # The second half of the login from the account home page. See content_type below for the first half.
+  #
+  # FusionAuth's admin pages start their own login and do not pass an idp_hint on. When the browser has the cookie
+  # that content_type set, the hint is added here to the login request of the admin application, and FusionAuth then
+  # sends the browser straight to that identity provider, with no login page.
   code = <<-EOT
+    var ADMIN_CLIENT_ID = '3c219e58-ed0e-4b18-ad48-f4f92793ae32';
+    var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
     function handler(event) {
       var request = event.request;
       var host = request.headers.host.value;
       request.headers['x-forwarded-host'] = {value: host};
       request.headers['x-forwarded-server'] = {value: host};
+
+      var query = request.querystring;
+      var cookie = request.cookies['fafc-idp-hint'];
+      if (request.uri === '/oauth2/authorize' && cookie && UUID.test(cookie.value) && !query.idp_hint &&
+          query.client_id && query.client_id.value === ADMIN_CLIENT_ID) {
+        query.idp_hint = {value: cookie.value};
+      }
+
       return request;
     }
   EOT
@@ -138,12 +154,28 @@ resource "aws_cloudfront_function" "content_type" {
   name    = "${local.name}-content-type"
   runtime = "cloudfront-js-2.0"
 
+  # It is also the first half of the login from the account home page, whose "Go to your instance" button links to
+  # /admin/?idp_hint=<provider id>. The hint is kept in a cookie for one minute, and only for the login request, where
+  # forwarded_host above reads it.
   code = <<-EOT
+    var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
     function handler(event) {
+      var request = event.request;
       var response = event.response;
       if (!response.headers['content-type']) {
         response.headers['content-type'] = {value: 'text/plain'};
       }
+
+      var hint = request.querystring.idp_hint;
+      if (request.uri === '/admin/' && hint && UUID.test(hint.value)) {
+        response.cookies = response.cookies || {};
+        response.cookies['fafc-idp-hint'] = {
+          value: hint.value,
+          attributes: 'Max-Age=60; Path=/oauth2/authorize; Secure; HttpOnly; SameSite=Lax'
+        };
+      }
+
       return response;
     }
   EOT

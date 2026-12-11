@@ -12,6 +12,13 @@ import org.lattejava.web.Configuration;
  * The {@code provisioning.*} settings, which say where instances are created. None of them belong in the project's
  * own configuration file, because they name one AWS account.
  *
+ * @param accountAPIKey          The API key of the account FusionAuth, which creates the application of each instance
+ *                               and registers the members with it.
+ * @param accountURL             The address of the account FusionAuth, without a slash at the end. The identity
+ *                               provider of each instance points at it.
+ * @param apiKeyEncryptionKey    The key that encrypts the stored API keys of the instances, when no secret is named:
+ *                               32 bytes as Base64.
+ * @param apiKeySecretARN        The Secrets Manager secret that holds that key. Null uses the encryption key setting.
  * @param awsEndpoint            Replaces the endpoint of every AWS service. Only tests set it.
  * @param awsRegion              The region of the cluster, the database, and the admin secret.
  * @param certificateAuthority   The cluster's certificate authority, as EKS reports it: a Base64 encoded PEM file.
@@ -33,6 +40,8 @@ import org.lattejava.web.Configuration;
  * @param gatewayName            The gateway that routes to the instances. Null creates no route.
  * @param gatewayNamespace       The namespace of the gateway's pods, the only ones allowed to call an instance.
  * @param image                  The FusionAuth image, with a version tag.
+ * @param instanceURL            Replaces the address of every instance in the calls that the app makes to them. Only
+ *                               tests set it.
  * @param kubernetesURL          The URL of the cluster's API.
  * @param pollInterval           How long to wait between checks of something that is not ready.
  * @param retryInterval          How often to look for instances whose creation or deletion has stopped, and how long
@@ -42,6 +51,10 @@ import org.lattejava.web.Configuration;
  * @param zoneId                 The Route 53 hosted zone of the domain.
  */
 public record ProvisioningSettings(
+    String accountAPIKey,
+    String accountURL,
+    String apiKeyEncryptionKey,
+    String apiKeySecretARN,
     URI awsEndpoint,
     String awsRegion,
     String certificateAuthority,
@@ -58,6 +71,7 @@ public record ProvisioningSettings(
     String gatewayName,
     String gatewayNamespace,
     String image,
+    String instanceURL,
     String kubernetesURL,
     Duration pollInterval,
     Duration retryInterval,
@@ -72,6 +86,8 @@ public record ProvisioningSettings(
   public static final int DEFAULT_TIMEOUT_SECONDS = 900;
   public static final String DEFAULT_VPC_CIDR = "10.0.0.0/16";
   public static final List<String> REQUIRED = List.of(
+      "fusionauth.apiKey",
+      "fusionauth.issuer",
       "provisioning.aws.region",
       "provisioning.cloudfront.connectionGroupId",
       "provisioning.cloudfront.distributionId",
@@ -91,7 +107,7 @@ public record ProvisioningSettings(
    */
   public static ProvisioningSettings from(Configuration config) {
     if (!config.getBoolean("provisioning.enabled", false)) {
-      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null);
+      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null, null);
     }
 
     List<String> missing = new ArrayList<>();
@@ -109,6 +125,13 @@ public record ProvisioningSettings(
       missing.add("provisioning.database.secretARN, or both provisioning.database.username and provisioning.database.password");
     }
 
+    // The key that encrypts the instances' API keys comes from a secret too, or from a setting
+    String apiKeySecretARN = value(config, "provisioning.apiKey.secretARN");
+    String apiKeyEncryptionKey = value(config, "provisioning.apiKey.encryptionKey");
+    if (apiKeySecretARN == null && apiKeyEncryptionKey == null) {
+      missing.add("provisioning.apiKey.secretARN, or provisioning.apiKey.encryptionKey");
+    }
+
     if (!missing.isEmpty()) {
       throw new IllegalStateException("Missing required configuration settings [" + String.join(", ", missing) + "]");
     }
@@ -118,7 +141,12 @@ public record ProvisioningSettings(
     int retryInterval = positive(config, "provisioning.retryIntervalMilliseconds", DEFAULT_RETRY_INTERVAL_MILLISECONDS);
     int timeout = positive(config, "provisioning.timeoutSeconds", DEFAULT_TIMEOUT_SECONDS);
     String endpoint = value(config, "provisioning.aws.endpoint");
+    String issuer = value(config, "fusionauth.issuer");
     return new ProvisioningSettings(
+        value(config, "fusionauth.apiKey"),
+        issuer.endsWith("/") ? issuer.substring(0, issuer.length() - 1) : issuer,
+        apiKeyEncryptionKey,
+        apiKeySecretARN,
         endpoint != null ? URI.create(endpoint) : null,
         value(config, "provisioning.aws.region"),
         value(config, "provisioning.kubernetes.certificateAuthority"),
@@ -135,6 +163,7 @@ public record ProvisioningSettings(
         value(config, "provisioning.kubernetes.gatewayName"),
         Objects.requireNonNullElse(value(config, "provisioning.kubernetes.gatewayNamespace"), DEFAULT_GATEWAY_NAMESPACE),
         value(config, "provisioning.fusionauth.image"),
+        value(config, "provisioning.instance.url"),
         value(config, "provisioning.kubernetes.url"),
         Duration.ofMillis(pollInterval),
         Duration.ofMillis(retryInterval),
@@ -160,7 +189,7 @@ public record ProvisioningSettings(
   }
 
   /**
-   * Leaves out the admin password.
+   * Leaves out the admin password and the keys.
    */
   @Override
   public String toString() {

@@ -146,10 +146,26 @@ public class MainTest extends BaseTest {
                                     .contains("test@fusionauth.io")
                                     .contains("https://home-test.fusionauth-free.cloud")
                                     .contains(created)
+                                    .contains("<a href=\"https://home-test.fusionauth-free.cloud/admin/?idp_hint=9bc29c91-3a00-43f6-8ecf-1cf18d23fb78\" target=\"_blank\" rel=\"noopener\"")
                                     .contains("Go to your instance")
+                                    .contains("<form method=\"post\" action=\"/account/deployment/repair-login\">")
+                                    .doesNotContain("The login was repaired.")
+                                    .doesNotContain("The login could not be repaired.")
                                     .contains("<form method=\"post\" action=\"/account/organizations/delete\" data-confirm=\"Delete the instance home-test.fusionauth-free.cloud? Everything stored in it is deleted and cannot be recovered.\">")
                                     .contains("Delete instance")
                                     .contains("<script src=\"/static/js/ConfirmSubmit-0.1.0.js\"></script>"));
+  }
+
+  @Test(dataProvider = "repairResults")
+  public void home_repairResult(String result, String shown, String notShown) throws Exception {
+    // Use case: After a repair of the login, the account home page says how it ended. Any other value says nothing.
+    var string = new StringBodyAsserter();
+    oidc.login("test@fusionauth.io", "password");
+    createOrganization("home-test", DeploymentState.DONE);
+
+    test.get("/account/?repair=" + result)
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains(shown).doesNotContain(notShown));
   }
 
   @Test
@@ -164,6 +180,8 @@ public class MainTest extends BaseTest {
     test.get("/account/")
         .assertStatus(200)
         .assertBodyAs(string, s -> s.contains("Go to your instance")
+                                    .contains("/admin/?idp_hint=")
+                                    .doesNotContain("/account/deployment/repair-login")
                                     .doesNotContain("/account/organizations/delete")
                                     .doesNotContain("Delete instance"));
   }
@@ -251,6 +269,16 @@ public class MainTest extends BaseTest {
     test.get(path)
         .assertStatus(200)
         .assertResponse(response -> assertEquals(response.headers().firstValue("Access-Control-Allow-Origin").orElse(null), font ? "*" : null));
+  }
+
+  @DataProvider
+  public Object[][] repairResults() {
+    return new Object[][]{
+        {"done", "The login was repaired.", "The login could not be repaired."},
+        {"failed", "The login could not be repaired.", "The login was repaired."},
+        {"other", "Repair login", "The login was repaired."},
+        {"other", "Repair login", "The login could not be repaired."}
+    };
   }
 
   @DataProvider

@@ -172,6 +172,7 @@ function handler(event) {
 }
 ```
 
+- The same function, and the viewer-response function, also carry the `idp_hint` of the "Go to your instance" link to FusionAuth's login request. See section 7.1 of `2026-12-11-instance-login-design.md`.
 - The function always overwrites `X-Forwarded-Host`. A client cannot inject a host name into FusionAuth links.
 - The gateway must pass all `X-Forwarded-*` headers through unchanged.
 - FusionAuth's trusted proxy list must cover the VPC CIDR and CloudFront, so it reads the client IP from `X-Forwarded-For`.
@@ -283,6 +284,8 @@ All are created in one namespace per customer, `fa-<durableId>`.
 | HTTPRoute      | Host `<durableId>.origin.fusionauth-free.cloud` to the Service                          |
 | NetworkPolicy  | See section 5.4                                                                       |
 | Secret         | Database password. The account app creates the password and stores it nowhere else    |
+| Secret         | `fusionauth-kickstart`: the first admin's email, the instance's API key, and the client secret of the instance's application in the account FusionAuth |
+| ConfigMap      | `fusionauth-kickstart`: the kickstart file, which reads its values from the pod's environment |
 | ResourceQuota  | Caps what the namespace can use                                                       |
 
 Probes use `GET /api/status` on port 9011.
@@ -303,6 +306,10 @@ Probes use `GET /api/status` on port 9011.
 | `FUSIONAUTH_APP_MEMORY`       | `96M`                                                              |
 | `FUSIONAUTH_APP_ADDITIONAL_JAVA_ARGS` | `-XX:TrimNativeHeapInterval=60000 -XX:TieredStopAtLevel=1` |
 | `MALLOC_ARENA_MAX`            | `2`                                                                |
+| `FUSIONAUTH_APP_KICKSTART_FILE` | `/usr/local/fusionauth/kickstart/kickstart.json`, mounted from the ConfigMap |
+| `KICKSTART_ACCOUNT_URL`       | The address of the account FusionAuth                              |
+| `KICKSTART_CLIENT_ID`         | The id of the organization, which is the id of its application in the account FusionAuth |
+| `KICKSTART_ADMIN_EMAIL`, `KICKSTART_API_KEY`, `KICKSTART_CLIENT_SECRET` | From the kickstart Secret |
 
 | Resource | Request | Limit   |
 |----------|---------|---------|
@@ -312,6 +319,7 @@ Probes use `GET /api/status` on port 9011.
 - `DATABASE_URL` is the RDS endpoint. Nothing sits between the pod and RDS.
 - Section 6.3 explains the three pool values.
 - No root database credentials are given to the pods.
+- FusionAuth runs the kickstart file once, when its database is empty. `2026-12-11-instance-login-design.md` covers what it creates.
 
 ### 5.4 Pod isolation
 
@@ -417,6 +425,7 @@ sequenceDiagram
   participant A as Account app
   participant SM as Secrets Manager
   participant DB as RDS
+  participant FA as Account FusionAuth
   participant K as EKS API
   participant CF as CloudFront
   participant R53 as Route 53
@@ -426,7 +435,9 @@ sequenceDiagram
   A->>CF: CreateDistributionTenant, domains q7x2m4k9.durable.fusionauth-free.cloud and acme.fusionauth-free.cloud, durableId = q7x2m4k9
   A->>SM: Read the RDS admin login
   A->>DB: Create role and database fa_q7x2m4k9
-  A->>K: Create namespace fa-q7x2m4k9 and its objects, with the database password in a Secret
+  A->>FA: Create the instance's application, register the members with it
+  A->>A: Create the instance's API key, store it encrypted
+  A->>K: Create namespace fa-q7x2m4k9 and its objects, with the database password and the kickstart values in Secrets
   K-->>A: Pod ready (/api/status)
   CF-->>A: Tenant deployed
   A->>R53: Create CNAME acme.fusionauth-free.cloud to q7x2m4k9.durable.fusionauth-free.cloud
@@ -442,6 +453,7 @@ sequenceDiagram
 - A timer starts unfinished work again. The wait doubles after each failure in a row, up to 15 minutes.
 - Only one app process works on an instance at a time. A process claims the deployment in the database (`deployments.claimed_by`) and renews the claim while it works. If the process stops, the claim ends and another process takes the work over.
 - The HTTPRoute is only created when the `provisioning.kubernetes.gatewayName` setting names a gateway.
+- The API key and the application's client secret are kept when the steps run again, because FusionAuth only reads the kickstart file the first time it starts.
 
 ### 7.2 Delete an instance
 
@@ -455,6 +467,7 @@ sequenceDiagram
   participant CF as CloudFront
   participant K as EKS
   participant DB as RDS
+  participant FA as Account FusionAuth
   U->>A: Delete instance
   A->>A: Deployment state = DELETING
   A->>R53: Delete the cloud id CNAME, if it points at this durable name
@@ -464,6 +477,7 @@ sequenceDiagram
   A->>K: Delete the namespace
   K-->>A: Namespace gone
   A->>DB: DROP DATABASE, DROP ROLE
+  A->>FA: Delete the instance's application
   A->>A: Delete the organization
 ```
 

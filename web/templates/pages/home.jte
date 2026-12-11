@@ -48,7 +48,7 @@ content=@`
         </div>
 
         <div class="flex flex-wrap gap-3 mt-6">
-          <a href="${view.url()}" target="_blank" rel="noopener" class="${button}">Go to your instance <i class="fa fa-arrow-up-right-from-square"></i></a>
+          <a href="${view.adminURL()}" target="_blank" rel="noopener" class="${button}">Go to your instance <i class="fa fa-arrow-up-right-from-square"></i></a>
           <a href="https://fusionauth.io/docs/quickstarts/" target="_blank" rel="noopener" class="${ghostButton}">Follow a quickstart</a>
         </div>
 
@@ -187,8 +187,24 @@ content=@`
   </section>
 
   @if(view.owner())
+    <!-- Only an owner may repair the login of the instance. -->
+    <section id="repair-login" class="${container} bg-white border border-gray-200 flex flex-wrap gap-x-8 gap-y-4 items-center justify-between mt-16 px-8 py-6 rounded" aria-labelledby="repair">
+      <div>
+        <h2 id="repair" class="${cardTitle}">Repair login</h2>
+        <p class="${cardText} mt-1">Sets up the login with your FusionAuth Free Cloud account again, if it was changed or deleted in <span class="font-mono text-[0.875em] text-gray-900 wrap-anywhere">${view.host()}</span>. Nothing in the instance is deleted.</p>
+        @if("done".equals(view.repair()))
+          <p class="font-semibold mt-2 text-[0.9375rem] text-teal-700" role="status">The login was repaired.</p>
+        @elseif("failed".equals(view.repair()))
+          <p class="font-semibold mt-2 text-[0.9375rem] text-red-700" role="alert">The login could not be repaired. If the API key of FusionAuth Free Cloud was deleted from the instance, it cannot be repaired from here.</p>
+        @endif
+      </div>
+      <form method="post" action="/account/deployment/repair-login">
+        <button type="submit" class="border border-indigo-500 duration-200 font-semibold gap-2.5 h-11 inline-flex items-center justify-center px-5 rounded text-indigo-600 transition-colors whitespace-nowrap hover:bg-indigo-500 hover:text-white motion-reduce:transition-none">Repair login <i class="fa fa-arrow-right text-[0.8125rem]"></i></button>
+      </form>
+    </section>
+
     <!-- Only an owner may delete the instance. -->
-    <section class="${container} bg-white border border-red-200 flex flex-wrap gap-x-8 gap-y-4 items-center justify-between mt-16 px-8 py-6 rounded" aria-labelledby="delete">
+    <section class="${container} bg-white border border-red-200 flex flex-wrap gap-x-8 gap-y-4 items-center justify-between mt-6 px-8 py-6 rounded" aria-labelledby="delete">
       <div>
         <h2 id="delete" class="${cardTitle}">Delete this instance</h2>
         <p class="${cardText} mt-1">Everything stored in <span class="font-mono text-[0.875em] text-gray-900 wrap-anywhere">${view.host()}</span> is deleted and cannot be recovered.</p>

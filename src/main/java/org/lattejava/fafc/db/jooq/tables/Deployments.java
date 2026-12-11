@@ -91,6 +91,11 @@ public class Deployments extends TableImpl<DeploymentsRecord> {
      */
     public final TableField<DeploymentsRecord, Instant> CREATED_AT = createField(DSL.name("created_at"), SQLDataType.BIGINT.nullable(false), this, "", Converter.ofNullable(Long.class, Instant.class, t -> t == null ? null : java.time.Instant.ofEpochMilli(t), u -> u == null ? null : u.toEpochMilli()));
 
+    /**
+     * The column <code>public.deployments.api_key</code>.
+     */
+    public final TableField<DeploymentsRecord, String> API_KEY = createField(DSL.name("api_key"), SQLDataType.CLOB, this, "");
+
     private Deployments(Name alias, Table<DeploymentsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

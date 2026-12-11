@@ -5,6 +5,7 @@
 package org.lattejava.fafc.tests.service;
 
 import module java.base;
+import module java.net.http;
 import module java.sql;
 import module java.xml;
 import module org.lattejava.fafc;
@@ -24,18 +25,24 @@ import org.w3c.dom.NodeList;
 import static org.testng.Assert.*;
 
 /**
- * Runs the real provisioning code. The databases and roles are created in the local PostgreSQL. Kubernetes and the AWS
- * services are the {@link FakeCloud}, because none of them can run in a test.
+ * Runs the real provisioning code. The databases and roles are created in the local PostgreSQL, and the applications
+ * and registrations in the local FusionAuth, which stands for the account FusionAuth. Kubernetes, the AWS services and
+ * the FusionAuth of an instance are the {@link FakeCloud}, because none of them can run in a test.
  */
 @Test
 public class ProvisioningServiceTest extends BaseTest {
+  private static final String API_KEY_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
   private static final String APPLY_QUERY = "fieldManager=fusionauth-free-cloud&force=true";
   private static final String IMAGE = "123456789012.dkr.ecr.us-east-2.amazonaws.com/fusionauth/fusionauth-app:1.70.1";
   private static final String SECRET_ARN = "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin";
   private static final String ZONE_ID = "Z0123456789TEST";
+  private final HttpClient http = HttpClient.newHttpClient();
   private final List<Instance> instances = new ArrayList<>();
+  private final List<Organization> organizations = new ArrayList<>();
   private final List<ProvisioningService> services = new ArrayList<>();
+  private UUID adminId;
   private FakeCloud cloud;
+  private UUID ownerId;
 
   private static void assertEventually(String what, BooleanSupplier condition) throws InterruptedException {
     long deadline = System.nanoTime() + Duration.ofSeconds(20).toNanos();
@@ -73,6 +80,24 @@ public class ProvisioningServiceTest extends BaseTest {
     }
   }
 
+  // The client secret in an application that FusionAuth returned.
+  private static String clientSecret(String application) {
+    Matcher matcher = Pattern.compile("\"clientSecret\"\\s*:\\s*\"([^\"]+)\"").matcher(application);
+    assertTrue(matcher.find(), "The application has no client secret");
+    return matcher.group(1);
+  }
+
+  private static String decoded(String secret, String key) {
+    return new String(Base64.getDecoder().decode(encoded(secret, key)), StandardCharsets.UTF_8);
+  }
+
+  // The value of one key of a Secret manifest, still Base64 encoded.
+  private static String encoded(String secret, String key) {
+    Matcher matcher = Pattern.compile(key + ": \"([A-Za-z0-9+/=]+)\"").matcher(secret);
+    assertTrue(matcher.find(), secret);
+    return matcher.group(1);
+  }
+
   private static String manifest(String name, Map<String, String> values) throws IOException {
     String manifest = Files.readString(Path.of("src/main/resources/kubernetes", name));
     for (Map.Entry<String, String> value : values.entrySet()) {
@@ -101,6 +126,7 @@ public class ProvisioningServiceTest extends BaseTest {
   @AfterClass
   public void afterClass() {
     cloud.close();
+    http.close();
     System.clearProperty("aws.accessKeyId");
     System.clearProperty("aws.secretAccessKey");
   }
@@ -111,6 +137,15 @@ public class ProvisioningServiceTest extends BaseTest {
     System.setProperty("aws.accessKeyId", "AKIAIOSFODNN7EXAMPLE");
     System.setProperty("aws.secretAccessKey", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY");
     cloud = new FakeCloud();
+  }
+
+  @BeforeClass
+  public void beforeClassUsers() throws Exception {
+    // The users of the local FusionAuth that the tests make members of the organizations
+    adminId = login("admin@fusionauth.io");
+    oidc.logout();
+    ownerId = login("test@fusionauth.io");
+    oidc.logout();
   }
 
   @AfterMethod
@@ -128,13 +163,20 @@ public class ProvisioningServiceTest extends BaseTest {
 
     instances.clear();
     cloud.reset();
+
+    // Delete what the test created in the local FusionAuth
+    for (Organization organization : organizations) {
+      account("DELETE", "/api/application/" + organization.id() + "?hardDelete=true");
+    }
+
+    organizations.clear();
   }
 
   @Test
   public void delete() throws Exception {
     // Use case: Deleting an instance removes the DNS record, turns off and deletes the CloudFront tenant, deletes the
     // namespace, drops the database and the role, and deletes the organization last.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     String namespace = instance.namespace();
@@ -199,7 +241,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void delete_failure(String what, Map<String, String> settings, Map<String, Integer> failures, int notReadyReads, String expectedMessage) throws Exception {
     // Use case: A step of deleting that fails stops with an error that names what failed, and keeps the organization.
     // Deleting again carries on from there and removes everything.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -229,7 +271,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void delete_nothingToDelete() throws Exception {
     // Use case: Deleting an instance of which nothing exists changes nothing in the cloud and deletes the
     // organization. A record for the cloud name that points at another instance is left alone.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.DONE);
     Instance instance = instance(organization, deployment);
     cloud.records.put("acme.fusionauth-free.cloud", "other.durable.fusionauth-free.cloud");
@@ -251,7 +293,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void delete_staleTenantRead() throws Exception {
     // Use case: A read of the tenant that still shows it turned on and deployed, just after it was turned off, does
     // not end the wait. The tenant is deleted at the version that CloudFront deployed with it turned off.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -293,7 +335,7 @@ public class ProvisioningServiceTest extends BaseTest {
   @Test
   public void deploymentService_create() throws Exception {
     // Use case: Creating a deployment starts the instance in the background, and it reaches the last step by itself.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment created = new DeploymentService(db, service(Map.of()), Services.userService()).create(organization);
     instances.add(new Instance(organization, created));
 
@@ -309,7 +351,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void deploymentService_delete() throws Exception {
     // Use case: Deleting through the deployment service marks the deployment as being deleted at once, deletes the
     // instance in the background, and the organization is gone when that ends.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -330,7 +372,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void deploymentService_delete_claimed() throws Exception {
     // Use case: A deletion that is asked for while another app process still works on the instance is not started
     // then. The timer starts it once that process has let go of the instance.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of("provisioning.retryIntervalMilliseconds", "50"));
@@ -357,15 +399,15 @@ public class ProvisioningServiceTest extends BaseTest {
   public void deploymentService_delete_noInstance() throws Exception {
     // Use case: An organization that this app has no instance for is deleted at once, with no call to the cloud:
     // one with no deployment, and any organization when provisioning is off.
-    Organization noDeployment = insertOrganization("acme", "Acme");
+    Organization noDeployment = organization("acme", "Acme");
     new DeploymentService(db, service(Map.of()), Services.userService()).delete(noDeployment);
     assertTrue(db.findOrganization(noDeployment.id()).isEmpty());
 
-    Organization organization = insertOrganization("other", "Other");
+    Organization organization = organization("other", "Other");
     insertDeployment(organization, DeploymentState.DONE);
     Path file = Files.createTempFile("provisioning", ".properties");
     Files.writeString(file, "provisioning.enabled=false\n");
-    ProvisioningService off = new ProvisioningService(new Configuration(file), db);
+    ProvisioningService off = new ProvisioningService(new Configuration(file), db, Services.userService());
     services.add(off);
     Files.delete(file);
 
@@ -378,11 +420,11 @@ public class ProvisioningServiceTest extends BaseTest {
   public void disabled() throws Exception {
     // Use case: With provisioning off, nothing is created and a deployment stays on its first step. Asking for an
     // instance directly is an error.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Path file = Files.createTempFile("provisioning", ".properties");
     Files.writeString(file, "provisioning.enabled=false\n");
-    ProvisioningService service = new ProvisioningService(new Configuration(file), db);
+    ProvisioningService service = new ProvisioningService(new Configuration(file), db, Services.userService());
     services.add(service);
     Files.delete(file);
 
@@ -399,7 +441,14 @@ public class ProvisioningServiceTest extends BaseTest {
     assertEquals(e.getMessage(), "Provisioning is not enabled. Set [provisioning.enabled] to [true]");
     assertTrue(db.findOrganization(organization.id()).isPresent());
     assertEquals(state(organization), DeploymentState.CREATING_DATABASE);
+
+    // The members are not sent anywhere, and there is no login to repair.
+    service.memberJoined(organization.id(), adminId);
+    service.memberLeft(organization.id(), adminId);
+    e = expectThrows(IllegalStateException.class, () -> service.repairLogin(organization));
+    assertEquals(e.getMessage(), "Provisioning is not enabled. Set [provisioning.enabled] to [true]");
     assertTrue(cloud.requests.isEmpty(), calls(cloud.requests));
+    assertEquals(account("GET", "/api/application/" + organization.id()).statusCode(), 404);
   }
 
   @DataProvider
@@ -429,6 +478,278 @@ public class ProvisioningServiceTest extends BaseTest {
     };
   }
 
+  @Test
+  public void login_delete() throws Exception {
+    // Use case: Deleting an instance deletes its application from the account FusionAuth, and with it the
+    // registrations of the members.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    assertTrue(registered(organization, ownerId));
+
+    service.delete(organization, deployment);
+
+    assertEquals(account("GET", "/api/application/" + organization.id()).statusCode(), 404);
+    assertFalse(registered(organization, ownerId));
+  }
+
+  @Test
+  public void login_memberJoined() throws Exception {
+    // Use case: A member who accepts an invitation is registered with the application of the instance and becomes an
+    // admin in the instance. A member who is removed loses both.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    MembershipService memberships = new MembershipService(db, service);
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.PENDING);
+
+    // Joining.
+    memberships.acceptInvitation(organization.id(), adminId);
+    assertTrue(registered(organization, adminId));
+    assertEquals(cloud.instanceUsers.get("admin@fusionauth.io").adminRoles(), List.of("admin"));
+
+    // Being removed by the owner.
+    memberships.remove(organization.id(), adminId, new User(ownerId, "test@fusionauth.io"));
+    assertFalse(registered(organization, adminId));
+    assertTrue(cloud.instanceUsers.isEmpty(), cloud.instanceUsers.toString());
+    assertTrue(db.findMember(organization.id(), adminId).isEmpty());
+
+    // The owner is still registered.
+    assertTrue(registered(organization, ownerId));
+  }
+
+  @Test
+  public void login_memberJoined_instanceFails() throws Exception {
+    // Use case: When the instance refuses the call that makes a new member an admin, the member still joins and is
+    // still registered with the application. Repairing the login later makes them an admin.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.PENDING);
+    cloud.instanceAPIKey = "another-key";
+
+    new MembershipService(db, service).acceptInvitation(organization.id(), adminId);
+
+    assertEquals(db.findMember(organization.id(), adminId).orElseThrow().state(), MembershipState.ACTIVE);
+    assertTrue(registered(organization, adminId));
+    assertTrue(cloud.instanceUsers.isEmpty(), cloud.instanceUsers.toString());
+  }
+
+  @Test
+  public void login_memberJoined_notDeployed() throws Exception {
+    // Use case: A member who joins before the instance is created is not sent anywhere then. Creating the instance
+    // registers every active member, and makes each one but the first owner an admin after kickstart has run.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.PENDING);
+    UUID pendingId = UUID.randomUUID();
+    insertMember(organization, pendingId, Role.CONTRIBUTOR, MembershipState.PENDING);
+
+    new MembershipService(db, service).acceptInvitation(organization.id(), adminId);
+    assertEquals(account("GET", "/api/application/" + organization.id()).statusCode(), 404);
+    assertTrue(cloud.requests.isEmpty(), calls(cloud.requests));
+
+    cloud.stateProbe = () -> state(organization);
+    service.provision(organization, deployment);
+
+    // The owner is created by kickstart, so only the other active member is created over the API.
+    assertTrue(registered(organization, ownerId));
+    assertTrue(registered(organization, adminId));
+    assertFalse(registered(organization, pendingId));
+    assertEquals(cloud.instanceUsers.keySet(), Set.of("admin@fusionauth.io"));
+    assertEquals(cloud.requests("POST", "/api/user/registration").getFirst().state(), DeploymentState.CONFIGURING_DNS);
+  }
+
+  @Test
+  public void login_memberLeft() throws Exception {
+    // Use case: A member who leaves can no longer log in to the instance. If the account FusionAuth does not delete
+    // the registration, the member is not removed.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.PENDING);
+    new MembershipService(db, service).acceptInvitation(organization.id(), adminId);
+
+    // The account FusionAuth refuses the key, so nothing changes.
+    MembershipService broken = new MembershipService(db, service(Map.of("fusionauth.apiKey", "not-the-key")));
+    ProvisioningException e = expectThrows(ProvisioningException.class, () -> broken.leave(organization.id(), new User(adminId, "admin@fusionauth.io")));
+    assertEquals(e.getMessage(), "Unable to delete the registration of the user [" + adminId + "] with the application [" + organization.id() +
+        "] in the account FusionAuth. It returned HTTP [401]: []");
+    assertTrue(db.findMember(organization.id(), adminId).isPresent());
+    assertTrue(registered(organization, adminId));
+
+    // With the right key, the member leaves.
+    new MembershipService(db, service).leave(organization.id(), new User(adminId, "admin@fusionauth.io"));
+    assertTrue(db.findMember(organization.id(), adminId).isEmpty());
+    assertFalse(registered(organization, adminId));
+    assertTrue(cloud.instanceUsers.isEmpty(), cloud.instanceUsers.toString());
+  }
+
+  @Test
+  public void login_noOwner() throws Exception {
+    // Use case: An organization with no active owner has nobody to make the first admin, so the pod is not created.
+    Organization organization = insertOrganization("acme", "Acme");
+    organizations.add(organization);
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.ACTIVE);
+    insertMember(organization, ownerId, Role.OWNER, MembershipState.PENDING);
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+
+    ProvisioningException e = expectThrows(ProvisioningException.class, () -> service(Map.of()).provision(organization, deployment));
+    assertEquals(e.getMessage(), "The cloud id [acme] has no active owner to make the first admin of its instance");
+    assertEquals(state(organization), DeploymentState.CREATING_SERVER);
+    assertTrue(cloud.applied().isEmpty());
+  }
+
+  @Test
+  public void login_provision() throws Exception {
+    // Use case: Creating an instance creates its application in the account FusionAuth, registers the owner with it,
+    // and gives the pod a kickstart file with the owner's email, a new API key, and the application's client secret.
+    // The API key is stored encrypted.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+
+    service(Map.of()).provision(organization, deployment);
+
+    // The application lets the members log in at both names of the instance, and only members.
+    HttpResponse<String> response = account("GET", "/api/application/" + organization.id());
+    assertEquals(response.statusCode(), 200);
+    assertTrue(response.body().contains("https://" + instance.cloudHost() + "/oauth2/callback"), response.body());
+    assertTrue(response.body().contains("https://" + instance.durableHost() + "/oauth2/callback"), response.body());
+    assertTrue(Pattern.compile("\"requireRegistration\"\\s*:\\s*true").matcher(response.body()).find(), response.body());
+    assertTrue(registered(organization, ownerId));
+
+    // The Secret holds what kickstart must not show in the pod's manifest.
+    String secret = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart");
+    String apiKey = decoded(secret, "api-key");
+    assertEquals(decoded(secret, "admin-email"), "test@fusionauth.io");
+    assertTrue(apiKey.matches("[A-Za-z0-9]{64}"));
+    assertEquals(decoded(secret, "client-secret"), clientSecret(response.body()));
+
+    // The kickstart file is given to the pod, with the application as the client of the identity provider.
+    String pod = cloud.object("/apis/apps/v1/namespaces/" + instance.namespace() + "/deployments/fusionauth");
+    assertTrue(pod.contains("/usr/local/fusionauth/kickstart/kickstart.json"), pod);
+    assertTrue(pod.contains(organization.id().toString()), pod);
+    assertFalse(pod.contains(apiKey), pod);
+    String file = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/configmaps/fusionauth-kickstart");
+    assertTrue(file.contains(LoginProvisioner.IDENTITY_PROVIDER_ID), file);
+    assertFalse(file.contains(apiKey), file);
+
+    // The stored key is not the key, and only decrypts for this organization.
+    String stored = db.findDeploymentAPIKey(organization.id()).orElseThrow();
+    assertFalse(stored.contains(apiKey));
+    APIKeyCipher cipher = new APIKeyCipher(API_KEY_ENCRYPTION_KEY);
+    assertEquals(cipher.decrypt(organization.id(), stored), apiKey);
+    expectThrows(ProvisioningException.class, () -> cipher.decrypt(UUID.randomUUID(), stored));
+
+    // The app made no call to the instance, because kickstart creates the only member.
+    assertTrue(cloud.requests("GET", "/api/user").isEmpty());
+    assertTrue(cloud.instanceUsers.isEmpty());
+  }
+
+  @Test
+  public void login_provisionAgain() throws Exception {
+    // Use case: Provisioning again keeps the API key and the client secret, because FusionAuth only reads the
+    // kickstart file the first time it starts.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    String path = "/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart";
+
+    service.provision(organization, deployment);
+    String first = cloud.object(path);
+    String stored = db.findDeploymentAPIKey(organization.id()).orElseThrow();
+
+    service.provision(organization, db.findDeployment(organization.id()).orElseThrow());
+    assertEquals(cloud.object(path), first);
+    assertEquals(db.findDeploymentAPIKey(organization.id()).orElseThrow(), stored);
+  }
+
+  @Test
+  public void login_repair() throws Exception {
+    // Use case: Repairing the login puts back everything the login needs: the application, the registrations of the
+    // active members, the identity provider, and an admin user for each active member. Nothing is deleted.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    insertMember(organization, adminId, Role.CONTRIBUTOR, MembershipState.ACTIVE);
+    String apiKey = decoded(cloud.object("/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart"), "api-key");
+
+    // The instance as a customer could leave it: no identity provider, the owner without the admin role, another
+    // member with a user but no registration, and a user who is not a member.
+    cloud.instanceAPIKey = apiKey;
+    cloud.instanceUsers.put("test@fusionauth.io", new FakeCloud.InstanceUser(UUID.randomUUID().toString(), List.of("user_manager")));
+    cloud.instanceUsers.put("admin@fusionauth.io", new FakeCloud.InstanceUser(UUID.randomUUID().toString(), null));
+    cloud.instanceUsers.put("customer@example.com", new FakeCloud.InstanceUser(UUID.randomUUID().toString(), null));
+    account("DELETE", "/api/application/" + organization.id() + "?hardDelete=true");
+
+    service.repairLogin(organization);
+
+    // The account FusionAuth.
+    HttpResponse<String> response = account("GET", "/api/application/" + organization.id());
+    assertEquals(response.statusCode(), 200);
+    String clientSecret = clientSecret(response.body());
+    assertTrue(registered(organization, ownerId));
+    assertTrue(registered(organization, adminId));
+
+    // The instance. The identity provider has the secret of the new application.
+    assertEquals(cloud.requests("PUT", "/api/identity-provider").size(), 1);
+    assertEquals(cloud.requests("POST", "/api/identity-provider").getFirst().path(), "/api/identity-provider/" + LoginProvisioner.IDENTITY_PROVIDER_ID);
+    assertTrue(cloud.identityProvider.contains(clientSecret));
+    assertTrue(cloud.identityProvider.contains(organization.id().toString()));
+    assertTrue(cloud.identityProvider.contains("LinkByEmailForExistingUser"), cloud.identityProvider);
+    assertEquals(cloud.instanceUsers.get("test@fusionauth.io").adminRoles(), List.of("admin"));
+    assertEquals(cloud.instanceUsers.get("admin@fusionauth.io").adminRoles(), List.of("admin"));
+    assertNull(cloud.instanceUsers.get("customer@example.com").adminRoles());
+
+    // A second repair replaces the identity provider that is now there.
+    cloud.requests.clear();
+    service.repairLogin(organization);
+    assertEquals(cloud.requests("PUT", "/api/identity-provider").size(), 1);
+    assertTrue(cloud.requests("POST", "/api/identity-provider").isEmpty());
+    assertTrue(cloud.requests("POST", "/api/user").isEmpty());
+    assertTrue(cloud.requests("PUT", "/api/user").isEmpty());
+  }
+
+  @Test
+  public void login_repair_keyRefused() throws Exception {
+    // Use case: An instance whose admin deleted the API key cannot be repaired, and the error says why.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    instance(organization, deployment);
+    ProvisioningService service = service(Map.of());
+    service.provision(organization, deployment);
+    cloud.instanceAPIKey = "another-key";
+
+    ProvisioningException e = expectThrows(ProvisioningException.class, () -> service.repairLogin(organization));
+    assertEquals(e.getMessage(), "Unable to set the identity provider of the instance [" + deployment.durableId() + "]. The instance refused the API key");
+  }
+
+  @Test
+  public void login_repair_notCreated() throws Exception {
+    // Use case: An instance that is still being created has no login to repair.
+    Organization organization = organization("acme", "Acme");
+    insertDeployment(organization, DeploymentState.STARTING_FUSIONAUTH);
+
+    ProvisioningException e = expectThrows(ProvisioningException.class, () -> service(Map.of()).repairLogin(organization));
+    assertEquals(e.getMessage(), "The instance of the cloud id [acme] is not created yet");
+    assertTrue(cloud.requests.isEmpty(), calls(cloud.requests));
+  }
+
   @DataProvider
   public Object[][] notPostgreSQLURLs() {
     return new Object[][]{
@@ -442,7 +763,7 @@ public class ProvisioningServiceTest extends BaseTest {
     // Use case: Provisioning creates the CloudFront tenant first, so that CloudFront deploys it while the database
     // and the Kubernetes objects are created, and waits for it at the DNS step. Each step is stored in the deployment
     // as it starts. Nothing waits for the DNS record to spread.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     String namespace = instance.namespace();
@@ -458,6 +779,8 @@ public class ProvisioningServiceTest extends BaseTest {
         POST /2020-05-31/distribution-tenant
         PATCH /api/v1/namespaces/{{namespace}}
         PATCH /api/v1/namespaces/{{namespace}}/secrets/fusionauth-database
+        PATCH /api/v1/namespaces/{{namespace}}/secrets/fusionauth-kickstart
+        PATCH /api/v1/namespaces/{{namespace}}/configmaps/fusionauth-kickstart
         PATCH /api/v1/namespaces/{{namespace}}/resourcequotas/fusionauth
         PATCH /apis/networking.k8s.io/v1/namespaces/{{namespace}}/networkpolicies/fusionauth
         PATCH /apis/apps/v1/namespaces/{{namespace}}/deployments/fusionauth
@@ -485,7 +808,8 @@ public class ProvisioningServiceTest extends BaseTest {
     // Every Kubernetes object is the manifest with this instance's values, applied with a login token.
     Map<String, String> values = values(instance, password);
     List<Request> applied = cloud.applied();
-    List<String> manifests = List.of("namespace.yaml", "secret.yaml", "resource-quota.yaml", "network-policy.yaml", "deployment.yaml", "service.yaml");
+    List<String> manifests = List.of("namespace.yaml", "secret.yaml", "kickstart-secret.yaml", "kickstart-config-map.yaml", "resource-quota.yaml",
+        "network-policy.yaml", "deployment.yaml", "service.yaml");
     for (int i = 0; i < manifests.size(); i++) {
       Request request = applied.get(i);
       assertEquals(request.body(), manifest(manifests.get(i), values), manifests.get(i));
@@ -519,7 +843,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void provision_adminSecret() throws Exception {
     // Use case: When a secret is named, the admin login is read from it for the instance, and the username and
     // password settings are not used.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     cloud.adminSecret = """
@@ -542,7 +866,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void provision_again() throws Exception {
     // Use case: Provisioning an instance a second time creates nothing new. It replaces the database password and
     // changes the Deployment, so that the pod starts again with the new password.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -576,7 +900,7 @@ public class ProvisioningServiceTest extends BaseTest {
                                 DeploymentState expectedState, String expectedMessage) throws Exception {
     // Use case: A step that fails stops provisioning with an error that names what failed, and leaves the deployment
     // on that step.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
     cloud.failures.putAll(failures);
@@ -591,7 +915,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void provision_gateway() throws Exception {
     // Use case: Naming a gateway adds a route from it to the instance, and only that gateway's namespace may call
     // the instance.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
 
@@ -602,17 +926,17 @@ public class ProvisioningServiceTest extends BaseTest {
     values.put("gatewayName", "edge");
     values.put("gatewayNamespace", "gateways");
     List<Request> applied = cloud.applied();
-    assertEquals(applied.size(), 7);
+    assertEquals(applied.size(), 9);
     assertEquals(applied.getLast().path(), "/apis/gateway.networking.k8s.io/v1/namespaces/" + instance.namespace() + "/httproutes/fusionauth");
     assertEquals(applied.getLast().body(), manifest("http-route.yaml", values));
-    assertEquals(applied.get(3).body(), manifest("network-policy.yaml", values));
+    assertEquals(applied.get(5).body(), manifest("network-policy.yaml", values));
   }
 
   @Test
   public void provision_instanceURL() throws Exception {
     // Use case: When instances reach the database server at another address than the app does, the database is still
     // created over the admin URL, and the pod is given the instance URL with its own database name.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
 
@@ -620,7 +944,7 @@ public class ProvisioningServiceTest extends BaseTest {
 
     Map<String, String> values = new HashMap<>(values(instance, assertDatabase(instance)));
     values.put("databaseURL", "jdbc:postgresql://db.internal:6432/" + instance.databaseName() + "?sslmode=require");
-    assertEquals(cloud.applied().get(4).body(), manifest("deployment.yaml", values));
+    assertEquals(cloud.applied().get(6).body(), manifest("deployment.yaml", values));
   }
 
   @Test(dataProvider = "notPostgreSQLURLs")
@@ -634,7 +958,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void provision_recordTaken() throws Exception {
     // Use case: A cloud name that already points somewhere else is never taken over. Provisioning stops with an error
     // that names where it points, and the record stays as it was.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
     cloud.records.put("acme.fusionauth-free.cloud", "other.durable.fusionauth-free.cloud");
@@ -649,7 +973,7 @@ public class ProvisioningServiceTest extends BaseTest {
   @Test
   public void provision_unsafeSetting() {
     // Use case: A setting that could change the structure of a manifest is rejected before anything is applied with it.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
 
@@ -663,10 +987,10 @@ public class ProvisioningServiceTest extends BaseTest {
   public void resume() throws Exception {
     // Use case: Resuming starts every unfinished deployment again from the first step, without moving its stored step
     // backward, and leaves finished deployments alone.
-    Organization unfinished = insertOrganization("acme", "Acme");
+    Organization unfinished = organization("acme", "Acme");
     Deployment deployment = insertDeployment(unfinished, DeploymentState.STARTING_FUSIONAUTH);
     Instance instance = instance(unfinished, deployment);
-    Organization finished = insertOrganization("other", "Other");
+    Organization finished = organization("other", "Other");
     Deployment finishedDeployment = insertDeployment(finished, DeploymentState.DONE);
     cloud.stateProbe = () -> state(unfinished);
 
@@ -676,7 +1000,7 @@ public class ProvisioningServiceTest extends BaseTest {
     // The earlier steps ran again, while the deployment stayed on the step it had reached.
     assertDatabase(instance);
     List<Request> applied = cloud.applied();
-    assertEquals(applied.size(), 6);
+    assertEquals(applied.size(), 8);
     applied.forEach(request -> assertEquals(request.state(), DeploymentState.STARTING_FUSIONAUTH));
 
     // Nothing was done for the finished deployment.
@@ -687,7 +1011,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void resume_deleting() throws Exception {
     // Use case: Resuming carries on deleting an instance that was being deleted when the app stopped, and does not
     // create it again.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -706,7 +1030,7 @@ public class ProvisioningServiceTest extends BaseTest {
   @Test
   public void resume_deleting_retry() throws Exception {
     // Use case: A deletion that fails is tried again by the timer, and finishes once the cause of the failure is gone.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of("provisioning.retryIntervalMilliseconds", "50"));
@@ -730,7 +1054,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void resume_retry() throws Exception {
     // Use case: A creation that fails is tried again by the timer, and finishes once the cause of the failure is gone.
     // No app process holds the claim on the deployment afterward.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
 
@@ -757,7 +1081,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void start() throws Exception {
     // Use case: Starting returns at once and the instance is created in the background. Starting the same instance
     // while it is being created does nothing, and a failure does not stop it from being started again.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
     ProvisioningService service = service(Map.of());
@@ -782,7 +1106,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void start_claimed() throws Exception {
     // Use case: An instance that another app process is working on is not started here. Once the claim of that
     // process has ended without being renewed, the timer starts the instance here.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     Instance instance = instance(organization, deployment);
     ProvisioningService service = service(Map.of("provisioning.retryIntervalMilliseconds", "50"));
@@ -807,7 +1131,7 @@ public class ProvisioningServiceTest extends BaseTest {
   public void start_lostClaim() throws Exception {
     // Use case: Work whose claim another app process has taken is stopped here, and the claim of the other process is
     // left alone.
-    Organization organization = insertOrganization("acme", "Acme");
+    Organization organization = organization("acme", "Acme");
     Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
     instance(organization, deployment);
 
@@ -895,6 +1219,21 @@ public class ProvisioningServiceTest extends BaseTest {
     });
   }
 
+  // Calls the local FusionAuth, which stands for the account FusionAuth, with the app's own API key.
+  private HttpResponse<String> account(String method, String path) {
+    try {
+      HttpRequest request = HttpRequest.newBuilder(URI.create(main.config.get("fusionauth.issuer") + path))
+                                       .header("Authorization", main.config.get("fusionauth.apiKey"))
+                                       .method(method, HttpRequest.BodyPublishers.noBody())
+                                       .build();
+      return http.send(request, HttpResponse.BodyHandlers.ofString());
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    } catch (InterruptedException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
   // Remembers the instance, so that its database and role are dropped after the test.
   private Instance instance(Organization organization, Deployment deployment) {
     Instance instance = new Instance(organization, deployment);
@@ -927,6 +1266,19 @@ public class ProvisioningServiceTest extends BaseTest {
     return Base64.getEncoder().encodeToString(storedKey).equals(matcher.group(3));
   }
 
+  // Creates an organization that a user of the local FusionAuth owns, and remembers it for the clean up.
+  private Organization organization(String cloudId, String name) {
+    Organization organization = insertOrganization(cloudId, name);
+    insertMember(organization, ownerId, Role.OWNER, MembershipState.ACTIVE);
+    organizations.add(organization);
+    return organization;
+  }
+
+  // Whether the user is registered with the organization's application in the local FusionAuth.
+  private boolean registered(Organization organization, UUID userId) {
+    return account("GET", "/api/user/registration/" + userId + "/" + organization.id()).statusCode() == 200;
+  }
+
   /**
    * Builds a service that creates instances in the local PostgreSQL and the fake cloud.
    *
@@ -934,7 +1286,10 @@ public class ProvisioningServiceTest extends BaseTest {
    */
   private ProvisioningService service(Map<String, String> overrides) {
     Properties properties = new Properties();
+    properties.setProperty("fusionauth.apiKey", main.config.get("fusionauth.apiKey"));
+    properties.setProperty("fusionauth.issuer", main.config.get("fusionauth.issuer"));
     properties.setProperty("provisioning.enabled", "true");
+    properties.setProperty("provisioning.apiKey.encryptionKey", API_KEY_ENCRYPTION_KEY);
     properties.setProperty("provisioning.aws.endpoint", cloud.url());
     properties.setProperty("provisioning.aws.region", "us-east-2");
     properties.setProperty("provisioning.cloudfront.connectionGroupId", "cg_test");
@@ -943,6 +1298,7 @@ public class ProvisioningServiceTest extends BaseTest {
     properties.setProperty("provisioning.database.url", main.config.get("db.url") + "?ApplicationName=provisioning");
     properties.setProperty("provisioning.database.username", main.config.get("db.username"));
     properties.setProperty("provisioning.fusionauth.image", IMAGE);
+    properties.setProperty("provisioning.instance.url", cloud.url());
     properties.setProperty("provisioning.kubernetes.cluster", "fafc");
     properties.setProperty("provisioning.kubernetes.url", cloud.url());
     properties.setProperty("provisioning.pollIntervalMilliseconds", "10");
@@ -956,7 +1312,7 @@ public class ProvisioningServiceTest extends BaseTest {
         properties.store(writer, null);
       }
 
-      ProvisioningService service = new ProvisioningService(new Configuration(file), db);
+      ProvisioningService service = new ProvisioningService(new Configuration(file), db, Services.userService());
       services.add(service);
       Files.delete(file);
       return service;
@@ -971,17 +1327,27 @@ public class ProvisioningServiceTest extends BaseTest {
     Matcher version = Pattern.compile("secret-version: \"([0-9a-f]{16})\"").matcher(deployment);
     assertTrue(version.find(), deployment);
 
-    return Map.of(
-        "databaseName", instance.databaseName(),
-        "databasePasswordBase64", Base64.getEncoder().encodeToString(password.getBytes(StandardCharsets.UTF_8)),
-        "databaseURL", "jdbc:postgresql://127.0.0.1:5432/" + instance.databaseName() + "?ApplicationName=provisioning",
-        "durableId", instance.durableId(),
-        "gatewayNamespace", "envoy-gateway-system",
-        "image", IMAGE,
-        "namespace", instance.namespace(),
-        "originHost", instance.originHost(),
-        "secretVersion", version.group(1),
-        "vpcCIDR", "10.0.0.0/16"
+    // The kickstart values are read from the Secret, and are checked where a test needs to
+    String kickstart = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart");
+    UUID clientId = organizations.stream().filter(o -> o.cloudId().equals(instance.cloudId())).findFirst().orElseThrow().id();
+    return Map.ofEntries(
+        Map.entry("accountURL", main.config.get("fusionauth.issuer")),
+        Map.entry("adminApplicationId", LoginProvisioner.ADMIN_APPLICATION_ID),
+        Map.entry("adminEmailBase64", encoded(kickstart, "admin-email")),
+        Map.entry("apiKeyBase64", encoded(kickstart, "api-key")),
+        Map.entry("clientId", clientId.toString()),
+        Map.entry("clientSecretBase64", encoded(kickstart, "client-secret")),
+        Map.entry("identityProviderId", LoginProvisioner.IDENTITY_PROVIDER_ID),
+        Map.entry("databaseName", instance.databaseName()),
+        Map.entry("databasePasswordBase64", Base64.getEncoder().encodeToString(password.getBytes(StandardCharsets.UTF_8))),
+        Map.entry("databaseURL", "jdbc:postgresql://127.0.0.1:5432/" + instance.databaseName() + "?ApplicationName=provisioning"),
+        Map.entry("durableId", instance.durableId()),
+        Map.entry("gatewayNamespace", "envoy-gateway-system"),
+        Map.entry("image", IMAGE),
+        Map.entry("namespace", instance.namespace()),
+        Map.entry("originHost", instance.originHost()),
+        Map.entry("secretVersion", version.group(1)),
+        Map.entry("vpcCIDR", "10.0.0.0/16")
     );
   }
 }

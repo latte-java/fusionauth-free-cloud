@@ -20,6 +20,23 @@ resource "aws_iam_role" "app" {
   assume_role_policy = local.assume["pods.eks"]
 }
 
+# The key that encrypts the API key of each instance in the account database: 32 random bytes, as Base64. If it is
+# lost or replaced, the app can no longer use the API keys it has stored, and so can no longer repair an instance's
+# login or change its admins.
+resource "random_bytes" "api_key_encryption" {
+  length = 32
+}
+
+resource "aws_secretsmanager_secret" "api_key_encryption" {
+  name       = "${local.name}/api-key-encryption"
+  kms_key_id = aws_kms_key.main.arn
+}
+
+resource "aws_secretsmanager_secret_version" "api_key_encryption" {
+  secret_id     = aws_secretsmanager_secret.api_key_encryption.id
+  secret_string = random_bytes.api_key_encryption.base64
+}
+
 resource "aws_iam_role_policy" "app" {
   role = aws_iam_role.app.name
 
@@ -30,6 +47,11 @@ resource "aws_iam_role_policy" "app" {
         Effect   = "Allow"
         Action   = "secretsmanager:GetSecretValue"
         Resource = aws_db_instance.main.master_user_secret[0].secret_arn
+      },
+      { # The key that encrypts each instance's API key.
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = aws_secretsmanager_secret.api_key_encryption.arn
       },
       {
         Effect    = "Allow"

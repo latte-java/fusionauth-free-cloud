@@ -11,18 +11,23 @@ import org.lattejava.fafc.model.Member;
 
 public class MembershipService {
   private final DatabaseService databaseService;
+  private final ProvisioningService provisioningService;
   private final MembershipValidator validator;
 
-  public MembershipService(DatabaseService databaseService) {
+  public MembershipService(DatabaseService databaseService, ProvisioningService provisioningService) {
     this.databaseService = databaseService;
+    this.provisioningService = provisioningService;
     this.validator = new MembershipValidator(databaseService);
   }
 
   /**
-   * Makes a pending membership active. Does nothing if the user has no pending membership in the organization.
+   * Makes a pending membership active, and lets the member log in to the organization's instance as an admin. Does
+   * nothing if the user has no pending membership in the organization.
    *
    * @param organizationId The organization.
    * @param userId         The FusionAuth user UUID of the member.
+   * @throws ProvisioningException If the account FusionAuth does not register the member. The membership is active
+   *                               all the same, and repairing the login of the instance registers the member.
    */
   public void acceptInvitation(UUID organizationId, UUID userId) {
     Optional<Member> member = databaseService.findMember(organizationId, userId);
@@ -31,6 +36,7 @@ public class MembershipService {
     }
 
     databaseService.updateMemberState(organizationId, userId, MembershipState.ACTIVE, Instant.now());
+    provisioningService.memberJoined(organizationId, userId);
   }
 
   /**
@@ -87,7 +93,9 @@ public class MembershipService {
    *
    * @param organizationId The organization.
    * @param current        The authenticated user who is leaving.
-   * @throws ValidationException If the user is the last active owner.
+   * @throws ValidationException   If the user is the last active owner.
+   * @throws ProvisioningException If the account FusionAuth does not delete the user's registration with the
+   *                               organization's instance. The user is then still a member.
    */
   public void leave(UUID organizationId, User current) {
     Errors errors = validator.validateLeave(organizationId, current);
@@ -95,6 +103,8 @@ public class MembershipService {
       throw new ValidationException(errors);
     }
 
+    // The login to the instance goes first, so that a user who could not be stopped from logging in stays a member
+    provisioningService.memberLeft(organizationId, current.userId());
     databaseService.deleteMember(organizationId, current.userId());
   }
 
@@ -108,7 +118,9 @@ public class MembershipService {
    * @param organizationId The organization.
    * @param targetUserId   The FusionAuth user UUID of the member to remove.
    * @param current        The authenticated user making the change.
-   * @throws ValidationException If the user is removing themselves or the target is the last active owner.
+   * @throws ValidationException   If the user is removing themselves or the target is the last active owner.
+   * @throws ProvisioningException If the account FusionAuth does not delete the member's registration with the
+   *                               organization's instance. The member is then not removed.
    */
   public void remove(UUID organizationId, UUID targetUserId, User current) {
     Errors errors = validator.validateRemove(organizationId, targetUserId, current);
@@ -116,6 +128,8 @@ public class MembershipService {
       throw new ValidationException(errors);
     }
 
+    // The login to the instance goes first, so that a member who could not be stopped from logging in is not removed
+    provisioningService.memberLeft(organizationId, targetUserId);
     databaseService.deleteMember(organizationId, targetUserId);
   }
 }

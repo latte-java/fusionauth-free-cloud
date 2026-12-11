@@ -16,6 +16,7 @@ import module software.amazon.awssdk.services.cloudfront;
 import module software.amazon.awssdk.services.route53;
 import module software.amazon.awssdk.services.secretsmanager;
 
+import org.lattejava.fafc.model.Member;
 import org.lattejava.web.Configuration;
 
 /**
@@ -23,7 +24,9 @@ import org.lattejava.web.Configuration;
  *
  * <ol>
  *   <li>The database and its role, in the shared RDS PostgreSQL server.</li>
- *   <li>The namespace, the FusionAuth pod, and what the pod needs, in the EKS cluster.</li>
+ *   <li>The instance's application in the account FusionAuth, which its members log in to the instance with.</li>
+ *   <li>The namespace, the FusionAuth pod, and what the pod needs, in the EKS cluster. That includes the kickstart
+ *   file, which creates the API key, the first admin, and the identity provider when FusionAuth first starts.</li>
  *   <li>A wait for FusionAuth to start.</li>
  *   <li>The CloudFront tenant that holds the instance's names, and the DNS record of the cloud name.</li>
  * </ol>
@@ -31,8 +34,11 @@ import org.lattejava.web.Configuration;
  * <p>Every step can be run again for the same instance. A deployment that was interrupted starts again from the first
  * step, which also replaces the database password, because the password is never stored by this app.
  *
- * <p>It also deletes an instance: the DNS record, the CloudFront tenant, the namespace, the database, and at the end
- * the organization. Deleting can be run again in the same way.
+ * <p>It also deletes an instance: the DNS record, the CloudFront tenant, the namespace, the database, the application
+ * in the account FusionAuth, and at the end the organization. Deleting can be run again in the same way.
+ *
+ * <p>After an instance is created, this service keeps its admins the same as the members of the organization, and
+ * repairs its login when asked to. Those are the only calls that the app makes to an instance.
  *
  * <p>The work runs in the background. Only one app process works on an instance at a time: a process first claims the
  * deployment in the database, and renews the claim while it works. A timer starts again whatever is unfinished and
@@ -44,15 +50,18 @@ public class ProvisioningService {
   private static final System.Logger LOG = System.getLogger(ProvisioningService.class.getName());
   // The longest wait before work that keeps failing is tried again
   private static final Duration MAX_RETRY_DELAY = Duration.ofMinutes(15);
+  private static final int API_KEY_LENGTH = 64;
   private static final String PASSWORD_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   private static final int PASSWORD_LENGTH = 32;
   private static final SecureRandom RANDOM = new SecureRandom();
+  private final Supplier<APIKeyCipher> cipher;
   private final List<AutoCloseable> closeables = new ArrayList<>();
   private final ClusterProvisioner cluster;
   private final DatabaseProvisioner database;
   private final DatabaseService databaseService;
   private final EdgeProvisioner edge;
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+  private final LoginProvisioner login;
   // Names this app process in the claims that it holds. A new name for every start, so that a process that starts
   // again never mistakes the claims of the one before it for its own.
   private final String owner = UUID.randomUUID().toString();
@@ -63,14 +72,18 @@ public class ProvisioningService {
   private final ProvisioningSettings settings;
   private final ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor(Thread.ofVirtual().name("provisioning-timer").factory());
   private final AtomicBoolean timerStarted = new AtomicBoolean();
+  private final UserService userService;
 
-  public ProvisioningService(Configuration config, DatabaseService databaseService) {
+  public ProvisioningService(Configuration config, DatabaseService databaseService, UserService userService) {
     this.databaseService = databaseService;
+    this.userService = userService;
     this.settings = ProvisioningSettings.from(config);
     if (!settings.enabled()) {
+      this.cipher = null;
       this.cluster = null;
       this.database = null;
       this.edge = null;
+      this.login = null;
       return;
     }
 
@@ -91,15 +104,23 @@ public class ProvisioningService {
     this.cluster = new ClusterProvisioner(settings, kubernetes, poller);
     this.database = new DatabaseProvisioner(settings, secretsManager);
     this.edge = new EdgeProvisioner(settings, cloudFront, route53, poller);
+    this.login = new LoginProvisioner(settings);
+    closeables.add(login::close);
+
+    // The key that encrypts the instances' API keys is read when it is first needed, and then kept
+    AtomicReference<APIKeyCipher> loaded = new AtomicReference<>();
+    this.cipher = () -> loaded.updateAndGet(current -> current != null ? current : new APIKeyCipher(
+        settings.apiKeySecretARN() != null ? secretsManager.getSecretValue(request -> request.secretId(settings.apiKeySecretARN())).secretString() :
+            settings.apiKeyEncryptionKey()));
   }
 
-  private static String newPassword() {
-    StringBuilder password = new StringBuilder(PASSWORD_LENGTH);
-    for (int i = 0; i < PASSWORD_LENGTH; i++) {
-      password.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
+  private static String newSecret(int length) {
+    StringBuilder secret = new StringBuilder(length);
+    for (int i = 0; i < length; i++) {
+      secret.append(PASSWORD_CHARACTERS.charAt(RANDOM.nextInt(PASSWORD_CHARACTERS.length())));
     }
 
-    return password.toString();
+    return secret.toString();
   }
 
   /**
@@ -180,6 +201,9 @@ public class ProvisioningService {
     cluster.delete(instance);
     database.drop(instance);
 
+    // The members can no longer log in to an instance that is gone
+    login.deleteApplication(organization.id());
+
     // The organization goes last. Until then, a restart of the app finds the deployment and deletes what is left.
     databaseService.deleteOrganization(organization.id());
   }
@@ -207,7 +231,7 @@ public class ProvisioningService {
 
     Instance instance = new Instance(organization, deployment);
     Progress progress = new Progress(deployment);
-    String password = newPassword();
+    String password = newSecret(PASSWORD_LENGTH);
 
     progress.advance(DeploymentState.CREATING_DATABASE);
 
@@ -216,8 +240,15 @@ public class ProvisioningService {
     String tenantId = edge.createTenant(instance);
     database.create(instance, password);
 
+    // The kickstart file needs the application's client secret and the API key, so both exist before the pod does.
+    // The API key is stored before it is given to the pod, because FusionAuth never takes a second one.
     progress.advance(DeploymentState.CREATING_SERVER);
-    cluster.deploy(instance, database.url(instance), password);
+    List<Member> members = activeMembers(organization);
+    Member owner = firstOwner(organization, members);
+    String clientSecret = login.createApplication(organization, instance);
+    members.forEach(member -> login.register(organization.id(), member.userId()));
+    Kickstart kickstart = new Kickstart(email(organization, owner.userId()), apiKey(organization.id()), organization.id(), clientSecret);
+    cluster.deploy(instance, database.url(instance), password, kickstart);
 
     progress.advance(DeploymentState.STARTING_FUSIONAUTH);
     cluster.awaitReady(instance);
@@ -228,7 +259,97 @@ public class ProvisioningService {
     edge.awaitTenant(tenantId);
     edge.createRecord(instance);
 
+    // Kickstart only creates the first owner. Any other member becomes an admin here, now that the instance answers
+    // at its durable name. A failure does not fail the creation, because [Repair login] does the same.
+    for (Member member : members) {
+      if (!member.userId().equals(owner.userId())) {
+        tryInstance("make the member [" + member.userId() + "] an admin of", instance,
+            () -> login.createAdmin(instance, kickstart.apiKey(), email(organization, member.userId())));
+      }
+    }
+
     progress.advance(DeploymentState.DONE);
+  }
+
+  /**
+   * Lets a member who has joined the organization log in to its instance as an admin: registers the member with the
+   * instance's application in the account FusionAuth, and creates the member's user in the instance.
+   * <p>
+   * Does nothing if provisioning is not enabled, or if the instance is not created yet, because creating the instance
+   * does the same for every member. A failed call to the instance is logged and not thrown, because
+   * {@link #repairLogin(Organization)} fixes it.
+   *
+   * @param organizationId The organization.
+   * @param userId         The FusionAuth user UUID of the member.
+   * @throws ProvisioningException If the account FusionAuth rejects the registration or cannot be reached.
+   */
+  public void memberJoined(UUID organizationId, UUID userId) {
+    Optional<Organization> organization = deployed(organizationId);
+    if (organization.isEmpty()) {
+      return;
+    }
+
+    login.register(organizationId, userId);
+
+    Instance instance = instance(organization.get());
+    tryInstance("make the member [" + userId + "] an admin of", instance,
+        () -> login.createAdmin(instance, storedAPIKey(organizationId), email(organization.get(), userId)));
+  }
+
+  /**
+   * Stops a member who has left the organization from logging in to its instance: deletes the member's registration
+   * with the instance's application in the account FusionAuth, and deletes the member's user from the instance.
+   * <p>
+   * The registration is what decides whether the member can log in, so a failure to delete it is thrown. A failed call
+   * to the instance is logged and not thrown. Does nothing if provisioning is not enabled.
+   *
+   * @param organizationId The organization.
+   * @param userId         The FusionAuth user UUID of the member.
+   * @throws ProvisioningException If the account FusionAuth rejects the request or cannot be reached.
+   */
+  public void memberLeft(UUID organizationId, UUID userId) {
+    if (!settings.enabled()) {
+      return;
+    }
+
+    login.unregister(organizationId, userId);
+
+    Optional<Organization> organization = deployed(organizationId);
+    if (organization.isEmpty()) {
+      return;
+    }
+
+    Instance instance = instance(organization.get());
+    tryInstance("delete the member [" + userId + "] from", instance,
+        () -> login.deleteUser(instance, storedAPIKey(organizationId), email(organization.get(), userId)));
+  }
+
+  /**
+   * Makes the login of the organization's instance as it was when the instance was created: the application in the
+   * account FusionAuth, the registration of every active member with it, the identity provider in the instance, and
+   * an admin user in the instance for every active member. It deletes nothing from the instance.
+   *
+   * @param organization The organization.
+   * @throws ProvisioningException If the instance is not created yet, has no API key or refuses it, or if FusionAuth
+   *                               rejects a request or cannot be reached.
+   * @throws IllegalStateException If provisioning is not enabled.
+   */
+  public void repairLogin(Organization organization) {
+    if (!settings.enabled()) {
+      throw new IllegalStateException("Provisioning is not enabled. Set [provisioning.enabled] to [true]");
+    }
+
+    if (deployed(organization.id()).isEmpty()) {
+      throw new ProvisioningException("The instance of the cloud id [" + organization.cloudId() + "] is not created yet");
+    }
+
+    Instance instance = instance(organization);
+    String apiKey = storedAPIKey(organization.id());
+    List<Member> members = activeMembers(organization);
+    String clientSecret = login.createApplication(organization, instance);
+    members.forEach(member -> login.register(organization.id(), member.userId()));
+    login.putIdentityProvider(instance, apiKey, organization.id(), clientSecret);
+    members.forEach(member -> login.createAdmin(instance, apiKey, email(organization, member.userId())));
   }
 
   /**
@@ -285,6 +406,21 @@ public class ProvisioningService {
     });
   }
 
+  private List<Member> activeMembers(Organization organization) {
+    return databaseService.listMembers(organization.id()).stream().filter(member -> member.state() == MembershipState.ACTIVE).toList();
+  }
+
+  // The API key of the organization's instance. The first call creates and stores it.
+  private String apiKey(UUID organizationId) {
+    APIKeyCipher cipher = this.cipher.get();
+    if (databaseService.findDeploymentAPIKey(organizationId).isEmpty()) {
+      databaseService.initializeDeploymentAPIKey(organizationId, cipher.encrypt(organizationId, newSecret(API_KEY_LENGTH)));
+    }
+
+    // Read back what is stored, which is another process's key if that process stored one first
+    return storedAPIKey(organizationId);
+  }
+
   private <B extends AwsClientBuilder<B, C> & SdkSyncClientBuilder<B, C>, C extends AutoCloseable> C client(B builder, AwsCredentialsProvider credentials, SdkHttpClient http, Region region) {
     builder.credentialsProvider(credentials).region(region);
     builder.httpClient(http);
@@ -297,6 +433,27 @@ public class ProvisioningService {
     return client;
   }
 
+  // The organization, if provisioning is on and its instance is created.
+  private Optional<Organization> deployed(UUID organizationId) {
+    if (!settings.enabled()) {
+      return Optional.empty();
+    }
+
+    boolean done = databaseService.findDeployment(organizationId).filter(deployment -> deployment.state() == DeploymentState.DONE).isPresent();
+    return done ? databaseService.findOrganization(organizationId) : Optional.empty();
+  }
+
+  // Only FusionAuth holds the emails of the users.
+  private String email(Organization organization, UUID userId) {
+    String email = userService.emails(List.of(userId)).get(userId);
+    if (email == null) {
+      throw new ProvisioningException("Unable to read the email of the member [" + userId + "] of the cloud id [" + organization.cloudId() +
+          "] from the account FusionAuth");
+    }
+
+    return email;
+  }
+
   // Notes that the work on an organization failed, and returns how long to wait before the next try. The wait doubles
   // with every failure in a row.
   private Duration failed(UUID organizationId) {
@@ -306,6 +463,18 @@ public class ProvisioningService {
       return new Retry(failures, delay.compareTo(MAX_RETRY_DELAY) > 0 ? MAX_RETRY_DELAY : delay, Instant.now());
     });
     return retry.delay();
+  }
+
+  // The owner who joined first, which is the creator of the organization unless they have left.
+  private Member firstOwner(Organization organization, List<Member> members) {
+    return members.stream()
+                  .filter(member -> member.role() == Role.OWNER)
+                  .min(Comparator.comparing(Member::joinedAt, Comparator.nullsLast(Comparator.naturalOrder())).thenComparing(Member::userId))
+                  .orElseThrow(() -> new ProvisioningException("The cloud id [" + organization.cloudId() + "] has no active owner to make the first admin of its instance"));
+  }
+
+  private Instance instance(Organization organization) {
+    return new Instance(organization, databaseService.findDeployment(organization.id()).orElseThrow());
   }
 
   // Gives up the claim on a deployment. The thread may have been interrupted to stop its work, which would also stop
@@ -393,6 +562,12 @@ public class ProvisioningService {
     }
   }
 
+  private String storedAPIKey(UUID organizationId) {
+    String stored = databaseService.findDeploymentAPIKey(organizationId)
+                                   .orElseThrow(() -> new ProvisioningException("The deployment of the organization [" + organizationId + "] has no API key"));
+    return cipher.get().decrypt(organizationId, stored);
+  }
+
   // Claims the deployment and starts the work on it. Does nothing if this or another process is working on it.
   private void submit(Organization organization, Deployment deployment, boolean deleting) {
     if (!settings.enabled()) {
@@ -429,6 +604,15 @@ public class ProvisioningService {
 
         running.remove(id, job);
       }
+    }
+  }
+
+  // Runs a call to an instance, and logs a failure rather than throwing it.
+  private void tryInstance(String action, Instance instance, Runnable call) {
+    try {
+      call.run();
+    } catch (RuntimeException e) {
+      LOG.log(System.Logger.Level.ERROR, "Unable to " + action + " the instance [" + instance.durableId() + "]. [Repair login] on the account home page fixes it", e);
     }
   }
 

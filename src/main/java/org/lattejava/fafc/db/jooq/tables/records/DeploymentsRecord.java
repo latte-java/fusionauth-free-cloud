@@ -105,6 +105,20 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
         return (Instant) get(5);
     }
 
+    /**
+     * Setter for <code>public.deployments.api_key</code>.
+     */
+    public void setApiKey(String value) {
+        set(6, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.api_key</code>.
+     */
+    public String getApiKey() {
+        return (String) get(6);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -128,7 +142,7 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
     /**
      * Create a detached, initialised DeploymentsRecord
      */
-    public DeploymentsRecord(UUID organizationId, String durableId, DeploymentState state, String claimedBy, Instant claimExpiresAt, Instant createdAt) {
+    public DeploymentsRecord(UUID organizationId, String durableId, DeploymentState state, String claimedBy, Instant claimExpiresAt, Instant createdAt, String apiKey) {
         super(Deployments.DEPLOYMENTS);
 
         setOrganizationId(organizationId);
@@ -137,6 +151,7 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
         setClaimedBy(claimedBy);
         setClaimExpiresAt(claimExpiresAt);
         setCreatedAt(createdAt);
+        setApiKey(apiKey);
         resetTouchedOnNotNull();
     }
 }

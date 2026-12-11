@@ -7,7 +7,9 @@
     "build": "npm run build:app && npm run build:theme",
     "build:app": "tailwindcss --input app.css --output ../../../web/static/css/app.css --minify",
     "build:theme": "tailwindcss --input theme.css --output ../fusionauth/theme/stylesheet.css --minify",
-    "watch": "tailwindcss --input app.css --output ../../../web/static/css/app.css --watch"
+    "watch": "tailwindcss --input app.css --output ../../../web/static/css/app.css --watch",
+    "build:admin": "tailwindcss --input admin.css --output ../../../.fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css",
+    "watch:admin": "tailwindcss --input admin.css --output ../../../.fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css --watch=always"
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.1",

@@ -226,6 +226,24 @@ public class DatabaseServiceTest extends BaseTest {
   }
 
   @Test
+  public void deploymentAPIKey() {
+    // Use case: The API key of a deployment is stored once. A second key does not replace the first, and a deployment
+    // that does not exist stores nothing.
+    Organization organization = insertOrganization("keys", "Keys");
+    assertTrue(db.findDeploymentAPIKey(organization.id()).isEmpty());
+    assertFalse(db.initializeDeploymentAPIKey(organization.id(), "first"));
+
+    // A new deployment has no key.
+    insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    assertTrue(db.findDeploymentAPIKey(organization.id()).isEmpty());
+
+    // The first key is kept.
+    assertTrue(db.initializeDeploymentAPIKey(organization.id(), "first"));
+    assertFalse(db.initializeDeploymentAPIKey(organization.id(), "second"));
+    assertEquals(db.findDeploymentAPIKey(organization.id()).orElseThrow(), "first");
+  }
+
+  @Test
   public void migrations() throws SQLException {
     // Use case: Starting the app applies the SQL migrations and records each one in the versions table.
     List<String> versions = new ArrayList<>();
@@ -235,7 +253,7 @@ public class DatabaseServiceTest extends BaseTest {
       }
     }
 
-    assertEquals(versions, List.of("0.1.0"));
+    assertEquals(versions, List.of("0.1.0", "0.2.0"));
   }
 
   @Test

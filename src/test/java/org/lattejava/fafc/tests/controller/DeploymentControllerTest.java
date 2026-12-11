@@ -139,6 +139,58 @@ public class DeploymentControllerTest extends BaseTest {
     };
   }
 
+  @Test
+  public void repairLogin() throws Exception {
+    // Use case: An owner repairs the login of their instance and is sent back to the account home page, which says
+    // that it is done. With provisioning off there is no instance to repair.
+    oidc.login("test@fusionauth.io", "password");
+    createOrganization("repair-test", DeploymentState.DONE);
+
+    test.post("/account/deployment/repair-login")
+        .assertRedirect(303, "/account/?repair=done");
+  }
+
+  @Test(dataProvider = "repairUnfinishedStates")
+  public void repairLogin_notDeployed(DeploymentState state) throws Exception {
+    // Use case: An instance that is still being created, or is being deleted, has no login to repair. The user is
+    // sent to the progress page.
+    oidc.login("test@fusionauth.io", "password");
+    createOrganization("repair-test", state);
+
+    test.post("/account/deployment/repair-login")
+        .assertRedirect(303, "/account/deployment/progress");
+  }
+
+  @Test
+  public void repairLogin_notLoggedIn() {
+    // Use case: A request without a login cannot repair anything. It is sent to the login path.
+    Organization organization = insertOrganization("repair-test", "Repair Test");
+    insertDeployment(organization, DeploymentState.DONE);
+
+    test.post("/account/deployment/repair-login")
+        .assertRedirect(302, "/login");
+  }
+
+  @Test
+  public void repairLogin_notOwner() throws Exception {
+    // Use case: A member who is not an owner may not repair the login, and gets a forbidden response.
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("repair-test", DeploymentState.DONE);
+    setRole(organization, Role.CONTRIBUTOR);
+
+    test.post("/account/deployment/repair-login")
+        .assertStatus(403);
+  }
+
+  @DataProvider
+  public Object[][] repairUnfinishedStates() {
+    return new Object[][]{
+        {DeploymentState.CREATING_DATABASE},
+        {DeploymentState.CONFIGURING_DNS},
+        {DeploymentState.DELETING}
+    };
+  }
+
   @Test(dataProvider = "statusStates")
   public void status(DeploymentState state, String expected) throws Exception {
     // Use case: The status is the current step of the user's deployment as JSON that is never cached. A missing

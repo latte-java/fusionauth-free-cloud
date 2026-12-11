@@ -16,19 +16,24 @@ import static org.testng.Assert.*;
 
 @Test
 public class ProvisioningSettingsTest {
-  private static final Map<String, String> REQUIRED = Map.of(
-      "provisioning.aws.region", "us-east-2",
-      "provisioning.cloudfront.connectionGroupId", "cg_test",
-      "provisioning.cloudfront.distributionId", "dist_test",
-      "provisioning.database.url", "jdbc:postgresql://db.example.com:5432/postgres?sslmode=require",
-      "provisioning.fusionauth.image", "registry.example.com/fusionauth/fusionauth-app:1.70.1",
-      "provisioning.kubernetes.cluster", "fafc",
-      "provisioning.kubernetes.url", "https://cluster.example.com",
-      "provisioning.route53.zoneId", "Z0123456789TEST"
+  private static final Map<String, String> REQUIRED = Map.ofEntries(
+      Map.entry("fusionauth.apiKey", "account-api-key"),
+      Map.entry("fusionauth.issuer", "https://auth.example.com"),
+      Map.entry("provisioning.aws.region", "us-east-2"),
+      Map.entry("provisioning.cloudfront.connectionGroupId", "cg_test"),
+      Map.entry("provisioning.cloudfront.distributionId", "dist_test"),
+      Map.entry("provisioning.database.url", "jdbc:postgresql://db.example.com:5432/postgres?sslmode=require"),
+      Map.entry("provisioning.fusionauth.image", "registry.example.com/fusionauth/fusionauth-app:1.70.1"),
+      Map.entry("provisioning.kubernetes.cluster", "fafc"),
+      Map.entry("provisioning.kubernetes.url", "https://cluster.example.com"),
+      Map.entry("provisioning.route53.zoneId", "Z0123456789TEST")
   );
-  private static final Map<String, String> SECRET = Map.of("provisioning.database.secretARN", "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin");
+  private static final Map<String, String> SECRET = Map.of(
+      "provisioning.apiKey.secretARN", "arn:aws:secretsmanager:us-east-2:123456789012:secret:api-key",
+      "provisioning.database.secretARN", "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin"
+  );
 
-  // Builds the settings from the required values, a secret for the admin login, and the given changes. A null value
+  // Builds the settings from the required values, the two secrets, and the given changes. A null value
   // removes a setting.
   private static ProvisioningSettings settings(Map<String, String> changes) throws IOException {
     Properties properties = new Properties();
@@ -84,11 +89,39 @@ public class ProvisioningSettingsTest {
     }
   }
 
+  @Test(dataProvider = "apiKeyEncryptionKeys")
+  public void apiKeyEncryptionKey(Map<String, String> changes, String expectedMessage) throws IOException {
+    // Use case: The key that encrypts the API keys of the instances must come from a secret or from a setting.
+    if (expectedMessage == null) {
+      assertTrue(settings(changes).enabled());
+    } else {
+      IllegalStateException e = expectThrows(IllegalStateException.class, () -> settings(changes));
+      assertEquals(e.getMessage(), expectedMessage);
+    }
+  }
+
+  @DataProvider
+  public Object[][] apiKeyEncryptionKeys() {
+    Map<String, String> none = new HashMap<>();
+    none.put("provisioning.apiKey.secretARN", null);
+    Map<String, String> setting = new HashMap<>(none);
+    setting.put("provisioning.apiKey.encryptionKey", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
+
+    return new Object[][]{
+        {Map.of(), null},
+        {setting, null},
+        {none, "Missing required configuration settings [provisioning.apiKey.secretARN, or provisioning.apiKey.encryptionKey]"}
+    };
+  }
+
   @Test
   public void defaults() throws IOException {
     // Use case: The required settings are read as given, and every optional setting has a default.
     ProvisioningSettings settings = settings(Map.of());
     assertTrue(settings.enabled());
+    assertEquals(settings.accountAPIKey(), "account-api-key");
+    assertEquals(settings.accountURL(), "https://auth.example.com");
+    assertEquals(settings.apiKeySecretARN(), "arn:aws:secretsmanager:us-east-2:123456789012:secret:api-key");
     assertEquals(settings.awsRegion(), "us-east-2");
     assertEquals(settings.cluster(), "fafc");
     assertEquals(settings.connectionGroupId(), "cg_test");
@@ -100,6 +133,8 @@ public class ProvisioningSettingsTest {
     assertEquals(settings.zoneId(), "Z0123456789TEST");
 
     // The optional settings.
+    assertNull(settings.apiKeyEncryptionKey());
+    assertNull(settings.instanceURL());
     assertNull(settings.awsEndpoint());
     assertNull(settings.certificateAuthority());
     assertEquals(settings.claimDuration(), Duration.ofMinutes(2));
@@ -139,7 +174,10 @@ public class ProvisioningSettingsTest {
   public void optional() throws IOException {
     // Use case: Every optional setting replaces its default, and surrounding spaces are removed.
     ProvisioningSettings settings = settings(Map.ofEntries(
+        Map.entry("fusionauth.issuer", "https://auth.example.com/"),
+        Map.entry("provisioning.apiKey.encryptionKey", "encryption-key"),
         Map.entry("provisioning.aws.endpoint", "http://localhost:4566"),
+        Map.entry("provisioning.instance.url", "http://localhost:9999"),
         Map.entry("provisioning.claimSeconds", "1"),
         Map.entry("provisioning.database.instanceURL", "jdbc:postgresql://db.internal:5432/postgres"),
         Map.entry("provisioning.database.password", "secret"),
@@ -152,7 +190,10 @@ public class ProvisioningSettingsTest {
         Map.entry("provisioning.retryIntervalMilliseconds", "1"),
         Map.entry("provisioning.timeoutSeconds", "1")
     ));
+    assertEquals(settings.accountURL(), "https://auth.example.com");
+    assertEquals(settings.apiKeyEncryptionKey(), "encryption-key");
     assertEquals(settings.awsEndpoint(), URI.create("http://localhost:4566"));
+    assertEquals(settings.instanceURL(), "http://localhost:9999");
     assertEquals(settings.certificateAuthority(), "Q0E=");
     assertEquals(settings.claimDuration(), Duration.ofSeconds(1));
     assertEquals(settings.databaseInstanceURL(), "jdbc:postgresql://db.internal:5432/postgres");
@@ -165,8 +206,10 @@ public class ProvisioningSettingsTest {
     assertEquals(settings.timeout(), Duration.ofSeconds(1));
     assertEquals(settings.vpcCIDR(), "172.16.0.0/12");
 
-    // The password is never printed.
+    // The password and the keys are never printed.
     assertFalse(settings.toString().contains("secret"), settings.toString());
+    assertFalse(settings.toString().contains("encryption-key"), settings.toString());
+    assertFalse(settings.toString().contains("account-api-key"), settings.toString());
   }
 
   @DataProvider

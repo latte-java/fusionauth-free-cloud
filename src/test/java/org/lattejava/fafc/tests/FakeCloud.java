@@ -10,12 +10,15 @@ import module org.lattejava.http;
 
 /**
  * One local HTTP server that stands in for everything provisioning calls over HTTP: the Kubernetes API, CloudFront,
- * Route 53, and Secrets Manager. None of them can run in a test. It records every request, and answers the way the
- * real services do for the calls that provisioning makes.
+ * Route 53, Secrets Manager, and the FusionAuth of a customer instance. None of them can run in a test. It records
+ * every request, and answers the way the real services do for the calls that provisioning makes.
+ *
+ * <p>The account FusionAuth is not faked. The tests use the local one.
  *
  * <p>The database is not faked. Provisioning tests create real databases and roles in the local PostgreSQL.
  */
 public class FakeCloud implements Closeable {
+  public static final String ADMIN_APPLICATION_ID = "3c219e58-ed0e-4b18-ad48-f4f92793ae32";
   public static final String CHANGE_ID = "C2682N5HXP0BZ4";
   public static final String TENANT_ID = "dt_2wjDZi3hD1ivOXf6rpZJO1AB";
   /**
@@ -25,6 +28,11 @@ public class FakeCloud implements Closeable {
    */
   public final Map<String, Integer> failures = new ConcurrentHashMap<>();
   /**
+   * The users of the instance by email, each with the roles of their registration with the FusionAuth admin
+   * application. A user with no roles list has no registration.
+   */
+  public final Map<String, InstanceUser> instanceUsers = new ConcurrentHashMap<>();
+  /**
    * The CNAME records of the hosted zone: the name, without a dot at the end, and what it points at.
    */
   public final Map<String, String> records = new ConcurrentHashMap<>();
@@ -33,6 +41,14 @@ public class FakeCloud implements Closeable {
    * The JSON document held by the admin secret.
    */
   public volatile String adminSecret = "{}";
+  /**
+   * The identity provider of the instance, as it was last sent. Null means the instance has none.
+   */
+  public volatile String identityProvider;
+  /**
+   * The only API key that the instance accepts. Null accepts every key.
+   */
+  public volatile String instanceAPIKey;
   /**
    * How many times a pod, a tenant, or a DNS change reports that it is not ready before it reports that it is.
    */
@@ -122,6 +138,9 @@ public class FakeCloud implements Closeable {
     adminSecret = "{}";
     deleting.clear();
     failures.clear();
+    identityProvider = null;
+    instanceAPIKey = null;
+    instanceUsers.clear();
     notReadyReads = 1;
     objects.clear();
     reads.clear();
@@ -215,7 +234,9 @@ public class FakeCloud implements Closeable {
       }
     }
 
-    if (path.startsWith("/api")) {
+    if (path.startsWith("/api/user") || path.startsWith("/api/identity-provider")) {
+      instance(req, request, res);
+    } else if (path.startsWith("/api")) {
       kubernetes(request, res);
     } else if (path.equals("/2020-05-31/distribution-tenant") && method.equals("GET")) {
       tenantByDomain(req, res);
@@ -241,6 +262,69 @@ public class FakeCloud implements Closeable {
       secret(res);
     } else {
       respond(res, 400, "text/plain", "The fake cloud does not know the request [" + method + " " + path + "]");
+    }
+  }
+
+  // The FusionAuth of an instance: its users, their registrations with the admin application, and the identity provider.
+  private void instance(HTTPRequest req, Request request, HTTPResponse res) throws IOException {
+    if (instanceAPIKey != null && !instanceAPIKey.equals(request.headers().get("Authorization"))) {
+      res.setStatus(401);
+      return;
+    }
+
+    String method = request.method();
+    String path = request.path();
+    if (path.startsWith("/api/identity-provider/")) {
+      // FusionAuth only replaces an identity provider that exists
+      if (method.equals("PUT") && identityProvider == null) {
+        respond(res, 404, "application/json", "{}");
+        return;
+      }
+
+      identityProvider = request.body();
+      respond(res, 200, "application/json", "{}");
+    } else if (path.equals("/api/user") && method.equals("GET")) {
+      String email = req.getURLParameter("email");
+      InstanceUser user = instanceUsers.get(email);
+      if (user == null) {
+        respond(res, 404, "application/json", "{}");
+        return;
+      }
+
+      String registrations = user.adminRoles() == null ? "" : """
+          {
+            "applicationId": "{{applicationId}}",
+            "roles": [{{roles}}]
+          }""".replace("{{applicationId}}", ADMIN_APPLICATION_ID)
+              .replace("{{roles}}", user.adminRoles().stream().map(role -> "\"" + role + "\"").collect(Collectors.joining(",")));
+      respond(res, 200, "application/json", """
+          {
+            "user": {
+              "email": "{{email}}",
+              "id": "{{id}}",
+              "registrations": [{{registrations}}]
+            }
+          }""".replace("{{email}}", email).replace("{{id}}", user.id()).replace("{{registrations}}", registrations));
+    } else if (path.equals("/api/user/registration") && method.equals("POST")) {
+      // A new user together with the registration
+      Matcher email = Pattern.compile("\"email\"\\s*:\\s*\"([^\"]+)\"").matcher(request.body());
+      if (!email.find() || instanceUsers.containsKey(email.group(1))) {
+        respond(res, 400, "application/json", "{}");
+        return;
+      }
+
+      instanceUsers.put(email.group(1), new InstanceUser(UUID.randomUUID().toString(), List.of("admin")));
+      respond(res, 200, "application/json", "{}");
+    } else if (path.startsWith("/api/user/registration/") && (method.equals("POST") || method.equals("PUT"))) {
+      String id = path.substring(path.lastIndexOf('/') + 1);
+      instanceUsers.replaceAll((email, user) -> user.id().equals(id) ? new InstanceUser(id, List.of("admin")) : user);
+      respond(res, 200, "application/json", "{}");
+    } else if (path.startsWith("/api/user/") && method.equals("DELETE")) {
+      String id = path.substring(path.lastIndexOf('/') + 1);
+      boolean removed = instanceUsers.values().removeIf(user -> user.id().equals(id));
+      respond(res, removed ? 200 : 404, "application/json", "{}");
+    } else {
+      respond(res, 400, "text/plain", "The fake instance does not know the request [" + method + " " + path + "]");
     }
   }
 
@@ -437,6 +521,15 @@ public class FakeCloud implements Closeable {
         }
       }
     }
+  }
+
+  /**
+   * A user of the fake instance.
+   *
+   * @param adminRoles The roles of the user's registration with the FusionAuth admin application. Null means the user
+   *                   has no registration.
+   */
+  public record InstanceUser(String id, List<String> adminRoles) {
   }
 
   /**

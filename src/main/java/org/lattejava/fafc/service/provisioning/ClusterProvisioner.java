@@ -16,6 +16,8 @@ import org.lattejava.fafc.service.provisioning.internal.KubernetesDeploymentJSON
  */
 public class ClusterProvisioner {
   public static final String IMAGE_CACHE_NAMESPACE = "fusionauth-free-cloud";
+  // A value that the kickstart file puts inside a JSON string must not be able to end the string or start an escape
+  private static final Pattern JSON_SAFE = Pattern.compile("[^\"\\\\\\p{Cntrl}]+");
   private static final String NAMESPACES = "/api/v1/namespaces/";
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([A-Za-z0-9]+)}}");
   // Every value is written inside a double-quoted YAML string. None of these characters can end one or start an escape.
@@ -33,6 +35,10 @@ public class ClusterProvisioner {
 
   private static String deploymentPath(Instance instance) {
     return "/apis/apps/v1/namespaces/" + instance.namespace() + "/deployments/fusionauth";
+  }
+
+  private static String base64(String value) {
+    return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
   }
 
   private static String load(String name) {
@@ -91,16 +97,34 @@ public class ClusterProvisioner {
    * @param instance         The instance.
    * @param databaseURL      The JDBC URL of the instance's database.
    * @param databasePassword The password of the instance's database role.
-   * @throws ProvisioningException If the cluster rejects a manifest or cannot be reached.
+   * @param kickstart        The instance's values for the kickstart file. FusionAuth only reads them when it first
+   *                         starts on an empty database, so a change to them later has no effect.
+   * @throws ProvisioningException If the cluster rejects a manifest or cannot be reached, or if a kickstart value
+   *                               holds a character that cannot be inside a JSON string.
    */
-  public void deploy(Instance instance, String databaseURL, String databasePassword) {
+  public void deploy(Instance instance, String databaseURL, String databasePassword, Kickstart kickstart) {
+    // The values are left out of the message, because two of them are secrets
+    for (String value : List.of(kickstart.adminEmail(), kickstart.apiKey(), kickstart.clientSecret())) {
+      if (!JSON_SAFE.matcher(value).matches()) {
+        throw new ProvisioningException("A kickstart value of the instance [" + instance.durableId() +
+            "] is empty or holds a quote, a backslash or a control character, which the kickstart file cannot hold");
+      }
+    }
+
     byte[] password = databasePassword.getBytes(StandardCharsets.UTF_8);
     Map<String, String> values = new HashMap<>();
+    values.put("accountURL", settings.accountURL());
+    values.put("adminApplicationId", LoginProvisioner.ADMIN_APPLICATION_ID);
+    values.put("adminEmailBase64", base64(kickstart.adminEmail()));
+    values.put("apiKeyBase64", base64(kickstart.apiKey()));
+    values.put("clientId", kickstart.clientId().toString());
+    values.put("clientSecretBase64", base64(kickstart.clientSecret()));
     values.put("databaseName", instance.databaseName());
     values.put("databasePasswordBase64", Base64.getEncoder().encodeToString(password));
     values.put("databaseURL", databaseURL);
     values.put("durableId", instance.durableId());
     values.put("gatewayNamespace", settings.gatewayNamespace());
+    values.put("identityProviderId", LoginProvisioner.IDENTITY_PROVIDER_ID);
     values.put("image", settings.image());
     values.put("namespace", instance.namespace());
     values.put("originHost", instance.originHost());
@@ -111,6 +135,8 @@ public class ClusterProvisioner {
     String namespace = NAMESPACES + instance.namespace();
     kubernetes.apply(namespace, render("namespace.yaml", values));
     kubernetes.apply(namespace + "/secrets/fusionauth-database", render("secret.yaml", values));
+    kubernetes.apply(namespace + "/secrets/fusionauth-kickstart", render("kickstart-secret.yaml", values));
+    kubernetes.apply(namespace + "/configmaps/fusionauth-kickstart", render("kickstart-config-map.yaml", values));
     kubernetes.apply(namespace + "/resourcequotas/fusionauth", render("resource-quota.yaml", values));
     kubernetes.apply("/apis/networking.k8s.io/v1/namespaces/" + instance.namespace() + "/networkpolicies/fusionauth", render("network-policy.yaml", values));
     kubernetes.apply(deploymentPath(instance), render("deployment.yaml", values));

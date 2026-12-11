@@ -1,0 +1,255 @@
+/*
+ * The stylesheet of the FusionAuth admin UI, restyled to look like the account app.
+ *
+ * FusionAuth ships its admin stylesheet built, without the Tailwind project it came from. This build starts from that
+ * shipped file, kept untouched in .fusionauth/original, and adds to it:
+ *
+ *   1. The utility classes that the templates under .fusionauth use, so a class added to a template works.
+ *   2. The account app's font, colors and shadows.
+ *   3. A few plain rules for markup that FusionAuth writes from Java or JavaScript, which cannot carry classes.
+ *
+ * The classes built here are written after FusionAuth's own in the same layer, so they win where both exist.
+ *
+ * `npm run watch:admin` rebuilds .fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css on every
+ * template change. .fusionauth is not committed. See the README for how to fill it.
+ */
+@layer properties;
+@layer theme, base, components, utilities;
+@import "../../../.fusionauth/original/fusionauth-admin.css";
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+
+@source "../../../.fusionauth/fusionauth-app/web/templates";
+@source "../../../.fusionauth/fusionauth-app/web/control-templates";
+@source "../../../.fusionauth/fusionauth-app/web/static/js";
+
+/* ---------- FusionAuth's own tokens ----------
+   These are the names FusionAuth adds to Tailwind's defaults, copied from the theme layer of the shipped file, so
+   that a class such as bg-main-slate or rounded-theme still builds. */
+@theme {
+  --color-main-slate: #1e293b;
+  --color-indigo-25: #f6f7ff;
+  --color-slate-75: #f2f4f7;
+  --color-active-icon: #0d9488;
+  --color-active-accent: #0d9488;
+  --color-active-bg: var(--color-teal-50);
+  --color-active-border: color-mix(in srgb, #0d9488 50%, transparent);
+  --color-active-text: var(--color-teal-800);
+  --color-pending-icon: var(--color-slate-400);
+  --color-lock-icon: var(--color-slate-400);
+  --color-subtle-icon: var(--color-slate-400);
+  --color-neutral-icon: var(--color-slate-500);
+  --color-neutral-accent: var(--color-slate-400);
+  --color-warning-icon: #92400e;
+  --color-warning-accent: var(--color-amber-600);
+  --color-danger-icon: var(--color-rose-700);
+  --color-danger-accent: var(--color-rose-700);
+  --color-section-header-bg: var(--color-slate-75);
+  --color-action-secondary-bg-hover: var(--color-indigo-50);
+  --color-action-secondary-border-hover: var(--color-indigo-400);
+  --color-action-secondary-text: var(--color-indigo-500);
+  --color-action-secondary-text-hover: var(--color-indigo-700);
+  --color-tier-starter-bg: var(--color-indigo-25);
+  --color-tier-starter-text: var(--color-indigo-700);
+  --color-tier-starter-border: var(--color-indigo-200);
+  --color-tier-starter-text-hover: var(--color-indigo-800);
+  --color-tier-starter-border-hover: var(--color-indigo-400);
+  --color-tier-enterprise-bg: var(--color-indigo-50);
+  --color-tier-enterprise-text: var(--color-indigo-800);
+  --color-tier-enterprise-border: var(--color-indigo-300);
+  --color-tier-enterprise-text-hover: var(--color-indigo-900);
+  --color-tier-enterprise-border-hover: var(--color-indigo-500);
+  --color-tier-free-bg: var(--color-panel-bg);
+  --color-tier-free-text: var(--color-teal-800);
+  --color-tier-free-border: color-mix(in srgb, #115e59 30%, transparent);
+  --color-tier-free-bg-hover: var(--color-teal-50);
+  --color-tier-free-text-hover: var(--color-teal-900);
+  --color-tier-free-border-hover: color-mix(in srgb, #115e59 60%, transparent);
+  --color-danger: var(--color-rose-500);
+  --color-page-bg: var(--page-background, #f8fafc);
+  --color-panel-bg: var(--panel-background, #ffffff);
+  --color-panel-border: oklch(from var(--panel-background, #ffffff) calc(l - 0.03) c h);
+  --color-text: var(--font-color, #0f172a);
+  --color-error: var(--error-font, #e11d48);
+  --color-link: var(--link-color, #6366f1);
+  --color-link-hover: var(--link-color-focus, #4f46e5);
+  --color-primary: var(--primary-button, #6366f1);
+  --color-primary-hover: var(--primary-button-focus, #4f46e5);
+  --color-primary-text: var(--primary-button-text, #ffffff);
+  --color-delete-button: var(--delete-button, #e11d48);
+  --color-delete-button-hover: var(--delete-button-focus, #be123c);
+  --color-delete-button-text: var(--delete-button-text, #ffffff);
+  --color-input-bg: var(--input-background, #ffffff);
+  --color-input-text: var(--input-text, #0f172a);
+  --color-input-placeholder: oklch(from var(--input-text) l calc(c * 0.5) h);
+  --color-info-icon: var(--info-icon-color, #c7d2fe);
+  --color-error-icon: var(--error-icon-color, #e11d48);
+  --color-alert-background: var(--alert-background, #ffffff);
+  --color-alert-font: var(--alert-font, #0f172a);
+  --radius-theme: var(--rounded, 4px);
+  --radius-checkbox: calc(var(--radius-theme) / 1.5);
+  --radius-panel: calc(var(--rounded) * 2);
+  --font-theme: var(--normal-font);
+  --color-font: var(--font-color);
+  --color-mono-font: var(--mono-font-color);
+}
+
+/* ---------- The account app's tokens ----------
+   The same values as tokens.css. That file cannot be imported here, because it turns off Tailwind's default colors,
+   and FusionAuth's templates use many of them. */
+@theme {
+  /* 500 is FusionAuth's own orange. Highlight is the brighter orange of the headings and icons. */
+  --color-orange-500: #f58320;
+  --color-orange-600: #ea580c;
+  --color-orange-700: #c2410c;
+  --color-highlight: #f97316;
+  --color-background: #f1f5f9;
+
+  --font-sans: Inter, -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* The account app's corners are 4px. FusionAuth's templates say rounded-md and rounded-lg in hundreds of places,
+     so the sizes behind those names are made smaller here instead of in each template. */
+  --radius-md: 0.25rem;
+  --radius-lg: 0.375rem;
+
+  --shadow-aside: 0 2px 4px 0 #00000d24, 0 0 0 1px #3f3f440d, 0 1px 3px 0 #3f3f4426;
+  --shadow-panel: 0 1px 1px 0 #00000024, 0 2px 1px -1px #0000001f, 0 1px 3px 0 #0003;
+}
+
+/* The dark brand background, as in tokens.css. */
+@utility bg-brand {
+  background-color: var(--color-slate-900);
+  background-image:
+    var(--brand-pattern),
+    radial-gradient(circle at 100% 0%, rgb(124 4 170 / 0.55), rgb(92 0 210 / 0.35) 40%, rgb(15 23 42 / 0) 75%),
+    linear-gradient(226deg, rgb(55 48 163), rgb(21 32 58) 54%, rgb(15 23 42));
+  background-repeat: no-repeat;
+}
+
+/* FusionAuth names Inter as its font but does not serve it. The paths are relative to css/entrypoints. */
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("../../fonts/Inter-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../../fonts/Inter-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../../fonts/Inter-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../../fonts/Inter-Bold.woff2") format("woff2");
+}
+
+@layer base {
+  :root {
+    --brand-pattern: url("../../images/rotating-pattern.svg");
+  }
+
+  /* The account app sets a smaller root size, so every rem is 14px. */
+  html {
+    font-size: 14px;
+  }
+
+  /* Fields are as tall as the account app's. A height class on a field still wins, because this is the base layer. */
+  input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"]),
+  select:not([multiple]) {
+    min-height: 2.5rem;
+  }
+}
+
+/* ---------- FusionAuth's own markup ----------
+   The rules from here on are outside the layers, so they win over the utility classes in the templates. They are for
+   markup that is written in many templates without a macro, or by FusionAuth's Java and JavaScript. */
+
+/* Column headings, as on the account app's tables: small gray capitals on a pale band. Most templates write their own
+   <th>, so this is a rule and not a class. */
+main table:not(.properties) thead th,
+.prime-dialog table:not(.properties) thead th {
+  background-color: var(--color-slate-50);
+  color: var(--color-slate-500);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1rem;
+  padding-block: 0.75rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* The band has round ends when the table sits inside a padded card. */
+main table:not(.properties) thead th:first-child,
+.prime-dialog table:not(.properties) thead th:first-child {
+  border-bottom-left-radius: 0.25rem;
+  border-top-left-radius: 0.25rem;
+  padding-inline-start: 0.875rem;
+}
+
+main table:not(.properties) thead th:last-child,
+.prime-dialog table:not(.properties) thead th:last-child {
+  border-bottom-right-radius: 0.25rem;
+  border-top-right-radius: 0.25rem;
+  padding-inline-end: 0.875rem;
+}
+
+main table:not(.properties) tbody td:first-child,
+.prime-dialog table:not(.properties) tbody td:first-child {
+  padding-inline-start: 0.875rem;
+}
+
+main table:not(.properties) tbody td:last-child,
+.prime-dialog table:not(.properties) tbody td:last-child {
+  padding-inline-end: 0.875rem;
+}
+
+/* Some headings wrap their text in a link or a span that sets its own size and color. */
+main table thead th :is(a, span, label, div),
+.prime-dialog table thead th :is(a, span, label, div) {
+  color: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+/* A table that fills its card from edge to edge (dataTable flush=true). The band is square and the first and last
+   cells line up with the card's heading. */
+main .fa-table-flush table thead th {
+  border-radius: 0;
+}
+
+main .fa-table-flush table :is(th, td):first-child {
+  padding-inline-start: 2rem;
+}
+
+main .fa-table-flush table :is(th, td):last-child {
+  padding-inline-end: 2rem;
+}
+
+/* Forms. A field is no wider than a comfortable line, unless it holds a text area, an editor or a table, and the
+   rows have room between them. */
+main fieldset > .form-row:not(:has(textarea, table, pre, .CodeMirror, .prime-multiple-select)) {
+  max-width: 44rem;
+}
+
+main fieldset.grid.gap-3 {
+  row-gap: 1.25rem;
+}
+

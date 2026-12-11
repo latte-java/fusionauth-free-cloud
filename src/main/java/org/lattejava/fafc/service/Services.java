@@ -32,10 +32,10 @@ public class Services {
     // The database service owns the connection pool and the jOOQ context, so it must exist before any service that
     // uses it.
     databaseService = new DatabaseService(config);
-    provisioningService = new ProvisioningService(config, databaseService);
     userService = new UserService(config);
+    provisioningService = new ProvisioningService(config, databaseService, userService);
     deploymentService = new DeploymentService(databaseService, provisioningService, userService);
-    membershipService = new MembershipService(databaseService);
+    membershipService = new MembershipService(databaseService, provisioningService);
     organizationService = new OrganizationService(databaseService);
     timesheetService = new TimesheetService(TimesheetService.TIMESHEET);
 
