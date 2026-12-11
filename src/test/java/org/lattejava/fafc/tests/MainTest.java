@@ -250,6 +250,16 @@ public class MainTest extends BaseTest {
   }
 
   @Test
+  public void robots() {
+    // Use case: A crawler asks for the robots file and is told to stay away from the whole site.
+    var string = new StringBodyAsserter();
+    test.get("/robots.txt")
+        .assertStatus(200)
+        .assertHeaderStartsWith("Content-Type", "text/plain")
+        .assertBodyAs(string, s -> s.equalTo("User-agent: *\nDisallow: /\n"));
+  }
+
+  @Test
   public void staticFiles() {
     // Use case: Static files are served without a login. The stylesheet is the built one, with the utility classes,
     // the brand background, and the icons that the pages use.

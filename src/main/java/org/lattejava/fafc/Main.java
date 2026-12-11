@@ -68,7 +68,8 @@ public class Main {
 
     BrochureController brochure = new BrochureController(templates);
 
-    // The brochure, the health check, and the static files are public. Everything under /account needs a login.
+    // The brochure, the robots file, the health check, and the static files are public. Everything under /account
+    // needs a login.
     web.baseDir(BASE_DIR)
        .install(new FontCORS())
        .files("/static")
@@ -79,6 +80,7 @@ public class Main {
        .get("/build-time", brochure::buildTime)
        .get("/costs", brochure::costs)
        .get("/health", this::health)
+       .get("/robots.txt", brochure::robots)
        .prefix("/account", account -> {
          AdminController admin = new AdminController(oidc, templates);
          DeploymentController deployment = new DeploymentController(oidc, templates);

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 277     |
+| Brian  | 280     |
 | Daniel | 53      |
-| Claude | 471     |
+| Claude | 475     |
 
 ## 2026-12-07
 
@@ -154,10 +154,14 @@ All times are in minutes unless the column says seconds.
 
 ## 2026-12-11
 
-| Person | Task           | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
-|--------|----------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
-| Brian  | Instance login | 21       | 3,459      |                | 17      | 1,746           | 29              |                   |
-| **Brian total** |       | 21       | 3,459      |                | 17      |                 |                 |                   |
-| **Claude total** |      |          |            |                |         | 1,746           | 29              |                   |
+| Person | Task                   | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Instance login         | 21       | 3,459      |                | 17      | 1,746           | 29              |                   |
+| Brian  | Instance login release | 5        | 226        |                | 1       | 156             | 3               |                   |
+| Brian  | Robots file            | 3        | 274        |                | 1       | 68              | 1               |                   |
+| **Brian total** |               | 29       | 3,959      |                | 20      |                 |                 |                   |
+| **Claude total** |              |          |            |                |         | 1,970           | 33              |                   |
 
 - Brian, Instance login: Covers the question of how a customer first logs in to their instance, the design document, the search of FusionAuth's issues for the idp_hint behavior, starting the local servers for a manual test, and the build: the kickstart file, the application per customer in the account FusionAuth, the encrypted API key, the member sync, Repair login, the Open link, the CloudFront functions, the Terraform, the tests and the documents. One message was interrupted and typed again in full, and both are counted. Counts the commit request as a message with no typed characters, because its text matches a button in the app. Claude's time on the commit is not counted.
+- Brian, Instance login release: Covers the question of whether to land the branch before the release, applying the AWS and FusionAuth Terraform and deploying the app to production from the branch, the report that the login works, the request to land the branch, and the question of whether production needed anything else. Counts the /complete-branch command as 16 typed characters. The session record of the production steps after the first 140 seconds was lost when the session was compacted, so Claude's time is low. Claude's time landing the branch is not counted.
+- Brian, Robots file: Covers the question of whether CloudFront can gate the whole system with a password or an email code, the robots file that tells crawlers to stay off the site, and the request to land the branch and deploy it. Claude's time landing the branch and deploying it is not counted.

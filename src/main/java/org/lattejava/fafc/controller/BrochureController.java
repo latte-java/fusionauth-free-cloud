@@ -30,4 +30,13 @@ public class BrochureController {
   public void index(HTTPRequest req, HTTPResponse res) throws IOException {
     templates.html("pages/brochure.jte", req, res, Map.of());
   }
+
+  /**
+   * Tells every crawler to stay away from the whole site.
+   */
+  public void robots(HTTPRequest req, HTTPResponse res) throws IOException {
+    res.setStatus(200);
+    res.setHeader("Content-Type", "text/plain");
+    res.getWriter().write("User-agent: *\nDisallow: /\n");
+  }
 }
