@@ -11,7 +11,8 @@
  * The classes built here are written after FusionAuth's own in the same layer, so they win where both exist.
  *
  * `npm run watch:admin` rebuilds .fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css on every
- * template change. .fusionauth is not committed. See the README for how to fill it.
+ * template change. .fusionauth is not committed. src/main/fusionauth/admin-ui/setup.sh fills it, and collect.sh there
+ * copies the built file and the changed templates into the repository.
  */
 @layer properties;
 @layer theme, base, components, utilities;
@@ -253,3 +254,9 @@ main fieldset.grid.gap-3 {
   row-gap: 1.25rem;
 }
 
+/* An id cell in a table: the value and its copy icon (see static/js/ui/CopyId.js). */
+.fa-copy-id {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.5rem;
+}

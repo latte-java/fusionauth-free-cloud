@@ -1,0 +1,30 @@
+[#ftl/]
+[#-- @ftlvariable name="userId" type="java.util.UUID" --]
+[#-- @ftlvariable name="user" type="io.fusionauth.domain.User" --]
+[#import "../../_layouts/admin.ftl" as layout/]
+[#import "../../_utils/panel.ftl" as panel/]
+[#import "../../_utils/message.ftl" as message/]
+[#import "./_macros.ftl" as userMacros/]
+[#import "../../_components/functions.ftl" as functions/]
+
+[@layout.html]
+  [@layout.head]
+      [#list user.preferredLanguages as language]
+        <div data-preferred-language="${language}"></div>
+      [/#list]
+    <script src="${request.contextPath}/js/entrypoints/admin/user/edit.js?version=${version}"></script>
+  [/@layout.head]
+  [@layout.body]
+
+    [#assign editTitle = ((ftlCurrentUser?? && ftlCurrentUser.id == userId)?then('edit-profile', 'page-title'))/]
+    [@control.form action="edit" method="POST" class="labels-left full" id="user-form"]
+      [@layout.pageHeader descKey="{description}page-user-edit" titleKey=editTitle includeSave=true includeCancel=true cancelURI="/admin/user/manage/${userId}?tenantId=${user.tenantId}" breadcrumbs={"/admin/user/": "users", "/admin/user/edit/${userId}?tenantId=${user.tenantId}": "edit"}/]
+      [@layout.main]
+        [@panel.contentContainer]
+          [@userMacros.userFormFields "edit"/]
+        [/@panel.contentContainer]
+      [/@layout.main]
+    [/@control.form]
+
+  [/@layout.body]
+[/@layout.html]

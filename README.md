@@ -216,29 +216,50 @@ configuration need no Node.
 
 ### FusionAuth admin UI
 
-The admin UI of FusionAuth is restyled to look like the app. The work is done in a copy of FusionAuth in `.fusionauth`,
-which is not committed, because the templates are FusionAuth's.
+The admin UI of FusionAuth is restyled to look like the app. The work is done in a working copy of FusionAuth in
+`.fusionauth`, which is not committed. The files that differ from the ones FusionAuth ships are committed as an
+overlay, and the image of the customer instances copies the overlay over FusionAuth's files.
 
 | Part                            | Where                                                                          |
 |---------------------------------|--------------------------------------------------------------------------------|
-| The copy of FusionAuth          | `.fusionauth`, the extracted `fusionauth-app-1.70.1.zip`                       |
+| The overlay                     | `src/main/fusionauth/admin-ui/web`. `collect.sh` writes it. Do not edit it     |
+| The FusionAuth version          | `src/main/fusionauth/admin-ui/VERSION`                                         |
+| The working copy                | `.fusionauth`, the extracted `fusionauth-app-<version>.zip` plus the overlay   |
 | The templates                   | `.fusionauth/fusionauth-app/web/templates` and `web/control-templates`         |
 | FusionAuth's shipped stylesheet | `.fusionauth/original/fusionauth-admin.css`, an untouched copy                 |
 | The Tailwind input              | `src/main/tailwind/admin.css`                                                  |
 | The built stylesheet            | `.fusionauth/fusionauth-app/web/static/css/entrypoints/fusionauth-admin.css`   |
 
-| Task                              | Command, in `src/main/tailwind` |
-|-----------------------------------|---------------------------------|
-| Build the admin stylesheet once   | `npm run build:admin`           |
-| Rebuild on every template change  | `npm run watch:admin`           |
-| Start this FusionAuth             | `.fusionauth/fusionauth-app/bin/start.sh`, from the project root |
+```mermaid
+flowchart LR
+  setup["setup.sh<br/>fills .fusionauth"] --> edit["Edit in .fusionauth,<br/>with the watcher running"] --> collect["collect.sh<br/>writes the overlay"] --> commit["Commit"] --> build["build-fusionauth.sh<br/>pushes the image"] --> deploy["deploy-app.sh<br/>uses the image"]
+```
+
+| Task                                        | Command                                                          |
+|---------------------------------------------|------------------------------------------------------------------|
+| Fill `.fusionauth`, on a new machine or after pulling a changed overlay | `src/main/fusionauth/admin-ui/setup.sh` |
+| Start this FusionAuth                       | `.fusionauth/fusionauth-app/bin/start.sh`, from the project root |
+| Rebuild the stylesheet on every template change | `npm run watch:admin`, in `src/main/tailwind`                |
+| Build the stylesheet once                   | `npm run build:admin`, in `src/main/tailwind`                    |
+| Copy the changes into the overlay           | `src/main/fusionauth/admin-ui/collect.sh`                        |
+| Move to another FusionAuth version          | `src/main/fusionauth/admin-ui/upgrade.sh 1.72.0`                 |
+
+- `collect.sh` builds the stylesheet, then puts every file under `.fusionauth/fusionauth-app/web` that differs from
+  FusionAuth's into the overlay. Run it before every commit of admin UI work.
+- `setup.sh` and `upgrade.sh` stop if `.fusionauth` holds a change that the overlay does not, or if this FusionAuth
+  is running.
+- `upgrade.sh` merges FusionAuth's changes into each overlay file, and lists the files where both sides changed the
+  same lines. Fix those in `.fusionauth`, check the tokens in `admin.css` against the new shipped stylesheet, then run
+  `collect.sh`.
+- The overlay cannot remove a file that FusionAuth ships.
+- The files in the overlay are FusionAuth's. See `src/main/fusionauth/admin-ui/README.md`.
 
 - FusionAuth ships its stylesheet built, without its Tailwind project. `admin.css` starts from the shipped file and
   adds the classes the templates use, the app's font, colors and shadows, and a few plain rules.
 - The watcher does not see a change to `admin.css` itself. Restart it, or run `npm run build:admin`.
 - This FusionAuth runs at `http://localhost:9011` on the local PostgreSQL database `fusionauth_admin_ui`. Its settings
   are in `.fusionauth/config/fusionauth.properties`.
-- The Inter fonts and the brand pattern are copied from `web/static` into `.fusionauth/fusionauth-app/web/static`.
+- The Inter fonts and the brand pattern are copies of the ones in `web/static`. They are part of the overlay.
 
 ## Targets
 
@@ -322,7 +343,7 @@ Set these in the environment or in `~/.config/latte/fusionauth-free-cloud/config
 | `provisioning.cloudfront.distributionId`       | Output `distribution_id`                                     |
 | `provisioning.database.secretARN`              | Output `db_admin_secret_arn`. The admin username and password are read from this secret for every instance |
 | `provisioning.database.url`                    | `jdbc:postgresql://<db_endpoint>/postgres?sslmode=require`   |
-| `provisioning.fusionauth.image`                | The line that `mirror-fusionauth.sh` prints                  |
+| `provisioning.fusionauth.image`                | The line that `build-fusionauth.sh` prints                   |
 | `provisioning.kubernetes.certificateAuthority` | Output `cluster_certificate_authority`                       |
 | `provisioning.kubernetes.cluster`              | Output `cluster_name`                                        |
 | `provisioning.kubernetes.url`                  | Output `cluster_endpoint`                                    |
@@ -376,11 +397,18 @@ instance's database cannot be recovered. With provisioning off, the button only 
 
 ### FusionAuth image
 
-Copy a FusionAuth version from Docker Hub to ECR, then set `provisioning.fusionauth.image` to the line it prints:
+The customer instances run FusionAuth with the restyled admin UI of `src/main/fusionauth/admin-ui`. Build that image
+and push it to ECR, then set `provisioning.fusionauth.image` to the line it prints:
 
 ```bash
-src/main/scripts/mirror-fusionauth.sh 1.72.0
+src/main/scripts/build-fusionauth.sh
 ```
+
+- The tag is the FusionAuth version and a hash of the overlay, such as `1.70.1-0123456789ab`. Every change to the
+  overlay gets a new tag, because a node never pulls a tag it already holds.
+- `deploy-app.sh` works out the same tag, so run `build-fusionauth.sh` before it after every change to the overlay.
+- The production FusionAuth of the account app runs the stock image. `mirror-fusionauth.sh <version>` copies that from
+  Docker Hub to ECR.
 
 When the app starts, it applies a DaemonSet that keeps that image on every node, so a new instance starts without
 pulling it.

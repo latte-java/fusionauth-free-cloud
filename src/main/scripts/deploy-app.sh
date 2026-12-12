@@ -10,9 +10,9 @@
 #
 # Usage: deploy-app.sh
 #
-# Run it after `tofu apply` in src/main/terraform, install-gateway.sh, install-auth.sh, and `tofu apply` in
-# src/main/fusionauth/terraform/production. The settings come from the outputs of the first and the terraform.tfvars
-# of the last.
+# Run it after `tofu apply` in src/main/terraform, install-gateway.sh, install-auth.sh, build-fusionauth.sh, and
+# `tofu apply` in src/main/fusionauth/terraform/production. The settings come from the outputs of the first and the
+# terraform.tfvars of the last.
 #
 # Needs the AWS CLI, logged in to the account, and latte, Docker, tofu, kubectl, psql and openssl. The EKS API and the
 # database are private, so run it through the two SSM tunnels of the README. kubectl must point at the cluster. The
@@ -24,7 +24,6 @@ set -euo pipefail
 
 DOMAIN="${DOMAIN:-fusionauth-free.cloud}"
 REGION="${AWS_REGION:-us-east-2}"
-FUSIONAUTH_VERSION="1.72.0"
 NAMESPACE="account-app"
 DATABASE="fusionauth_free_cloud"
 PROJECT="$(cd "$(dirname "$0")/../../.." && pwd)"
@@ -115,7 +114,7 @@ PROVISIONING_CLOUDFRONT_CONNECTIONGROUPID=$(output connection_group_id)
 PROVISIONING_CLOUDFRONT_DISTRIBUTIONID=$(output distribution_id)
 PROVISIONING_DATABASE_SECRETARN=$DB_SECRET_ARN
 PROVISIONING_DATABASE_URL=jdbc:postgresql://$DB_ENDPOINT/postgres?sslmode=require
-PROVISIONING_FUSIONAUTH_IMAGE=$(output ecr_repository_url):$FUSIONAUTH_VERSION
+PROVISIONING_FUSIONAUTH_IMAGE=$(output ecr_repository_url):$("$PROJECT/src/main/fusionauth/admin-ui/tag.sh")
 PROVISIONING_KUBERNETES_CERTIFICATEAUTHORITY=$(output cluster_certificate_authority)
 PROVISIONING_KUBERNETES_CLUSTER=$(output cluster_name)
 PROVISIONING_KUBERNETES_GATEWAYNAME=fusionauth

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 280     |
+| Brian  | 285     |
 | Daniel | 53      |
-| Claude | 475     |
+| Claude | 487     |
 
 ## 2026-12-07
 
@@ -165,3 +165,15 @@ All times are in minutes unless the column says seconds.
 - Brian, Instance login: Covers the question of how a customer first logs in to their instance, the design document, the search of FusionAuth's issues for the idp_hint behavior, starting the local servers for a manual test, and the build: the kickstart file, the application per customer in the account FusionAuth, the encrypted API key, the member sync, Repair login, the Open link, the CloudFront functions, the Terraform, the tests and the documents. One message was interrupted and typed again in full, and both are counted. Counts the commit request as a message with no typed characters, because its text matches a button in the app. Claude's time on the commit is not counted.
 - Brian, Instance login release: Covers the question of whether to land the branch before the release, applying the AWS and FusionAuth Terraform and deploying the app to production from the branch, the report that the login works, the request to land the branch, and the question of whether production needed anything else. Counts the /complete-branch command as 16 typed characters. The session record of the production steps after the first 140 seconds was lost when the session was compacted, so Claude's time is low. Claude's time landing the branch is not counted.
 - Brian, Robots file: Covers the question of whether CloudFront can gate the whole system with a password or an email code, the robots file that tells crawlers to stay off the site, and the request to land the branch and deploy it. Claude's time landing the branch and deploying it is not counted.
+
+## 2026-12-12
+
+| Person | Task                              | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Admin UI overlay                  | 5        | 559        |                | 3       | 337             | 6               |                   |
+| Brian  | Admin UI 1.72.0 upgrade and cards | 4        | 511        |                | 3       | 400             | 7               |                   |
+| **Brian total** |                          | 9        | 1070       |                | 5       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 737             | 12              |                   |
+
+- Brian, Admin UI overlay: Covers the question of how to get the restyled FusionAuth admin UI into the image of the customer instances and into the repository, and the build: the overlay of the 80 changed files, its copyright README, the Dockerfile, the setup, collect, upgrade and tag scripts, the script that builds and pushes the image, the deploy script taking the tag from the overlay, a local image build, a trial upgrade to 1.72.0, and the README. Counts the go-ahead and the commit request as messages with no typed characters, because their text matches a button in the app. The restyling itself was done in earlier sessions and is not in this row. Claude's time on the commit is not counted.
+- Brian, Admin UI 1.72.0 upgrade and cards: Covers the upgrade of the overlay and the local working copy to FusionAuth 1.72.0, with the seven conflicts fixed and the pages checked in a browser, the hover raise on the card layout, the dashboard metric boxes moved to the card layout, the small icon style for the cards, and the request to commit and deploy. The session record was lost when the session was compacted twice, so Claude's time is low. Claude's time on the commit and the deploy is not counted.
