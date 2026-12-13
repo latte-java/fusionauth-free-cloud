@@ -143,6 +143,8 @@ public class ProvisioningSettingsTest {
     assertNull(settings.databaseUsername());
     assertNull(settings.gatewayName());
     assertEquals(settings.gatewayNamespace(), "envoy-gateway-system");
+    assertNull(settings.licenseKey());
+    assertNull(settings.licenseSecretARN());
     assertEquals(settings.pollInterval(), Duration.ofSeconds(2));
     assertEquals(settings.retryInterval(), Duration.ofSeconds(30));
     assertEquals(settings.timeout(), Duration.ofMinutes(15));
@@ -186,6 +188,8 @@ public class ProvisioningSettingsTest {
         Map.entry("provisioning.kubernetes.gatewayName", " edge "),
         Map.entry("provisioning.kubernetes.gatewayNamespace", "gateways"),
         Map.entry("provisioning.kubernetes.vpcCIDR", "172.16.0.0/12"),
+        Map.entry("provisioning.license.key", " license-key "),
+        Map.entry("provisioning.license.secretARN", "arn:aws:secretsmanager:us-east-2:123456789012:secret:license"),
         Map.entry("provisioning.pollIntervalMilliseconds", "1"),
         Map.entry("provisioning.retryIntervalMilliseconds", "1"),
         Map.entry("provisioning.timeoutSeconds", "1")
@@ -201,6 +205,8 @@ public class ProvisioningSettingsTest {
     assertEquals(settings.databaseUsername(), "admin");
     assertEquals(settings.gatewayName(), "edge");
     assertEquals(settings.gatewayNamespace(), "gateways");
+    assertEquals(settings.licenseKey(), "license-key");
+    assertEquals(settings.licenseSecretARN(), "arn:aws:secretsmanager:us-east-2:123456789012:secret:license");
     assertEquals(settings.pollInterval(), Duration.ofMillis(1));
     assertEquals(settings.retryInterval(), Duration.ofMillis(1));
     assertEquals(settings.timeout(), Duration.ofSeconds(1));
@@ -209,6 +215,7 @@ public class ProvisioningSettingsTest {
     // The password and the keys are never printed.
     assertFalse(settings.toString().contains("secret"), settings.toString());
     assertFalse(settings.toString().contains("encryption-key"), settings.toString());
+    assertFalse(settings.toString().contains("license-key"), settings.toString());
     assertFalse(settings.toString().contains("account-api-key"), settings.toString());
   }
 

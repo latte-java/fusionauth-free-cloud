@@ -37,6 +37,17 @@ resource "aws_secretsmanager_secret_version" "api_key_encryption" {
   secret_string = random_bytes.api_key_encryption.base64
 }
 
+# The FusionAuth license key that every new instance gets from its kickstart file. Only the secret is made here, so
+# that the key is in neither the repository nor the state. Set its value by hand:
+#
+#   aws secretsmanager put-secret-value --secret-id fafc/license-key --secret-string <key>
+#
+# Until it has a value, instances are created without a license.
+resource "aws_secretsmanager_secret" "license_key" {
+  name       = "${local.name}/license-key"
+  kms_key_id = aws_kms_key.main.arn
+}
+
 resource "aws_iam_role_policy" "app" {
   role = aws_iam_role.app.name
 
@@ -52,6 +63,11 @@ resource "aws_iam_role_policy" "app" {
         Effect   = "Allow"
         Action   = "secretsmanager:GetSecretValue"
         Resource = aws_secretsmanager_secret.api_key_encryption.arn
+      },
+      { # The FusionAuth license key of the instances.
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = aws_secretsmanager_secret.license_key.arn
       },
       {
         Effect    = "Allow"

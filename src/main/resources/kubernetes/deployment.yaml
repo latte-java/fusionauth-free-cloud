@@ -73,6 +73,11 @@ spec:
                 secretKeyRef:
                   name: fusionauth-kickstart
                   key: client-secret
+            - name: KICKSTART_LICENSE_ID
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: license-key
             - name: FUSIONAUTH_APP_MEMORY
               value: 96M
             # Returns freed native memory to the OS on a timer, and uses the lighter JIT compiler

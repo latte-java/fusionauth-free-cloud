@@ -105,6 +105,12 @@ public class ProvisioningServiceTest extends BaseTest {
     }
 
     assertFalse(manifest.contains("{{"), "The test gave no value for a placeholder in [" + name + "]");
+
+    // The app leaves the license line out of the kickstart file when there is no license key
+    if ("".equals(values.get("licenseKeyBase64"))) {
+      manifest = manifest.lines().filter(line -> !line.contains(ClusterProvisioner.LICENSE_VARIABLE)).collect(Collectors.joining("\n", "", "\n"));
+    }
+
     return manifest;
   }
 
@@ -646,6 +652,10 @@ public class ProvisioningServiceTest extends BaseTest {
     assertTrue(file.contains(LoginProvisioner.IDENTITY_PROVIDER_ID), file);
     assertFalse(file.contains(apiKey), file);
 
+    // No license key is set, so the file names no license.
+    assertFalse(file.contains("licenseId"), file);
+    assertTrue(secret.contains("license-key: \"\""), secret);
+
     // The stored key is not the key, and only decrypts for this organization.
     String stored = db.findDeploymentAPIKey(organization.id()).orElseThrow();
     assertFalse(stored.contains(apiKey));
@@ -656,6 +666,46 @@ public class ProvisioningServiceTest extends BaseTest {
     // The app made no call to the instance, because kickstart creates the only member.
     assertTrue(cloud.requests("GET", "/api/user").isEmpty());
     assertTrue(cloud.instanceUsers.isEmpty());
+  }
+
+  @Test(dataProvider = "licenseKeys")
+  public void login_license(String useCase, Map<String, String> settings, String secretValue, String expected) throws Exception {
+    // Use case: The license key comes from the setting or from the secret, and the kickstart file activates it. With
+    // no key, or a secret that has no value yet, the instance is created without a license.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    cloud.adminSecret = secretValue;
+
+    service(settings).provision(organization, deployment);
+
+    String secret = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart");
+    String file = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/configmaps/fusionauth-kickstart");
+    String pod = cloud.object("/apis/apps/v1/namespaces/" + instance.namespace() + "/deployments/fusionauth");
+    assertTrue(pod.contains("KICKSTART_LICENSE_ID"), useCase);
+    if (expected == null) {
+      assertTrue(secret.contains("license-key: \"\""), useCase);
+      assertFalse(file.contains("licenseId"), useCase);
+      return;
+    }
+
+    // Only the Secret holds the key. The file reads it from the pod's variable.
+    assertEquals(decoded(secret, "license-key"), expected, useCase);
+    assertTrue(file.contains("\"licenseId\": \"#{ENV.KICKSTART_LICENSE_ID}\","), file);
+    assertFalse(file.contains(expected), useCase);
+    assertFalse(pod.contains(expected), useCase);
+  }
+
+  @DataProvider
+  public Object[][] licenseKeys() {
+    String arn = "arn:aws:secretsmanager:us-east-2:123456789012:secret:license";
+    return new Object[][]{
+        {"the key is a setting", Map.of("provisioning.license.key", "license-from-setting"), "{}", "license-from-setting"},
+        {"the key is in the secret", Map.of("provisioning.license.secretARN", arn), " license-from-secret\n", "license-from-secret"},
+        {"the secret wins over the setting", Map.of("provisioning.license.secretARN", arn, "provisioning.license.key", "license-from-setting"), "license-from-secret", "license-from-secret"},
+        {"the secret has no value", Map.of("provisioning.license.secretARN", arn), null, null},
+        {"the secret is blank", Map.of("provisioning.license.secretARN", arn), " ", null}
+    };
   }
 
   @Test
@@ -1344,6 +1394,7 @@ public class ProvisioningServiceTest extends BaseTest {
         Map.entry("durableId", instance.durableId()),
         Map.entry("gatewayNamespace", "envoy-gateway-system"),
         Map.entry("image", IMAGE),
+        Map.entry("licenseKeyBase64", ""),
         Map.entry("namespace", instance.namespace()),
         Map.entry("originHost", instance.originHost()),
         Map.entry("secretVersion", version.group(1)),

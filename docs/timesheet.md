@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 285     |
+| Brian  | 288     |
 | Daniel | 53      |
-| Claude | 487     |
+| Claude | 496     |
 
 ## 2026-12-07
 
@@ -172,8 +172,22 @@ All times are in minutes unless the column says seconds.
 |--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Brian  | Admin UI overlay                  | 5        | 559        |                | 3       | 337             | 6               |                   |
 | Brian  | Admin UI 1.72.0 upgrade and cards | 4        | 511        |                | 3       | 400             | 7               |                   |
-| **Brian total** |                          | 9        | 1070       |                | 5       |                 |                 |                   |
-| **Claude total** |                         |          |            |                |         | 737             | 12              |                   |
+| Brian  | Admin UI production move          | 2        | 16         |                | 0       | 113             | 2               |                   |
+| Brian  | Kickstart license key             | 2        | 145        |                | 1       | 273             | 5               |                   |
+| **Brian total** |                          | 13       | 1231       |                | 6       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 1123            | 19              |                   |
 
 - Brian, Admin UI overlay: Covers the question of how to get the restyled FusionAuth admin UI into the image of the customer instances and into the repository, and the build: the overlay of the 80 changed files, its copyright README, the Dockerfile, the setup, collect, upgrade and tag scripts, the script that builds and pushes the image, the deploy script taking the tag from the overlay, a local image build, a trial upgrade to 1.72.0, and the README. Counts the go-ahead and the commit request as messages with no typed characters, because their text matches a button in the app. The restyling itself was done in earlier sessions and is not in this row. Claude's time on the commit is not counted.
 - Brian, Admin UI 1.72.0 upgrade and cards: Covers the upgrade of the overlay and the local working copy to FusionAuth 1.72.0, with the seven conflicts fixed and the pages checked in a browser, the hover raise on the card layout, the dashboard metric boxes moved to the card layout, the small icon style for the cards, and the request to commit and deploy. The session record was lost when the session was compacted twice, so Claude's time is low. Claude's time on the commit and the deploy is not counted.
+- Brian, Admin UI production move: Covers the go-ahead to move the eight existing customer instances to the new FusionAuth image, one at a time with a check of each, and the request to land the branch. Counts the go-ahead as a message with no typed characters, because its text matches a button in the app, and the /complete-branch command as 16 typed characters. Claude's time landing the branch is not counted.
+- Brian, Kickstart license key: Covers the question of where to store the license key, and the build: the secret in AWS Secrets Manager and the permission to read it, the two settings, the license line in the kickstart, the environment variable on the instance, the tests, and the README. Counts the go-ahead as a message with no typed characters, because its text matches a button in the app.
+
+## 2026-12-13
+
+| Person | Task                              | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | License key deploy and tunnels    | 6        | 365        |                | 2       | 179             | 3               |                   |
+| **Brian total** |                          | 6        | 365        |                | 2       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 179             | 3               |                   |
+
+- Brian, License key deploy and tunnels: Covers the question of why the Terraform apply planned to delete the developer access entries, the invalid role ARN, the deploy that failed on the closed tunnels, the deploy script opening and closing the tunnels itself, the question of whether the branch was complete, and the request to commit and land it. Counts 35 typed characters for the message with the pasted deploy error. The session record was lost when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.

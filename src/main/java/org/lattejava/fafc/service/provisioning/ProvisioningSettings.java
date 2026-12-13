@@ -43,6 +43,9 @@ import org.lattejava.web.Configuration;
  * @param instanceURL            Replaces the address of every instance in the calls that the app makes to them. Only
  *                               tests set it.
  * @param kubernetesURL          The URL of the cluster's API.
+ * @param licenseKey             The FusionAuth license key that every new instance gets, when no secret is named.
+ * @param licenseSecretARN       The Secrets Manager secret that holds that key. Null uses the license key setting.
+ *                               With neither, instances have no license.
  * @param pollInterval           How long to wait between checks of something that is not ready.
  * @param retryInterval          How often to look for instances whose creation or deletion has stopped, and how long
  *                               to wait before the first new try of one that failed.
@@ -73,6 +76,8 @@ public record ProvisioningSettings(
     String image,
     String instanceURL,
     String kubernetesURL,
+    String licenseKey,
+    String licenseSecretARN,
     Duration pollInterval,
     Duration retryInterval,
     Duration timeout,
@@ -107,7 +112,7 @@ public record ProvisioningSettings(
    */
   public static ProvisioningSettings from(Configuration config) {
     if (!config.getBoolean("provisioning.enabled", false)) {
-      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null, null);
+      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     List<String> missing = new ArrayList<>();
@@ -165,6 +170,8 @@ public record ProvisioningSettings(
         value(config, "provisioning.fusionauth.image"),
         value(config, "provisioning.instance.url"),
         value(config, "provisioning.kubernetes.url"),
+        value(config, "provisioning.license.key"),
+        value(config, "provisioning.license.secretARN"),
         Duration.ofMillis(pollInterval),
         Duration.ofMillis(retryInterval),
         Duration.ofSeconds(timeout),

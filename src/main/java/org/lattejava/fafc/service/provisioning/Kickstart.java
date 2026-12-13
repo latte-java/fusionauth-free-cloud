@@ -13,10 +13,11 @@ import module java.base;
  * @param apiKey       The API key that the file creates in the instance.
  * @param clientId     The id of the instance's application in the account FusionAuth.
  * @param clientSecret The client secret of that application.
+ * @param licenseKey   The FusionAuth license key that the file activates. Null leaves the instance without a license.
  */
-public record Kickstart(String adminEmail, String apiKey, UUID clientId, String clientSecret) {
+public record Kickstart(String adminEmail, String apiKey, UUID clientId, String clientSecret, String licenseKey) {
   /**
-   * Leaves out the API key and the client secret.
+   * Leaves out the API key, the client secret and the license key.
    */
   @Override
   public String toString() {

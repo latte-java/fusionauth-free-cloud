@@ -119,6 +119,11 @@ output "api_key_secret_arn" {
   value       = aws_secretsmanager_secret.api_key_encryption.arn
 }
 
+output "license_secret_arn" {
+  description = "The FusionAuth license key of the instances. The setting provisioning.license.secretARN."
+  value       = aws_secretsmanager_secret.license_key.arn
+}
+
 output "db_endpoint" {
   value = aws_db_instance.main.endpoint
 }

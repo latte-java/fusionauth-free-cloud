@@ -61,6 +61,7 @@ public class ProvisioningService {
   private final DatabaseService databaseService;
   private final EdgeProvisioner edge;
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+  private final Supplier<String> licenseKey;
   private final LoginProvisioner login;
   // Names this app process in the claims that it holds. A new name for every start, so that a process that starts
   // again never mistakes the claims of the one before it for its own.
@@ -83,6 +84,7 @@ public class ProvisioningService {
       this.cluster = null;
       this.database = null;
       this.edge = null;
+      this.licenseKey = null;
       this.login = null;
       return;
     }
@@ -112,6 +114,22 @@ public class ProvisioningService {
     this.cipher = () -> loaded.updateAndGet(current -> current != null ? current : new APIKeyCipher(
         settings.apiKeySecretARN() != null ? secretsManager.getSecretValue(request -> request.secretId(settings.apiKeySecretARN())).secretString() :
             settings.apiKeyEncryptionKey()));
+
+    // The license key is read for each new instance, so that a new key in the secret is used without a restart. A
+    // secret that has no value yet is the same as no license.
+    this.licenseKey = () -> {
+      if (settings.licenseSecretARN() == null) {
+        return settings.licenseKey();
+      }
+
+      try {
+        String key = secretsManager.getSecretValue(request -> request.secretId(settings.licenseSecretARN())).secretString();
+        return key == null || key.isBlank() ? null : key.trim();
+      } catch (ResourceNotFoundException e) {
+        LOG.log(System.Logger.Level.WARNING, "The license secret [" + settings.licenseSecretARN() + "] has no value, so the instance gets no license");
+        return null;
+      }
+    };
   }
 
   private static String newSecret(int length) {
@@ -247,7 +265,7 @@ public class ProvisioningService {
     Member owner = firstOwner(organization, members);
     String clientSecret = login.createApplication(organization, instance);
     members.forEach(member -> login.register(organization.id(), member.userId()));
-    Kickstart kickstart = new Kickstart(email(organization, owner.userId()), apiKey(organization.id()), organization.id(), clientSecret);
+    Kickstart kickstart = new Kickstart(email(organization, owner.userId()), apiKey(organization.id()), organization.id(), clientSecret, licenseKey.get());
     cluster.deploy(instance, database.url(instance), password, kickstart);
 
     progress.advance(DeploymentState.STARTING_FUSIONAUTH);

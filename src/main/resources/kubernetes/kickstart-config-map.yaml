@@ -1,6 +1,8 @@
 # The kickstart file, which FusionAuth runs once, when it first starts on an empty database. It is the same for every
 # instance, and reads the instance's own values from the pod's variables. It holds no secret.
 #
+# The app leaves the license line out when no license key is set.
+#
 # The API key comes first, so that the account app can still reach the instance if a later request fails. The user is
 # created without a password, because they log in through the identity provider.
 apiVersion: v1
@@ -11,6 +13,7 @@ metadata:
 data:
   kickstart.json: |
     {
+      "licenseId": "#{ENV.KICKSTART_LICENSE_ID}",
       "apiKeys": [
         {
           "key": "#{ENV.KICKSTART_API_KEY}",

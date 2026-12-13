@@ -347,6 +347,7 @@ Set these in the environment or in `~/.config/latte/fusionauth-free-cloud/config
 | `provisioning.kubernetes.certificateAuthority` | Output `cluster_certificate_authority`                       |
 | `provisioning.kubernetes.cluster`              | Output `cluster_name`                                        |
 | `provisioning.kubernetes.url`                  | Output `cluster_endpoint`                                    |
+| `provisioning.license.secretARN`               | Output `license_secret_arn`. The FusionAuth license key of every new instance is read from this secret. See [License key](#license-key) |
 | `provisioning.route53.zoneId`                  | Output `zone_id`                                             |
 
 Provisioning also uses `fusionauth.apiKey` and `fusionauth.issuer`. The app creates one application in that FusionAuth
@@ -361,6 +362,7 @@ Optional settings:
 | `provisioning.claimSeconds`                | `120`                  | How long an app process keeps its claim on an instance without renewing it. If the process stops, another one takes the work over after this long |
 | `provisioning.database.instanceURL`        | `provisioning.database.url` | The JDBC URL that instances use to reach the database server. Set it when the app reaches the server at another address, such as a tunnel |
 | `provisioning.database.username`, `provisioning.database.password` | None | The admin login, when no secret is named. For a local PostgreSQL |
+| `provisioning.license.key`                 | None                   | The FusionAuth license key of every new instance, when no secret is named. For a local run. With neither, instances have no license |
 | `provisioning.kubernetes.gatewayName`      | None                   | The gateway that routes to instances. Without it no HTTPRoute is created, and nothing outside the cluster reaches an instance |
 | `provisioning.kubernetes.gatewayNamespace` | `envoy-gateway-system` | The only namespace allowed to call an instance      |
 | `provisioning.kubernetes.vpcCIDR`          | `10.0.0.0/16`          | Instances may reach this range only for the database |
@@ -412,6 +414,27 @@ src/main/scripts/build-fusionauth.sh
 
 When the app starts, it applies a DaemonSet that keeps that image on every node, so a new instance starts without
 pulling it.
+
+### License key
+
+Every new instance gets the same FusionAuth license key. The kickstart file activates it when the instance first
+starts.
+
+```mermaid
+flowchart LR
+  sm["Secrets Manager<br/>fafc/license-key"] --> app["Account app<br/>reads it by ARN"] --> ks["Instance Secret<br/>fusionauth-kickstart"] --> env["Pod variable<br/>KICKSTART_LICENSE_ID"] --> file["kickstart.json<br/>licenseId"]
+```
+
+Terraform creates the secret without a value, so the key is in neither the repository nor the Terraform state. Set
+the key once, and again to change it:
+
+```bash
+aws secretsmanager put-secret-value --secret-id fafc/license-key --secret-string <key>
+```
+
+- The app reads the secret for each new instance, so a new key is used without a deploy.
+- While the secret has no value, instances are created without a license.
+- The kickstart file only runs on an empty database, so an instance that already exists keeps the license it has.
 
 ### Gateway
 
@@ -489,8 +512,7 @@ flowchart LR
   bundle["latte bundle"] --> image["docker build<br/>push to ECR"] --> db["Database<br/>and role"] --> secret["Secret<br/>with the settings"] --> apply["kubectl apply<br/>and wait"]
 ```
 
-Deploy, for the first time and after every change, with the two SSM tunnels open and `kubectl` pointed at the
-cluster:
+Deploy, for the first time and after every change, with `kubectl` pointed at the cluster:
 
 ```bash
 src/main/scripts/deploy-app.sh
@@ -498,6 +520,9 @@ src/main/scripts/deploy-app.sh
 
 - The script runs every step of the diagram. Run it after [Production FusionAuth](#production-fusionauth), because
   it reads the client secret from that `terraform.tfvars`.
+- The script opens an SSM tunnel that is not open, and closes the ones it opened when it ends. It leaves a tunnel
+  that was already open alone. `kubectl` still needs the `/etc/hosts` line of
+  [Running the app on your own machine](#running-the-app-on-your-own-machine).
 - The image tag is the git commit. Files that are changed but not committed add the time to the tag.
 - Every setting of the app is an environment variable in the Secret `account-app`. The script writes the Secret
   from the outputs of `src/main/terraform`, and the pods are replaced when a setting changes.

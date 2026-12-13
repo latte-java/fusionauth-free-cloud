@@ -16,6 +16,7 @@ import org.lattejava.fafc.service.provisioning.internal.KubernetesDeploymentJSON
  */
 public class ClusterProvisioner {
   public static final String IMAGE_CACHE_NAMESPACE = "fusionauth-free-cloud";
+  public static final String LICENSE_VARIABLE = "#{ENV.KICKSTART_LICENSE_ID}";
   // A value that the kickstart file puts inside a JSON string must not be able to end the string or start an escape
   private static final Pattern JSON_SAFE = Pattern.compile("[^\"\\\\\\p{Cntrl}]+");
   private static final String NAMESPACES = "/api/v1/namespaces/";
@@ -104,7 +105,12 @@ public class ClusterProvisioner {
    */
   public void deploy(Instance instance, String databaseURL, String databasePassword, Kickstart kickstart) {
     // The values are left out of the message, because two of them are secrets
-    for (String value : List.of(kickstart.adminEmail(), kickstart.apiKey(), kickstart.clientSecret())) {
+    List<String> checked = new ArrayList<>(List.of(kickstart.adminEmail(), kickstart.apiKey(), kickstart.clientSecret()));
+    if (kickstart.licenseKey() != null) {
+      checked.add(kickstart.licenseKey());
+    }
+
+    for (String value : checked) {
       if (!JSON_SAFE.matcher(value).matches()) {
         throw new ProvisioningException("A kickstart value of the instance [" + instance.durableId() +
             "] is empty or holds a quote, a backslash or a control character, which the kickstart file cannot hold");
@@ -126,6 +132,7 @@ public class ClusterProvisioner {
     values.put("gatewayNamespace", settings.gatewayNamespace());
     values.put("identityProviderId", LoginProvisioner.IDENTITY_PROVIDER_ID);
     values.put("image", settings.image());
+    values.put("licenseKeyBase64", kickstart.licenseKey() != null ? base64(kickstart.licenseKey()) : "");
     values.put("namespace", instance.namespace());
     values.put("originHost", instance.originHost());
     values.put("secretVersion", secretVersion(instance, password));
@@ -136,7 +143,14 @@ public class ClusterProvisioner {
     kubernetes.apply(namespace, render("namespace.yaml", values));
     kubernetes.apply(namespace + "/secrets/fusionauth-database", render("secret.yaml", values));
     kubernetes.apply(namespace + "/secrets/fusionauth-kickstart", render("kickstart-secret.yaml", values));
-    kubernetes.apply(namespace + "/configmaps/fusionauth-kickstart", render("kickstart-config-map.yaml", values));
+
+    // The kickstart file only names a license when there is a key, so that FusionAuth is never given an empty one
+    String kickstartFile = render("kickstart-config-map.yaml", values);
+    if (kickstart.licenseKey() == null) {
+      kickstartFile = kickstartFile.lines().filter(line -> !line.contains(LICENSE_VARIABLE)).collect(Collectors.joining("\n", "", "\n"));
+    }
+
+    kubernetes.apply(namespace + "/configmaps/fusionauth-kickstart", kickstartFile);
     kubernetes.apply(namespace + "/resourcequotas/fusionauth", render("resource-quota.yaml", values));
     kubernetes.apply("/apis/networking.k8s.io/v1/namespaces/" + instance.namespace() + "/networkpolicies/fusionauth", render("network-policy.yaml", values));
     kubernetes.apply(deploymentPath(instance), render("deployment.yaml", values));

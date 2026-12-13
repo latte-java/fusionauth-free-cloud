@@ -432,6 +432,12 @@ public class FakeCloud implements Closeable {
   }
 
   private void secret(HTTPResponse res) throws IOException {
+    if (adminSecret == null) {
+      respond(res, 400, "application/x-amz-json-1.1", """
+          {"__type":"ResourceNotFoundException","Message":"Secrets Manager can't find the specified secret value for staging label: AWSCURRENT"}""");
+      return;
+    }
+
     // The secret's own JSON document is a string value, so its quotes, backslashes, and line breaks are escaped
     String escaped = adminSecret.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n");
     respond(res, 200, "application/x-amz-json-1.1", """
