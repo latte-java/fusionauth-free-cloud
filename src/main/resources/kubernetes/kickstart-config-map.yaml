@@ -1,7 +1,19 @@
 # The kickstart file, which FusionAuth runs once, when it first starts on an empty database. It is the same for every
 # instance, and reads the instance's own values from the pod's variables. It holds no secret.
 #
-# The app leaves the license line out when no license key is set.
+# The app leaves the license line out when no license key is set. It always takes out the two marker lines
+# around the request that sets the email settings, and the request too when the instance has no login to the relay.
+#
+# The relay has a certificate that it signed itself, so the email settings name the relay as a host to trust. The
+# relay is only reachable inside the cluster. See docs/design/2026-12-13-email-relay-design.md.
+#
+# The other files are the email templates that the kickstart file includes: forgot password, set up password and email
+# verification, each as HTML and as text. They follow the templates that FusionAuth ships, in the look of the account
+# site. Their links start with the issuer of the tenant, which the first request sets to the address of the instance.
+# Kickstart strips backslash escapes from the files it includes, so they hold none. They are created with the email
+# settings, and only then.
+#
+# Email verification is turned on, because FusionAuth drops the verification template from a tenant that has it off.
 #
 # The API key comes first, so that the account app can still reach the instance if a later request fails. The user is
 # created without a password, because they log in through the identity provider.
@@ -21,6 +33,75 @@ data:
         }
       ],
       "requests": [
+        {
+          "method": "PATCH",
+          "url": "/api/tenant/#{FUSIONAUTH_TENANT_ID}",
+          "body": {
+            "tenant": {
+              "issuer": "#{ENV.KICKSTART_URL}"
+            }
+          }
+        },
+        @email-begin
+        {
+          "method": "POST",
+          "url": "/api/email/template/0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c01",
+          "body": {
+            "emailTemplate": {
+              "name": "[FusionAuth Free Cloud] Forgot Password",
+              "defaultSubject": "Reset your password",
+              "defaultHtmlTemplate": "@{forgot-password.html.ftl}",
+              "defaultTextTemplate": "@{forgot-password.txt.ftl}"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/api/email/template/0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c02",
+          "body": {
+            "emailTemplate": {
+              "name": "[FusionAuth Free Cloud] Set Up Password",
+              "defaultSubject": "Set up your password",
+              "defaultHtmlTemplate": "@{set-up-password.html.ftl}",
+              "defaultTextTemplate": "@{set-up-password.txt.ftl}"
+            }
+          }
+        },
+        {
+          "method": "POST",
+          "url": "/api/email/template/0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c03",
+          "body": {
+            "emailTemplate": {
+              "name": "[FusionAuth Free Cloud] Email Verification",
+              "defaultSubject": "Verify your email address",
+              "defaultHtmlTemplate": "@{email-verification.html.ftl}",
+              "defaultTextTemplate": "@{email-verification.txt.ftl}"
+            }
+          }
+        },
+        {
+          "method": "PATCH",
+          "url": "/api/tenant/#{FUSIONAUTH_TENANT_ID}",
+          "body": {
+            "tenant": {
+              "emailConfiguration": {
+                "forgotPasswordEmailTemplateId": "0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c01",
+                "setPasswordEmailTemplateId": "0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c02",
+                "verificationEmailTemplateId": "0a3f6c1e-5b7d-4c2a-9e48-1f6d2b7a9c03",
+                "verifyEmail": true,
+                "host": "#{ENV.KICKSTART_SMTP_HOST}",
+                "port": 587,
+                "security": "TLS",
+                "username": "#{ENV.KICKSTART_SMTP_USERNAME}",
+                "password": "#{ENV.KICKSTART_SMTP_PASSWORD}",
+                "defaultFromEmail": "#{ENV.KICKSTART_SMTP_SENDER}",
+                "defaultFromName": "#{ENV.KICKSTART_SMTP_SENDER_NAME}",
+                "properties": "mail.smtp.ssl.trust=#{ENV.KICKSTART_SMTP_HOST}"
+              }
+            }
+          }
+        },
+        @email-end
         {
           "method": "POST",
           "url": "/api/user/registration",
@@ -64,3 +145,292 @@ data:
         }
       ]
     }
+  forgot-password.html.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#assign url = "${tenant.issuer}/password/change/${changePasswordId}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    [#-- The fallback link shows a shortened address so it stays on one line. The href is the full link. --]
+    [#assign shown = url?replace("https://", "")?replace("http://", "")/]
+    [#if shown?length > 48][#assign shown = shown[0..47] + "…"/][/#if]
+    [#-- The colors and type match the FusionAuth Free Cloud account site: the dark indigo panel, the indigo button, the
+         orange links, and the rule above the secondary text. Email clients need them inline. The wordmark is text, so
+         that it shows in clients that block images. --]
+    [#assign font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"/]
+    <!DOCTYPE html>
+    <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge">
+      <meta name="color-scheme" content="light">
+      <title>Reset your password</title>
+    </head>
+    <body style="margin:0; padding:0; background-color:#f1f5f9;">
+      <div style="display:none; max-height:0; overflow:hidden;">Choose a new password for your account.</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+        <tr>
+          <td align="center" style="padding:40px 12px;">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px; max-width:560px;">
+
+              <tr>
+                <td bgcolor="#1e1b4b" style="background-color:#1e1b4b; background-image:linear-gradient(226deg,#5b21b6,#3730a3 30%,#15203a 70%,#0f172a); border-radius:6px 6px 0 0; padding:32px 40px;">
+                  <p style="margin:0 0 12px 0; font-family:${font}; font-size:24px; font-weight:600; letter-spacing:-0.01em; line-height:1.2; color:#ffffff;">Fusion<span style="color:#f97316;">Auth</span></p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="background-color:#312e81; border:1px solid #4f46e5; border-radius:999px; padding:5px 14px; font-family:${font}; font-size:11px; font-weight:700; letter-spacing:0.08em; line-height:1.2; color:#ffffff;">FUSIONAUTH FREE CLOUD</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <tr>
+                <td style="background-color:#ffffff; border-radius:0 0 6px 6px; padding:36px 40px 32px 40px; font-family:${font}; color:#334155; font-size:15px; line-height:1.6;">
+                  <h1 style="margin:0 0 20px 0; font-family:${font}; font-size:26px; font-weight:400; line-height:1.25; color:#334155;">Reset your password</h1>
+                  <p style="margin:0 0 28px 0;">Someone asked to reset the password of your account. Use the button below to choose a new one.</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" bgcolor="#4f46e5" style="border-radius:4px;">
+                        <a href="${url}" target="_blank" style="display:block; padding:12px 28px; font-family:${font}; font-size:15px; font-weight:600; line-height:1.4; color:#ffffff; text-decoration:none; border-radius:4px;">Reset password</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="border-bottom:1px solid #e2e8f0; height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td style="height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                  </table>
+                  <p style="margin:0 0 8px 0; font-size:14px; line-height:1.5;">If the button doesn't work, use this link: <a href="${url}" target="_blank" style="color:#f97316; text-decoration:none;">${shown}</a></p>
+                  <p style="margin:0; font-size:14px; line-height:1.5; color:#64748b;">If that wasn't you, you can ignore this email. Your password will not change.</p>
+                </td>
+              </tr>
+
+              <tr>
+                <td align="center" style="padding:20px 0 0 0; font-family:${font}; color:#94a3b8; font-size:12px; line-height:1.5;">
+                  Sent by FusionAuth Free Cloud &middot; fusionauth-free.cloud
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  forgot-password.txt.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#assign url = "${tenant.issuer}/password/change/${changePasswordId}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    Someone asked to reset the password of your account. Open this link to choose a new one:
+    ${url}
+
+    If that wasn't you, you can ignore this email. Your password will not change.
+  set-up-password.html.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#assign url = "${tenant.issuer}/password/change/${changePasswordId}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    [#-- The fallback link shows a shortened address so it stays on one line. The href is the full link. --]
+    [#assign shown = url?replace("https://", "")?replace("http://", "")/]
+    [#if shown?length > 48][#assign shown = shown[0..47] + "…"/][/#if]
+    [#-- The colors and type match the FusionAuth Free Cloud account site: the dark indigo panel, the indigo button, the
+         orange links, and the rule above the secondary text. Email clients need them inline. The wordmark is text, so
+         that it shows in clients that block images. --]
+    [#assign font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"/]
+    <!DOCTYPE html>
+    <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge">
+      <meta name="color-scheme" content="light">
+      <title>Set up your password</title>
+    </head>
+    <body style="margin:0; padding:0; background-color:#f1f5f9;">
+      <div style="display:none; max-height:0; overflow:hidden;">Your account is ready. Set up a password to log in.</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+        <tr>
+          <td align="center" style="padding:40px 12px;">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px; max-width:560px;">
+
+              <tr>
+                <td bgcolor="#1e1b4b" style="background-color:#1e1b4b; background-image:linear-gradient(226deg,#5b21b6,#3730a3 30%,#15203a 70%,#0f172a); border-radius:6px 6px 0 0; padding:32px 40px;">
+                  <p style="margin:0 0 12px 0; font-family:${font}; font-size:24px; font-weight:600; letter-spacing:-0.01em; line-height:1.2; color:#ffffff;">Fusion<span style="color:#f97316;">Auth</span></p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="background-color:#312e81; border:1px solid #4f46e5; border-radius:999px; padding:5px 14px; font-family:${font}; font-size:11px; font-weight:700; letter-spacing:0.08em; line-height:1.2; color:#ffffff;">FUSIONAUTH FREE CLOUD</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <tr>
+                <td style="background-color:#ffffff; border-radius:0 0 6px 6px; padding:36px 40px 32px 40px; font-family:${font}; color:#334155; font-size:15px; line-height:1.6;">
+                  <h1 style="margin:0 0 20px 0; font-family:${font}; font-size:26px; font-weight:400; line-height:1.25; color:#334155;">Set up your password</h1>
+                  <p style="margin:0 0 28px 0;">Your account has been created, and it needs a password. Use the button below to set one up.</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" bgcolor="#4f46e5" style="border-radius:4px;">
+                        <a href="${url}" target="_blank" style="display:block; padding:12px 28px; font-family:${font}; font-size:15px; font-weight:600; line-height:1.4; color:#ffffff; text-decoration:none; border-radius:4px;">Set up password</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="border-bottom:1px solid #e2e8f0; height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td style="height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                  </table>
+                  <p style="margin:0 0 8px 0; font-size:14px; line-height:1.5;">If the button doesn't work, use this link: <a href="${url}" target="_blank" style="color:#f97316; text-decoration:none;">${shown}</a></p>
+                  <p style="margin:0; font-size:14px; line-height:1.5; color:#64748b;">If you did not expect this email, you can ignore it.</p>
+                </td>
+              </tr>
+
+              <tr>
+                <td align="center" style="padding:20px 0 0 0; font-family:${font}; color:#94a3b8; font-size:12px; line-height:1.5;">
+                  Sent by FusionAuth Free Cloud &middot; fusionauth-free.cloud
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  set-up-password.txt.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#assign url = "${tenant.issuer}/password/change/${changePasswordId}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    Your account has been created, and it needs a password. Open this link to set one up:
+    ${url}
+
+    If you did not expect this email, you can ignore it.
+  email-verification.html.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#-- A verification that uses a one-time code has no link. --]
+    [#assign url = "${tenant.issuer}/email/verify/${verificationId!''}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    [#-- The fallback link shows a shortened address so it stays on one line. The href is the full link. --]
+    [#assign shown = url?replace("https://", "")?replace("http://", "")/]
+    [#if shown?length > 48][#assign shown = shown[0..47] + "…"/][/#if]
+    [#-- The colors and type match the FusionAuth Free Cloud account site: the dark indigo panel, the indigo button, the
+         orange links, and the rule above the secondary text. Email clients need them inline. The wordmark is text, so
+         that it shows in clients that block images. --]
+    [#assign font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"/]
+    <!DOCTYPE html>
+    <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+    <head>
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1">
+      <meta http-equiv="X-UA-Compatible" content="IE=edge">
+      <meta name="color-scheme" content="light">
+      <title>Verify your email address</title>
+    </head>
+    <body style="margin:0; padding:0; background-color:#f1f5f9;">
+      <div style="display:none; max-height:0; overflow:hidden;">Confirm that this email address is yours.</div>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f1f5f9;">
+        <tr>
+          <td align="center" style="padding:40px 12px;">
+            <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:560px; max-width:560px;">
+
+              <tr>
+                <td bgcolor="#1e1b4b" style="background-color:#1e1b4b; background-image:linear-gradient(226deg,#5b21b6,#3730a3 30%,#15203a 70%,#0f172a); border-radius:6px 6px 0 0; padding:32px 40px;">
+                  <p style="margin:0 0 12px 0; font-family:${font}; font-size:24px; font-weight:600; letter-spacing:-0.01em; line-height:1.2; color:#ffffff;">Fusion<span style="color:#f97316;">Auth</span></p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="background-color:#312e81; border:1px solid #4f46e5; border-radius:999px; padding:5px 14px; font-family:${font}; font-size:11px; font-weight:700; letter-spacing:0.08em; line-height:1.2; color:#ffffff;">FUSIONAUTH FREE CLOUD</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+
+              <tr>
+                <td style="background-color:#ffffff; border-radius:0 0 6px 6px; padding:36px 40px 32px 40px; font-family:${font}; color:#334155; font-size:15px; line-height:1.6;">
+                  <h1 style="margin:0 0 20px 0; font-family:${font}; font-size:26px; font-weight:400; line-height:1.25; color:#334155;">Verify your email address</h1>
+    [#if user.verified]
+                  <p style="margin:0 0 20px 0; font-size:14px; line-height:1.5; color:#64748b;">Your email address is already verified. You can still finish this step.</p>
+    [/#if]
+    [#if verificationOneTimeCode??]
+                  <p style="margin:0 0 28px 0;">To finish verifying your email address, enter this code in the email verification form.</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" style="background-color:#eef2ff; border:1px solid #a5b4fc; border-radius:4px; padding:16px 12px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:28px; font-weight:600; letter-spacing:0.2em; line-height:1.2; color:#3730a3;">${verificationOneTimeCode}</td>
+                    </tr>
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="border-bottom:1px solid #e2e8f0; height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td style="height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                  </table>
+    [#else]
+                  <p style="margin:0 0 28px 0;">To finish verifying your email address, use the button below.</p>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td align="center" bgcolor="#4f46e5" style="border-radius:4px;">
+                        <a href="${url}" target="_blank" style="display:block; padding:12px 28px; font-family:${font}; font-size:15px; font-weight:600; line-height:1.4; color:#ffffff; text-decoration:none; border-radius:4px;">Verify email address</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                    <tr>
+                      <td style="border-bottom:1px solid #e2e8f0; height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                    <tr>
+                      <td style="height:28px; line-height:28px; font-size:0;">&nbsp;</td>
+                    </tr>
+                  </table>
+                  <p style="margin:0 0 8px 0; font-size:14px; line-height:1.5;">If the button doesn't work, use this link: <a href="${url}" target="_blank" style="color:#f97316; text-decoration:none;">${shown}</a></p>
+    [/#if]
+                  <p style="margin:0; font-size:14px; line-height:1.5; color:#64748b;">If you did not ask for this, you can ignore this email.</p>
+                </td>
+              </tr>
+
+              <tr>
+                <td align="center" style="padding:20px 0 0 0; font-family:${font}; color:#94a3b8; font-size:12px; line-height:1.5;">
+                  Sent by FusionAuth Free Cloud &middot; fusionauth-free.cloud
+                </td>
+              </tr>
+
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  email-verification.txt.ftl: |
+    [#setting url_escaping_charset="UTF-8"]
+    [#-- The link carries the state of the request the person started from, so FusionAuth can send them back to the
+         application they came from. --]
+    [#-- A verification that uses a one-time code has no link. --]
+    [#assign url = "${tenant.issuer}/email/verify/${verificationId!''}?client_id=${(application.oauthConfiguration.clientId)!''}&tenantId=${user.tenantId}"/]
+    [#list state!{} as key, value][#if key != "tenantId" && key != "client_id" && value??][#assign url = url + "&" + key?url + "=" + value?url/][/#if][/#list]
+    [#if user.verified]
+    Your email address is already verified. You can still finish this step.
+
+    [/#if]
+    [#if verificationOneTimeCode??]
+    To finish verifying your email address, enter this code in the email verification form:
+    ${verificationOneTimeCode}
+    [#else]
+    To finish verifying your email address, open this link:
+    ${url}
+    [/#if]
+
+    If you did not ask for this, you can ignore this email.

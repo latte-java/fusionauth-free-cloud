@@ -16,5 +16,6 @@ module org.lattejava.fafc.tests {
   opens org.lattejava.fafc.tests.controller to org.testng;
   opens org.lattejava.fafc.tests.db to org.testng;
   opens org.lattejava.fafc.tests.model to org.testng;
+  opens org.lattejava.fafc.tests.relay to org.testng;
   opens org.lattejava.fafc.tests.service to org.testng;
 }

@@ -31,8 +31,10 @@ import static org.testng.Assert.*;
  */
 @Test
 public class ProvisioningServiceTest extends BaseTest {
+  private static final String ACCOUNT = "arn:aws:ses:us-east-2:123456789012";
   private static final String API_KEY_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
   private static final String APPLY_QUERY = "fieldManager=fusionauth-free-cloud&force=true";
+  private static final Map<String, String> EMAIL = Map.of("provisioning.email.identityARN", ACCOUNT + ":identity/mail.fusionauth-free.cloud");
   private static final String IMAGE = "123456789012.dkr.ecr.us-east-2.amazonaws.com/fusionauth/fusionauth-app:1.70.1";
   private static final String SECRET_ARN = "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin";
   private static final String ZONE_ID = "Z0123456789TEST";
@@ -111,7 +113,32 @@ public class ProvisioningServiceTest extends BaseTest {
       manifest = manifest.lines().filter(line -> !line.contains(ClusterProvisioner.LICENSE_VARIABLE)).collect(Collectors.joining("\n", "", "\n"));
     }
 
-    return manifest;
+    // The app takes the marker lines out of the kickstart file, and the email request when the instance has no email
+    boolean email = !"".equals(values.get("smtpHost"));
+    StringBuilder result = new StringBuilder();
+    boolean inside = false;
+    for (String line : manifest.lines().toList()) {
+      if (line.contains(ClusterProvisioner.EMAIL_BEGIN)) {
+        inside = true;
+      } else if (line.contains(ClusterProvisioner.EMAIL_END)) {
+        inside = false;
+      } else if (email || !inside) {
+        result.append(line).append('\n');
+      }
+    }
+
+    return name.equals("kickstart-config-map.yaml") ? result.toString() : manifest;
+  }
+
+  // The relay login of the organization's instance as the relay reads it: the username, the password hash and the
+  // sender. Null if the instance has no login.
+  private static List<String> smtpLogin(Instance instance) throws SQLException {
+    try (Connection c = connection(); PreparedStatement s = c.prepareStatement("SELECT username, password, sender FROM smtp_logins WHERE username = ?")) {
+      s.setString(1, instance.durableId());
+      try (ResultSet rs = s.executeQuery()) {
+        return rs.next() ? List.of(rs.getString(1), rs.getString(2), rs.getString(3)) : null;
+      }
+    }
   }
 
   private static DeploymentState state(Organization organization) {
@@ -485,6 +512,165 @@ public class ProvisioningServiceTest extends BaseTest {
   }
 
   @Test
+  public void email_delete() throws Exception {
+    // Use case: The relay stops taking the login of an instance when its deletion starts, and deleting the instance
+    // removes its tenant and configuration set from SES after the pod is gone.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    ProvisioningService service = service(EMAIL);
+    service.provision(organization, deployment);
+    assertNotNull(smtpLogin(instance));
+
+    // The deletion is stored before the work starts, which is what ends the login.
+    db.updateDeploymentState(organization.id(), DeploymentState.DELETING);
+    assertNull(smtpLogin(instance));
+
+    cloud.requests.clear();
+    service.delete(organization, deployment);
+
+    // SES is called after the namespace is gone, and holds nothing of the instance.
+    List<String> calls = cloud.requests.stream().map(request -> request.method() + " " + request.path()).toList();
+    assertEquals(calls.subList(calls.lastIndexOf("GET /api/v1/namespaces/" + instance.namespace()) + 1, calls.size()), List.of(
+        "POST /v2/email/tenants/resources/delete",
+        "POST /v2/email/tenants/resources/delete",
+        "POST /v2/email/tenants/delete",
+        "DELETE /v2/email/configuration-sets/" + instance.durableId()));
+    assertTrue(cloud.sesTenants.isEmpty(), cloud.sesTenants.toString());
+    assertTrue(cloud.sesConfigurationSets.isEmpty(), cloud.sesConfigurationSets.toString());
+    assertTrue(cloud.sesAssociations.isEmpty(), cloud.sesAssociations.toString());
+    assertTrue(db.findOrganization(organization.id()).isEmpty());
+
+    // Deleting an instance that has nothing in SES is not an error.
+    Organization second = organization("globex", "Globex");
+    Deployment secondDeployment = insertDeployment(second, DeploymentState.DELETING);
+    instance(second, secondDeployment);
+    service.delete(second, secondDeployment);
+    assertTrue(db.findOrganization(second.id()).isEmpty());
+  }
+
+  @Test
+  public void email_failure() throws Exception {
+    // Use case: An instance is not deployed when SES refuses its tenant, so that no instance runs with email settings
+    // that cannot work.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    cloud.failures.put("POST /v2/email/tenants", 403);
+
+    ProvisioningException e = expectThrows(ProvisioningException.class, () -> service(EMAIL).provision(organization, deployment));
+    assertEquals(e.getMessage(), "Unable to create the SES tenant [" + instance.durableId() + "]");
+    assertEquals(state(organization), DeploymentState.CREATING_SERVER);
+    assertTrue(cloud.applied().isEmpty());
+    assertNull(smtpLogin(instance));
+  }
+
+  @Test
+  public void email_provision() throws Exception {
+    // Use case: With an email identity set, creating an instance creates its tenant and configuration set in SES,
+    // makes its login to the relay, and gives the pod a kickstart file that sets the login as its email settings.
+    Organization organization = organization("acme", "Acme \"Rockets\" \\ Co");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    String id = instance.durableId();
+    cloud.stateProbe = () -> state(organization);
+
+    service(EMAIL).provision(organization, deployment);
+    assertEquals(state(organization), DeploymentState.DONE);
+
+    // SES is called before anything is applied to the cluster. The first try to associate the new configuration set
+    // is refused, as SES does, and tried again.
+    List<Request> ses = cloud.requests.stream().filter(request -> request.path().startsWith("/v2/email")).toList();
+    assertEquals(calls(ses), """
+        POST /v2/email/tenants
+        POST /v2/email/configuration-sets
+        POST /v2/email/tenants/resources
+        POST /v2/email/tenants/resources
+        POST /v2/email/tenants/resources""");
+    ses.forEach(request -> assertEquals(request.state(), DeploymentState.CREATING_SERVER));
+    assertTrue(cloud.requests.indexOf(ses.getLast()) < cloud.requests.indexOf(cloud.applied().getFirst()));
+    assertEquals(cloud.sesTenants, Set.of(id));
+    assertEquals(cloud.sesConfigurationSets, Set.of(id));
+    assertEquals(cloud.sesAssociations, Set.of(id + " " + ACCOUNT + ":identity/mail.fusionauth-free.cloud", id + " " + ACCOUNT + ":configuration-set/" + id));
+
+    // The relay reads the login: the durable id, a hash of the password, and the only address it may send from.
+    String secret = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart");
+    String password = decoded(secret, "smtp-password");
+    assertTrue(password.matches("[A-Za-z0-9]{32}"), password);
+    List<String> login = smtpLogin(instance);
+    assertEquals(login.get(0), id);
+    assertEquals(login.get(2), "acme@mail.fusionauth-free.cloud");
+
+    // The hash is the form that Dovecot reads: the SHA-256 of the password and the salt, then the salt.
+    assertTrue(login.get(1).startsWith("{SSHA256}"), login.get(1));
+    byte[] hash = Base64.getDecoder().decode(login.get(1).substring("{SSHA256}".length()));
+    assertEquals(hash.length, 48);
+    MessageDigest digest = MessageDigest.getInstance("SHA-256");
+    digest.update(password.getBytes(StandardCharsets.UTF_8));
+    digest.update(hash, 32, 16);
+    assertEquals(Arrays.copyOf(hash, 32), digest.digest());
+
+    // The stored password is not the password, and decrypts for this organization.
+    String stored = db.findDeploymentSMTPPassword(organization.id()).orElseThrow();
+    assertFalse(stored.contains(password));
+    assertEquals(new APIKeyCipher(API_KEY_ENCRYPTION_KEY).decrypt(organization.id(), stored), password);
+
+    // The pod is given the login. The password is only in the Secret, and the sender name has lost the characters
+    // that the kickstart file cannot hold.
+    assertEquals(decoded(secret, "smtp-sender-name"), "Acme Rockets  Co");
+    Map<String, String> values = new HashMap<>(values(instance, assertDatabase(instance)));
+    values.put("smtpHost", "smtp.mail-relay.svc.cluster.local");
+    values.put("smtpPasswordBase64", encoded(secret, "smtp-password"));
+    values.put("smtpSender", "acme@mail.fusionauth-free.cloud");
+    values.put("smtpSenderNameBase64", encoded(secret, "smtp-sender-name"));
+    values.put("smtpUsername", id);
+    String pod = cloud.object("/apis/apps/v1/namespaces/" + instance.namespace() + "/deployments/fusionauth");
+    assertEquals(pod, manifest("deployment.yaml", values));
+    assertFalse(pod.contains(password), pod);
+
+    // The kickstart file sets the issuer, creates the email templates, then sets the email settings of the default
+    // tenant, all before the first user. It holds no marker line.
+    String file = cloud.object("/api/v1/namespaces/" + instance.namespace() + "/configmaps/fusionauth-kickstart");
+    assertEquals(file, manifest("kickstart-config-map.yaml", values));
+    assertTrue(file.contains("\"issuer\": \"#{ENV.KICKSTART_URL}\""), file);
+    assertTrue(file.indexOf("\"issuer\"") < file.indexOf("/api/email/template/"), file);
+    assertTrue(file.indexOf("\"defaultHtmlTemplate\": \"@{email-verification.html.ftl}\"") < file.indexOf("emailConfiguration"), file);
+    assertTrue(file.indexOf("emailConfiguration") < file.indexOf("/api/user/registration"), file);
+    assertTrue(pod.contains("value: \"https://" + instance.cloudHost() + "\""), pod);
+    assertFalse(file.contains("@email"), file);
+    assertFalse(file.contains(password), file);
+
+    // The instance may reach the relay, and nothing else new.
+    String policy = cloud.object("/apis/networking.k8s.io/v1/namespaces/" + instance.namespace() + "/networkpolicies/fusionauth");
+    assertTrue(policy.contains("kubernetes.io/metadata.name: mail-relay"), policy);
+  }
+
+  @Test
+  public void email_provisionAgain() throws Exception {
+    // Use case: Creating an instance a second time keeps its relay password and creates nothing new in SES, because
+    // the instance is only given the password once.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    ProvisioningService service = service(EMAIL);
+    String secretPath = "/api/v1/namespaces/" + instance.namespace() + "/secrets/fusionauth-kickstart";
+
+    // The first run.
+    service.provision(organization, deployment);
+    String password = decoded(cloud.object(secretPath), "smtp-password");
+    List<String> login = smtpLogin(instance);
+
+    // The second run, for the deployment as it is now stored.
+    service.provision(organization, db.findDeployment(organization.id()).orElseThrow());
+    assertEquals(decoded(cloud.object(secretPath), "smtp-password"), password);
+    assertEquals(smtpLogin(instance), login);
+    assertEquals(cloud.sesTenants, Set.of(instance.durableId()));
+    assertEquals(cloud.sesConfigurationSets, Set.of(instance.durableId()));
+    assertEquals(cloud.sesAssociations.size(), 2);
+    assertEquals(state(organization), DeploymentState.DONE);
+  }
+
+  @Test
   public void login_delete() throws Exception {
     // Use case: Deleting an instance deletes its application from the account FusionAuth, and with it the
     // registrations of the members.
@@ -655,6 +841,16 @@ public class ProvisioningServiceTest extends BaseTest {
     // No license key is set, so the file names no license.
     assertFalse(file.contains("licenseId"), file);
     assertTrue(secret.contains("license-key: \"\""), secret);
+
+    // The app is not set up to send email, so the file sets no email settings, nothing is created in SES, and the
+    // relay has no login for the instance.
+    assertFalse(file.contains("emailConfiguration"), file);
+    assertFalse(file.contains("/api/email/template/"), file);
+    assertTrue(file.contains("\"issuer\": \"#{ENV.KICKSTART_URL}\""), file);
+    assertFalse(file.contains("@email"), file);
+    assertTrue(secret.contains("smtp-password: \"\""), secret);
+    assertTrue(cloud.requests("POST", "/v2/email").isEmpty());
+    assertNull(smtpLogin(instance));
 
     // The stored key is not the key, and only decrypts for this organization.
     String stored = db.findDeploymentAPIKey(organization.id()).orElseThrow();
@@ -1387,6 +1583,7 @@ public class ProvisioningServiceTest extends BaseTest {
         Map.entry("apiKeyBase64", encoded(kickstart, "api-key")),
         Map.entry("clientId", clientId.toString()),
         Map.entry("clientSecretBase64", encoded(kickstart, "client-secret")),
+        Map.entry("cloudHost", instance.cloudHost()),
         Map.entry("identityProviderId", LoginProvisioner.IDENTITY_PROVIDER_ID),
         Map.entry("databaseName", instance.databaseName()),
         Map.entry("databasePasswordBase64", Base64.getEncoder().encodeToString(password.getBytes(StandardCharsets.UTF_8))),
@@ -1398,6 +1595,11 @@ public class ProvisioningServiceTest extends BaseTest {
         Map.entry("namespace", instance.namespace()),
         Map.entry("originHost", instance.originHost()),
         Map.entry("secretVersion", version.group(1)),
+        Map.entry("smtpHost", ""),
+        Map.entry("smtpPasswordBase64", ""),
+        Map.entry("smtpSender", ""),
+        Map.entry("smtpSenderNameBase64", ""),
+        Map.entry("smtpUsername", ""),
         Map.entry("vpcCIDR", "10.0.0.0/16")
     );
   }

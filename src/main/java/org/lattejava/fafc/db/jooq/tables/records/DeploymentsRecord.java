@@ -119,6 +119,34 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
         return (String) get(6);
     }
 
+    /**
+     * Setter for <code>public.deployments.smtp_password</code>.
+     */
+    public void setSmtpPassword(String value) {
+        set(7, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.smtp_password</code>.
+     */
+    public String getSmtpPassword() {
+        return (String) get(7);
+    }
+
+    /**
+     * Setter for <code>public.deployments.smtp_password_hash</code>.
+     */
+    public void setSmtpPasswordHash(String value) {
+        set(8, value);
+    }
+
+    /**
+     * Getter for <code>public.deployments.smtp_password_hash</code>.
+     */
+    public String getSmtpPasswordHash() {
+        return (String) get(8);
+    }
+
     // -------------------------------------------------------------------------
     // Primary key information
     // -------------------------------------------------------------------------
@@ -142,7 +170,7 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
     /**
      * Create a detached, initialised DeploymentsRecord
      */
-    public DeploymentsRecord(UUID organizationId, String durableId, DeploymentState state, String claimedBy, Instant claimExpiresAt, Instant createdAt, String apiKey) {
+    public DeploymentsRecord(UUID organizationId, String durableId, DeploymentState state, String claimedBy, Instant claimExpiresAt, Instant createdAt, String apiKey, String smtpPassword, String smtpPasswordHash) {
         super(Deployments.DEPLOYMENTS);
 
         setOrganizationId(organizationId);
@@ -152,6 +180,8 @@ public class DeploymentsRecord extends UpdatableRecordImpl<DeploymentsRecord> {
         setClaimExpiresAt(claimExpiresAt);
         setCreatedAt(createdAt);
         setApiKey(apiKey);
+        setSmtpPassword(smtpPassword);
+        setSmtpPasswordHash(smtpPasswordHash);
         resetTouchedOnNotNull();
     }
 }

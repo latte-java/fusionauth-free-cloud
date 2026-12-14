@@ -114,6 +114,24 @@ public class ProvisioningSettingsTest {
     };
   }
 
+  @Test(dataProvider = "badEmailIdentities")
+  public void emailIdentityARN_invalid(String value) {
+    // Use case: The email identity must be the ARN of an SES identity, because the ARN of each instance's
+    // configuration set is made from it.
+    IllegalStateException e = expectThrows(IllegalStateException.class, () -> settings(Map.of("provisioning.email.identityARN", value)));
+    assertEquals(e.getMessage(), "The configuration setting [provisioning.email.identityARN] is [" + value + "] and must be the ARN of an SES identity");
+  }
+
+  @DataProvider
+  public Object[][] badEmailIdentities() {
+    return new Object[][]{
+        {"mail.example.com"},
+        {"arn:aws:ses:us-east-2:123456789012:configuration-set/mail"},
+        {"arn:aws:ses:us-east-2:123:identity/mail.example.com"},
+        {"arn:aws:iam::123456789012:identity/mail.example.com"}
+    };
+  }
+
   @Test
   public void defaults() throws IOException {
     // Use case: The required settings are read as given, and every optional setting has a default.
@@ -141,6 +159,8 @@ public class ProvisioningSettingsTest {
     assertEquals(settings.databaseInstanceURL(), settings.databaseURL());
     assertNull(settings.databasePassword());
     assertNull(settings.databaseUsername());
+    assertEquals(settings.emailHost(), "smtp.mail-relay.svc.cluster.local");
+    assertNull(settings.emailIdentityARN());
     assertNull(settings.gatewayName());
     assertEquals(settings.gatewayNamespace(), "envoy-gateway-system");
     assertNull(settings.licenseKey());
@@ -184,6 +204,8 @@ public class ProvisioningSettingsTest {
         Map.entry("provisioning.database.instanceURL", "jdbc:postgresql://db.internal:5432/postgres"),
         Map.entry("provisioning.database.password", "secret"),
         Map.entry("provisioning.database.username", "admin"),
+        Map.entry("provisioning.email.host", " smtp.example.com "),
+        Map.entry("provisioning.email.identityARN", "arn:aws:ses:us-east-2:123456789012:identity/mail.example.com"),
         Map.entry("provisioning.kubernetes.certificateAuthority", "Q0E="),
         Map.entry("provisioning.kubernetes.gatewayName", " edge "),
         Map.entry("provisioning.kubernetes.gatewayNamespace", "gateways"),
@@ -203,6 +225,8 @@ public class ProvisioningSettingsTest {
     assertEquals(settings.databaseInstanceURL(), "jdbc:postgresql://db.internal:5432/postgres");
     assertEquals(settings.databasePassword(), "secret");
     assertEquals(settings.databaseUsername(), "admin");
+    assertEquals(settings.emailHost(), "smtp.example.com");
+    assertEquals(settings.emailIdentityARN(), "arn:aws:ses:us-east-2:123456789012:identity/mail.example.com");
     assertEquals(settings.gatewayName(), "edge");
     assertEquals(settings.gatewayNamespace(), "gateways");
     assertEquals(settings.licenseKey(), "license-key");

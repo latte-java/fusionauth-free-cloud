@@ -16,6 +16,9 @@ import org.lattejava.fafc.service.provisioning.internal.KubernetesDeploymentJSON
  */
 public class ClusterProvisioner {
   public static final String IMAGE_CACHE_NAMESPACE = "fusionauth-free-cloud";
+  // The lines of the kickstart file that mark the start and the end of the request that sets the email settings
+  public static final String EMAIL_BEGIN = "@email-begin";
+  public static final String EMAIL_END = "@email-end";
   public static final String LICENSE_VARIABLE = "#{ENV.KICKSTART_LICENSE_ID}";
   // A value that the kickstart file puts inside a JSON string must not be able to end the string or start an escape
   private static final Pattern JSON_SAFE = Pattern.compile("[^\"\\\\\\p{Cntrl}]+");
@@ -40,6 +43,23 @@ public class ClusterProvisioner {
 
   private static String base64(String value) {
     return Base64.getEncoder().encodeToString(value.getBytes(StandardCharsets.UTF_8));
+  }
+
+  // Takes the two marker lines out of the kickstart file, and the request between them unless the instance has email.
+  private static String emailRequest(String kickstartFile, boolean keep) {
+    StringBuilder result = new StringBuilder(kickstartFile.length());
+    boolean inside = false;
+    for (String line : (Iterable<String>) kickstartFile.lines()::iterator) {
+      if (line.contains(EMAIL_BEGIN)) {
+        inside = true;
+      } else if (line.contains(EMAIL_END)) {
+        inside = false;
+      } else if (keep || !inside) {
+        result.append(line).append('\n');
+      }
+    }
+
+    return result.toString();
   }
 
   private static String load(String name) {
@@ -110,6 +130,11 @@ public class ClusterProvisioner {
       checked.add(kickstart.licenseKey());
     }
 
+    SMTPLogin smtp = kickstart.smtp();
+    if (smtp != null) {
+      checked.addAll(List.of(smtp.host(), smtp.username(), smtp.password(), smtp.sender(), smtp.senderName()));
+    }
+
     for (String value : checked) {
       if (!JSON_SAFE.matcher(value).matches()) {
         throw new ProvisioningException("A kickstart value of the instance [" + instance.durableId() +
@@ -125,6 +150,7 @@ public class ClusterProvisioner {
     values.put("apiKeyBase64", base64(kickstart.apiKey()));
     values.put("clientId", kickstart.clientId().toString());
     values.put("clientSecretBase64", base64(kickstart.clientSecret()));
+    values.put("cloudHost", instance.cloudHost());
     values.put("databaseName", instance.databaseName());
     values.put("databasePasswordBase64", Base64.getEncoder().encodeToString(password));
     values.put("databaseURL", databaseURL);
@@ -136,6 +162,11 @@ public class ClusterProvisioner {
     values.put("namespace", instance.namespace());
     values.put("originHost", instance.originHost());
     values.put("secretVersion", secretVersion(instance, password));
+    values.put("smtpHost", smtp != null ? smtp.host() : "");
+    values.put("smtpPasswordBase64", smtp != null ? base64(smtp.password()) : "");
+    values.put("smtpSender", smtp != null ? smtp.sender() : "");
+    values.put("smtpSenderNameBase64", smtp != null ? base64(smtp.senderName()) : "");
+    values.put("smtpUsername", smtp != null ? smtp.username() : "");
     values.put("vpcCIDR", settings.vpcCIDR());
 
     // The namespace comes first, and the Deployment comes after everything that its pod needs
@@ -150,7 +181,7 @@ public class ClusterProvisioner {
       kickstartFile = kickstartFile.lines().filter(line -> !line.contains(LICENSE_VARIABLE)).collect(Collectors.joining("\n", "", "\n"));
     }
 
-    kubernetes.apply(namespace + "/configmaps/fusionauth-kickstart", kickstartFile);
+    kubernetes.apply(namespace + "/configmaps/fusionauth-kickstart", emailRequest(kickstartFile, smtp != null));
     kubernetes.apply(namespace + "/resourcequotas/fusionauth", render("resource-quota.yaml", values));
     kubernetes.apply("/apis/networking.k8s.io/v1/namespaces/" + instance.namespace() + "/networkpolicies/fusionauth", render("network-policy.yaml", values));
     kubernetes.apply(deploymentPath(instance), render("deployment.yaml", values));

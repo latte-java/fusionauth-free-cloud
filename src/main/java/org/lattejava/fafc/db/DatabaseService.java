@@ -156,6 +156,19 @@ public class DatabaseService {
               .fetchOptional(DEPLOYMENTS.API_KEY);
   }
 
+  /**
+   * @param organizationId The organization of the deployment.
+   * @return The stored password of the instance's login to the email relay, which is encrypted. Empty if the
+   *     organization has no deployment, or the deployment has no password yet.
+   */
+  public Optional<String> findDeploymentSMTPPassword(UUID organizationId) {
+    return dsl.select(DEPLOYMENTS.SMTP_PASSWORD)
+              .from(DEPLOYMENTS)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .and(DEPLOYMENTS.SMTP_PASSWORD.isNotNull())
+              .fetchOptional(DEPLOYMENTS.SMTP_PASSWORD);
+  }
+
   public Optional<Member> findMember(UUID organizationId, UUID userId) {
     return dsl.selectFrom(MEMBERS)
               .where(MEMBERS.ORGANIZATION_ID.eq(organizationId))
@@ -188,6 +201,24 @@ public class DatabaseService {
               .set(DEPLOYMENTS.API_KEY, apiKey)
               .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
               .and(DEPLOYMENTS.API_KEY.isNull())
+              .execute() == 1;
+  }
+
+  /**
+   * Stores the password of the instance's login to the email relay, unless the deployment already has one. The
+   * instance is only given the password once, so the first one stored is kept. The login works from this moment.
+   *
+   * @param organizationId The organization of the deployment.
+   * @param password       The encrypted password.
+   * @param hash           The hash of the password that the relay checks a login against.
+   * @return True if the password was stored. False if the deployment already had one, or does not exist.
+   */
+  public boolean initializeDeploymentSMTPPassword(UUID organizationId, String password, String hash) {
+    return dsl.update(DEPLOYMENTS)
+              .set(DEPLOYMENTS.SMTP_PASSWORD, password)
+              .set(DEPLOYMENTS.SMTP_PASSWORD_HASH, hash)
+              .where(DEPLOYMENTS.ORGANIZATION_ID.eq(organizationId))
+              .and(DEPLOYMENTS.SMTP_PASSWORD.isNull())
               .execute() == 1;
   }
 

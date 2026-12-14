@@ -1,0 +1,183 @@
+# Copyright (c) 2026 The Latte Project
+# SPDX-License-Identifier: MIT
+#
+# The email relay, which every instance sends its email through. See docs/design/2026-12-13-email-relay-design.md.
+# src/main/scripts/deploy-relay.sh applies this file. It replaces {{relayImage}}, {{appImage}}, {{vpcCIDR}} and
+# {{settingsVersion}}, and creates the Secret `mail-relay`, which holds every setting of both containers as an
+# environment variable, and the Secret `mail-relay-tls`, which holds the certificate that the relay signed itself.
+
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mail-relay
+  labels:
+    app.kubernetes.io/managed-by: fusionauth-free-cloud
+---
+# Two pods, so that one can be replaced or lost without email stopping. Each pod counts the emails of a login on its
+# own, so each is given half of the limit of a login.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mail-relay
+  namespace: mail-relay
+  labels:
+    app.kubernetes.io/name: mail-relay
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: mail-relay
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: mail-relay
+      annotations:
+        # Changes whenever a setting changes, which makes Kubernetes replace the pods
+        fusionauth-free.cloud/settings-version: "{{settingsVersion}}"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: mail-relay
+      containers:
+        # Postfix, which takes the email and sends it on through SES, and Dovecot, which checks the logins for it.
+        # Postfix starts as root to open its port and then runs as its own user.
+        - name: relay
+          image: "{{relayImage}}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: submission
+              containerPort: 587
+          envFrom:
+            - secretRef:
+                name: mail-relay
+          resources:
+            requests:
+              cpu: 50m
+              memory: 96Mi
+            limits:
+              memory: 256Mi
+          startupProbe:
+            tcpSocket:
+              port: submission
+            periodSeconds: 2
+            failureThreshold: 30
+          # The mail filter only listens inside the pod, where the kubelet cannot reach it, so this container checks
+          # it: the pod takes email only while both Postfix and the mail filter answer.
+          readinessProbe:
+            exec:
+              command: ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8891 && exec 4<>/dev/tcp/127.0.0.1/587"]
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: submission
+            periodSeconds: 10
+            failureThreshold: 6
+          securityContext:
+            allowPrivilegeEscalation: false
+          volumeMounts:
+            - name: tls
+              mountPath: /etc/relay/tls
+              readOnly: true
+        # The mail filter that Postfix asks about every message. It is the account app's image with another main
+        # class, and listens inside the pod only.
+        - name: milter
+          image: "{{appImage}}"
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_MAIN
+              value: org.lattejava.fafc.relay.MilterMain
+            - name: JAVA_OPTS
+              value: "-XX:MaxRAMPercentage=60"
+          envFrom:
+            - secretRef:
+                name: mail-relay
+          resources:
+            requests:
+              cpu: 50m
+              memory: 192Mi
+            limits:
+              memory: 320Mi
+          # No probe: see the readiness probe of the other container. The process ends when it cannot listen, and
+          # Kubernetes then starts it again.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+      volumes:
+        - name: tls
+          secret:
+            secretName: mail-relay-tls
+---
+# The instances reach the relay at smtp.mail-relay.svc.cluster.local, which is the default of the app's setting
+# provisioning.email.host.
+apiVersion: v1
+kind: Service
+metadata:
+  name: smtp
+  namespace: mail-relay
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: mail-relay
+  ports:
+    - name: submission
+      port: 587
+      targetPort: submission
+---
+# Only the instances can call the relay. The relay can reach DNS, the database, and the SES SMTP endpoint on the
+# internet, and nothing else.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mail-relay
+  namespace: mail-relay
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress:
+    # The namespace of every instance has this label, and no other namespace does
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: fusionauth-free.cloud/durable-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 587
+  egress:
+    # DNS
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # The database
+    - to:
+        - ipBlock:
+            cidr: "{{vpcCIDR}}"
+      ports:
+        - protocol: TCP
+          port: 5432
+    # SES
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - "{{vpcCIDR}}"
+              - 169.254.0.0/16
+      ports:
+        - protocol: TCP
+          port: 587

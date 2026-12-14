@@ -96,6 +96,16 @@ public class Deployments extends TableImpl<DeploymentsRecord> {
      */
     public final TableField<DeploymentsRecord, String> API_KEY = createField(DSL.name("api_key"), SQLDataType.CLOB, this, "");
 
+    /**
+     * The column <code>public.deployments.smtp_password</code>.
+     */
+    public final TableField<DeploymentsRecord, String> SMTP_PASSWORD = createField(DSL.name("smtp_password"), SQLDataType.CLOB, this, "");
+
+    /**
+     * The column <code>public.deployments.smtp_password_hash</code>.
+     */
+    public final TableField<DeploymentsRecord, String> SMTP_PASSWORD_HASH = createField(DSL.name("smtp_password_hash"), SQLDataType.CLOB, this, "");
+
     private Deployments(Name alias, Table<DeploymentsRecord> aliased) {
         this(alias, aliased, (Field<?>[]) null, null);
     }

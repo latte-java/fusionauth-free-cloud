@@ -253,7 +253,7 @@ public class DatabaseServiceTest extends BaseTest {
       }
     }
 
-    assertEquals(versions, List.of("0.1.0", "0.2.0"));
+    assertEquals(versions, List.of("0.1.0", "0.2.0", "0.3.0"));
   }
 
   @Test

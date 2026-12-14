@@ -36,6 +36,9 @@ import org.lattejava.web.Configuration;
  * @param databaseURL            The JDBC URL of the admin connection.
  * @param databaseUsername       The admin username, when no secret is named.
  * @param distributionId         The CloudFront multi-tenant distribution that tenants are created in.
+ * @param emailHost              The name of the email relay inside the cluster, which each instance sends through.
+ * @param emailIdentityARN       The SES domain identity that every instance sends from. Null gives the instances no
+ *                               email settings, and creates nothing in SES.
  * @param enabled                Whether instances are created at all.
  * @param gatewayName            The gateway that routes to the instances. Null creates no route.
  * @param gatewayNamespace       The namespace of the gateway's pods, the only ones allowed to call an instance.
@@ -70,6 +73,8 @@ public record ProvisioningSettings(
     String databaseURL,
     String databaseUsername,
     String distributionId,
+    String emailHost,
+    String emailIdentityARN,
     boolean enabled,
     String gatewayName,
     String gatewayNamespace,
@@ -85,11 +90,13 @@ public record ProvisioningSettings(
     String zoneId
 ) {
   public static final int DEFAULT_CLAIM_SECONDS = 120;
+  public static final String DEFAULT_EMAIL_HOST = "smtp.mail-relay.svc.cluster.local";
   public static final String DEFAULT_GATEWAY_NAMESPACE = "envoy-gateway-system";
   public static final int DEFAULT_POLL_INTERVAL_MILLISECONDS = 2_000;
   public static final int DEFAULT_RETRY_INTERVAL_MILLISECONDS = 30_000;
   public static final int DEFAULT_TIMEOUT_SECONDS = 900;
   public static final String DEFAULT_VPC_CIDR = "10.0.0.0/16";
+  public static final Pattern EMAIL_IDENTITY_ARN = Pattern.compile("arn:[a-z-]+:ses:[a-z0-9-]+:[0-9]{12}:identity/[A-Za-z0-9.-]+");
   public static final List<String> REQUIRED = List.of(
       "fusionauth.apiKey",
       "fusionauth.issuer",
@@ -112,7 +119,7 @@ public record ProvisioningSettings(
    */
   public static ProvisioningSettings from(Configuration config) {
     if (!config.getBoolean("provisioning.enabled", false)) {
-      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null, null, null, null);
+      return new ProvisioningSettings(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, false, null, null, null, null, null, null, null, null, null, null, null, null);
     }
 
     List<String> missing = new ArrayList<>();
@@ -135,6 +142,11 @@ public record ProvisioningSettings(
     String apiKeyEncryptionKey = value(config, "provisioning.apiKey.encryptionKey");
     if (apiKeySecretARN == null && apiKeyEncryptionKey == null) {
       missing.add("provisioning.apiKey.secretARN, or provisioning.apiKey.encryptionKey");
+    }
+
+    String emailIdentityARN = value(config, "provisioning.email.identityARN");
+    if (emailIdentityARN != null && !EMAIL_IDENTITY_ARN.matcher(emailIdentityARN).matches()) {
+      throw new IllegalStateException("The configuration setting [provisioning.email.identityARN] is [" + emailIdentityARN + "] and must be the ARN of an SES identity");
     }
 
     if (!missing.isEmpty()) {
@@ -164,6 +176,8 @@ public record ProvisioningSettings(
         value(config, "provisioning.database.url"),
         username,
         value(config, "provisioning.cloudfront.distributionId"),
+        Objects.requireNonNullElse(value(config, "provisioning.email.host"), DEFAULT_EMAIL_HOST),
+        emailIdentityARN,
         true,
         value(config, "provisioning.kubernetes.gatewayName"),
         Objects.requireNonNullElse(value(config, "provisioning.kubernetes.gatewayNamespace"), DEFAULT_GATEWAY_NAMESPACE),

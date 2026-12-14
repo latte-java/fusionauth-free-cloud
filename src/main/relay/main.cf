@@ -1,0 +1,47 @@
+# The settings of Postfix in the email relay. entrypoint.sh adds the ones that differ from one place to another: the
+# name of this host, the next hop, and the login to it.
+
+compatibility_level = 3.6
+maillog_file = /dev/stdout
+inet_protocols = ipv4
+
+# This host holds no mailbox and no alias. Everything it takes is sent on.
+mydestination =
+local_recipient_maps =
+alias_maps =
+alias_database =
+mynetworks = 127.0.0.0/8
+
+# The port that the instances use is in master.cf. A client must use TLS and log in, and the login is checked by
+# Dovecot. The certificate is signed by the relay itself, and each instance is told to trust it.
+smtpd_tls_chain_files = /etc/relay/tls/tls.key, /etc/relay/tls/tls.crt
+smtpd_tls_loglevel = 0
+smtpd_sasl_type = dovecot
+smtpd_sasl_path = private/auth
+smtpd_sasl_security_options = noanonymous
+smtpd_banner = $myhostname ESMTP
+
+# An instance sends short emails to one user at a time
+message_size_limit = 1048576
+smtpd_recipient_limit = 5
+
+# The mail filter decides which messages are taken, and names the SES tenant of each. Nothing is taken while the
+# filter cannot be asked.
+smtpd_milters = inet:127.0.0.1:8891
+milter_protocol = 6
+milter_default_action = tempfail
+milter_connect_timeout = 10s
+milter_command_timeout = 15s
+milter_content_timeout = 30s
+
+# A password reset that is an hour late is of no use, so mail that cannot be sent on is dropped after an hour. No
+# bounce is written for it: see master.cf.
+maximal_queue_lifetime = 1h
+bounce_queue_lifetime = 1h
+minimal_backoff_time = 30s
+maximal_backoff_time = 5m
+queue_run_delay = 30s
+notify_classes =
+
+smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
+smtp_sasl_security_options = noanonymous

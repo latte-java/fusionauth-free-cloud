@@ -24,6 +24,7 @@ module org.lattejava.fafc {
   requires software.amazon.awssdk.services.cloudfront;
   requires software.amazon.awssdk.services.route53;
   requires software.amazon.awssdk.services.secretsmanager;
+  requires software.amazon.awssdk.services.sesv2;
 
   // Only the annotation processor is needed, at compile time. It generates the JSON readers.
   requires static org.lattejava.json;
@@ -33,6 +34,7 @@ module org.lattejava.fafc {
   exports org.lattejava.fafc.db;
   exports org.lattejava.fafc.error;
   exports org.lattejava.fafc.model;
+  exports org.lattejava.fafc.relay;
   exports org.lattejava.fafc.security;
   exports org.lattejava.fafc.service;
   exports org.lattejava.fafc.service.provisioning;

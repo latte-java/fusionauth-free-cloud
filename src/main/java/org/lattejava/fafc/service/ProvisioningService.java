@@ -15,6 +15,7 @@ import module software.amazon.awssdk.regions;
 import module software.amazon.awssdk.services.cloudfront;
 import module software.amazon.awssdk.services.route53;
 import module software.amazon.awssdk.services.secretsmanager;
+import module software.amazon.awssdk.services.sesv2;
 
 import org.lattejava.fafc.model.Member;
 import org.lattejava.web.Configuration;
@@ -25,6 +26,8 @@ import org.lattejava.web.Configuration;
  * <ol>
  *   <li>The database and its role, in the shared RDS PostgreSQL server.</li>
  *   <li>The instance's application in the account FusionAuth, which its members log in to the instance with.</li>
+ *   <li>The instance's tenant and configuration set in Amazon SES, and its login to the email relay, when the app is
+ *   set up to send email.</li>
  *   <li>The namespace, the FusionAuth pod, and what the pod needs, in the EKS cluster. That includes the kickstart
  *   file, which creates the API key, the first admin, and the identity provider when FusionAuth first starts.</li>
  *   <li>A wait for FusionAuth to start.</li>
@@ -34,7 +37,7 @@ import org.lattejava.web.Configuration;
  * <p>Every step can be run again for the same instance. A deployment that was interrupted starts again from the first
  * step, which also replaces the database password, because the password is never stored by this app.
  *
- * <p>It also deletes an instance: the DNS record, the CloudFront tenant, the namespace, the database, the application
+ * <p>It also deletes an instance: the DNS record, the CloudFront tenant, the namespace, the SES tenant, the database, the application
  * in the account FusionAuth, and at the end the organization. Deleting can be run again in the same way.
  *
  * <p>After an instance is created, this service keeps its admins the same as the members of the organization, and
@@ -60,6 +63,8 @@ public class ProvisioningService {
   private final DatabaseProvisioner database;
   private final DatabaseService databaseService;
   private final EdgeProvisioner edge;
+  // Null when the app is not set up to send email
+  private final EmailProvisioner email;
   private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
   private final Supplier<String> licenseKey;
   private final LoginProvisioner login;
@@ -84,6 +89,7 @@ public class ProvisioningService {
       this.cluster = null;
       this.database = null;
       this.edge = null;
+      this.email = null;
       this.licenseKey = null;
       this.login = null;
       return;
@@ -106,6 +112,7 @@ public class ProvisioningService {
     this.cluster = new ClusterProvisioner(settings, kubernetes, poller);
     this.database = new DatabaseProvisioner(settings, secretsManager);
     this.edge = new EdgeProvisioner(settings, cloudFront, route53, poller);
+    this.email = settings.emailIdentityARN() != null ? new EmailProvisioner(settings, client(SesV2Client.builder(), credentials, http, region), poller) : null;
     this.login = new LoginProvisioner(settings);
     closeables.add(login::close);
 
@@ -219,6 +226,11 @@ public class ProvisioningService {
     cluster.delete(instance);
     database.drop(instance);
 
+    // The relay stopped taking the instance's login when the deletion started
+    if (email != null) {
+      email.delete(instance);
+    }
+
     // The members can no longer log in to an instance that is gone
     login.deleteApplication(organization.id());
 
@@ -265,7 +277,15 @@ public class ProvisioningService {
     Member owner = firstOwner(organization, members);
     String clientSecret = login.createApplication(organization, instance);
     members.forEach(member -> login.register(organization.id(), member.userId()));
-    Kickstart kickstart = new Kickstart(email(organization, owner.userId()), apiKey(organization.id()), organization.id(), clientSecret, licenseKey.get());
+
+    // The relay password is stored before it is given to the pod, for the same reason as the API key
+    SMTPLogin smtp = null;
+    if (email != null) {
+      email.create(instance);
+      smtp = new SMTPLogin(settings.emailHost(), instance.durableId(), smtpPassword(organization.id()), instance.emailAddress(), senderName(organization));
+    }
+
+    Kickstart kickstart = new Kickstart(email(organization, owner.userId()), apiKey(organization.id()), organization.id(), clientSecret, licenseKey.get(), smtp);
     cluster.deploy(instance, database.url(instance), password, kickstart);
 
     progress.advance(DeploymentState.STARTING_FUSIONAUTH);
@@ -539,6 +559,28 @@ public class ProvisioningService {
     } catch (RuntimeException e) {
       LOG.log(System.Logger.Level.ERROR, "Unable to renew the claims on the deployments that are being worked on", e);
     }
+  }
+
+  // The name shown beside the instance's sender address: the organization's name, without the characters that the
+  // kickstart file cannot hold.
+  private String senderName(Organization organization) {
+    String name = organization.name() == null ? "" : organization.name().replaceAll("[\"\\\\\\p{Cntrl}]", "").trim();
+    return name.isEmpty() ? organization.cloudId() : name;
+  }
+
+  // The password of the instance's login to the email relay. The first call creates and stores it, and the login
+  // works from then on.
+  private String smtpPassword(UUID organizationId) {
+    APIKeyCipher cipher = this.cipher.get();
+    if (databaseService.findDeploymentSMTPPassword(organizationId).isEmpty()) {
+      String password = newSecret(PASSWORD_LENGTH);
+      databaseService.initializeDeploymentSMTPPassword(organizationId, cipher.encrypt(organizationId, password), SMTPLogin.hash(password));
+    }
+
+    // Read back what is stored, which is another process's password if that process stored one first
+    String stored = databaseService.findDeploymentSMTPPassword(organizationId)
+                                   .orElseThrow(() -> new ProvisioningException("The deployment of the organization [" + organizationId + "] has no relay password"));
+    return cipher.decrypt(organizationId, stored);
   }
 
   private void startTimer() {

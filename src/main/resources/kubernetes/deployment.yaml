@@ -78,6 +78,26 @@ spec:
                 secretKeyRef:
                   name: fusionauth-kickstart
                   key: license-key
+            # The login to the email relay. All five are empty when the instance has none
+            - name: KICKSTART_SMTP_HOST
+              value: "{{smtpHost}}"
+            - name: KICKSTART_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: smtp-password
+            - name: KICKSTART_SMTP_SENDER
+              value: "{{smtpSender}}"
+            - name: KICKSTART_SMTP_SENDER_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: fusionauth-kickstart
+                  key: smtp-sender-name
+            - name: KICKSTART_SMTP_USERNAME
+              value: "{{smtpUsername}}"
+            # The address of the instance, which becomes the issuer of its tenant and starts the links in its emails
+            - name: KICKSTART_URL
+              value: "https://{{cloudHost}}"
             - name: FUSIONAUTH_APP_MEMORY
               value: 96M
             # Returns freed native memory to the OS on a timer, and uses the lighter JIT compiler

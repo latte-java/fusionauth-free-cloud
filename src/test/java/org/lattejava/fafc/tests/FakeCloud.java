@@ -38,6 +38,18 @@ public class FakeCloud implements Closeable {
   public final Map<String, String> records = new ConcurrentHashMap<>();
   public final List<Request> requests = new CopyOnWriteArrayList<>();
   /**
+   * The associations of SES: the name of a tenant, a space, and the ARN of what is associated with it.
+   */
+  public final Set<String> sesAssociations = ConcurrentHashMap.newKeySet();
+  /**
+   * The names of the configuration sets of SES.
+   */
+  public final Set<String> sesConfigurationSets = ConcurrentHashMap.newKeySet();
+  /**
+   * The names of the tenants of SES.
+   */
+  public final Set<String> sesTenants = ConcurrentHashMap.newKeySet();
+  /**
    * The JSON document held by the admin secret.
    */
   public volatile String adminSecret = "{}";
@@ -93,6 +105,11 @@ public class FakeCloud implements Closeable {
         </ErrorResponse>""".replace("{{code}}", code);
   }
 
+  private static String jsonText(String json, String name) {
+    Matcher matcher = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"]*)\"").matcher(json);
+    return matcher.find() ? matcher.group(1) : null;
+  }
+
   private static String route53Error(String code) {
     return """
         <?xml version="1.0"?>
@@ -146,6 +163,9 @@ public class FakeCloud implements Closeable {
     reads.clear();
     records.clear();
     requests.clear();
+    sesAssociations.clear();
+    sesConfigurationSets.clear();
+    sesTenants.clear();
     staleTenantReads = 0;
     stateProbe = () -> null;
     tenantDomains.clear();
@@ -258,6 +278,8 @@ public class FakeCloud implements Closeable {
               <SubmittedAt>2026-12-08T00:00:00.000Z</SubmittedAt>
             </ChangeInfo>
           </GetChangeResponse>""".replace("{{id}}", CHANGE_ID).replace("{{status}}", ready("change") ? "INSYNC" : "PENDING"));
+    } else if (path.startsWith("/v2/email/")) {
+      ses(request, res);
     } else if ("secretsmanager.GetSecretValue".equals(headers.get("X-Amz-Target"))) {
       secret(res);
     } else {
@@ -446,6 +468,40 @@ public class FakeCloud implements Closeable {
           "Name": "admin",
           "SecretString": "{{secret}}"
         }""".replace("{{secret}}", escaped));
+  }
+
+  // The tenants, configuration sets and associations of SES. Like SES, it refuses to associate a configuration set
+  // for a short time after the set is created, and names the error of a repeat or of something that is missing.
+  private void ses(Request request, HTTPResponse res) throws IOException {
+    String call = request.method() + " " + request.path();
+    String tenant = jsonText(request.body(), "TenantName");
+    String association = tenant + " " + jsonText(request.body(), "ResourceArn");
+    String set = request.path().startsWith("/v2/email/configuration-sets/") ? request.path().substring("/v2/email/configuration-sets/".length()) :
+        jsonText(request.body(), "ConfigurationSetName");
+
+    String error = switch (call) {
+      case "POST /v2/email/tenants" -> sesTenants.add(tenant) ? null : "AlreadyExistsException";
+      case "POST /v2/email/tenants/delete" -> sesTenants.remove(tenant) ? null : "NotFoundException";
+      case "POST /v2/email/configuration-sets" -> sesConfigurationSets.add(set) ? null : "AlreadyExistsException";
+      case "POST /v2/email/tenants/resources" -> {
+        if (association.contains(":configuration-set/") && !ready("set " + association)) {
+          yield "BadRequestException";
+        }
+
+        yield sesAssociations.add(association) ? null : "AlreadyExistsException";
+      }
+      case "POST /v2/email/tenants/resources/delete" -> sesAssociations.remove(association) ? null : "NotFoundException";
+      default -> request.method().equals("DELETE") && request.path().startsWith("/v2/email/configuration-sets/") ?
+          (sesConfigurationSets.remove(set) ? null : "NotFoundException") : "UnknownOperationException";
+    };
+
+    if (error != null) {
+      res.setHeader("x-amzn-ErrorType", error);
+      respond(res, error.equals("NotFoundException") ? 404 : 400, "application/json", """
+          {"message":"The fake cloud answered with this error."}""");
+    } else {
+      respond(res, 200, "application/json", "{}");
+    }
   }
 
   // The tenant in the form that CloudFront returns it.

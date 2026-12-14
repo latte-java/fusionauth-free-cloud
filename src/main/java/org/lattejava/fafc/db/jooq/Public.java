@@ -14,6 +14,7 @@ import org.jooq.impl.SchemaImpl;
 import org.lattejava.fafc.db.jooq.tables.Deployments;
 import org.lattejava.fafc.db.jooq.tables.Members;
 import org.lattejava.fafc.db.jooq.tables.Organizations;
+import org.lattejava.fafc.db.jooq.tables.SmtpLogins;
 import org.lattejava.fafc.db.jooq.tables.Versions;
 
 
@@ -46,6 +47,11 @@ public class Public extends SchemaImpl {
     public final Organizations ORGANIZATIONS = Organizations.ORGANIZATIONS;
 
     /**
+     * The table <code>public.smtp_logins</code>.
+     */
+    public final SmtpLogins SMTP_LOGINS = SmtpLogins.SMTP_LOGINS;
+
+    /**
      * The table <code>public.versions</code>.
      */
     public final Versions VERSIONS = Versions.VERSIONS;
@@ -69,6 +75,7 @@ public class Public extends SchemaImpl {
             Deployments.DEPLOYMENTS,
             Members.MEMBERS,
             Organizations.ORGANIZATIONS,
+            SmtpLogins.SMTP_LOGINS,
             Versions.VERSIONS
         );
     }

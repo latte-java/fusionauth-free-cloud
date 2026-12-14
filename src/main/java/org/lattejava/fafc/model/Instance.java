@@ -72,6 +72,14 @@ public record Instance(
   }
 
   /**
+   * @return The only address that the email relay lets the instance send from. The view {@code smtp_logins} builds
+   *     the same address.
+   */
+  public String emailAddress() {
+    return cloudId + "@mail." + DOMAIN;
+  }
+
+  /**
    * @return The Kubernetes namespace that holds the instance.
    */
   public String namespace() {

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 288     |
+| Brian  | 299     |
 | Daniel | 53      |
-| Claude | 496     |
+| Claude | 543     |
 
 ## 2026-12-07
 
@@ -187,7 +187,19 @@ All times are in minutes unless the column says seconds.
 | Person | Task                              | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
 |--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Brian  | License key deploy and tunnels    | 6        | 365        |                | 2       | 179             | 3               |                   |
-| **Brian total** |                          | 6        | 365        |                | 2       |                 |                 |                   |
-| **Claude total** |                         |          |            |                |         | 179             | 3               |                   |
+| Brian  | Email relay design                | 11       | 840        |                | 4       | 455             | 8               |                   |
+| **Brian total** |                          | 17       | 1205       |                | 6       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 634             | 11              |                   |
 
 - Brian, License key deploy and tunnels: Covers the question of why the Terraform apply planned to delete the developer access entries, the invalid role ARN, the deploy that failed on the closed tunnels, the deploy script opening and closing the tunnels itself, the question of whether the branch was complete, and the request to commit and land it. Counts 35 typed characters for the message with the pasted deploy error. The session record was lost when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
+- Brian, Email relay design: Covers the questions on giving every instance email through Amazon SES without one customer harming another, the comparison with other email services, the design document, and the SES identity for the mail domain in Terraform, which was applied. Counts the go-ahead to apply as a message with no typed characters, because its text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low.
+
+## 2026-12-14
+
+| Person | Task                              | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Brian  | Email relay build                 | 16       | 1310       |                | 7       | 2373            | 40              |                   |
+| **Brian total** |                          | 16       | 1310       |                | 7       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 2373            | 40              |                   |
+
+- Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.

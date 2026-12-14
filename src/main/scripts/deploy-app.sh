@@ -164,6 +164,7 @@ PROVISIONING_CLOUDFRONT_CONNECTIONGROUPID=$(output connection_group_id)
 PROVISIONING_CLOUDFRONT_DISTRIBUTIONID=$(output distribution_id)
 PROVISIONING_DATABASE_SECRETARN=$DB_SECRET_ARN
 PROVISIONING_DATABASE_URL=jdbc:postgresql://$DB_ENDPOINT/postgres?sslmode=require
+PROVISIONING_EMAIL_IDENTITYARN=$(output mail_identity_arn)
 PROVISIONING_FUSIONAUTH_IMAGE=$(output ecr_repository_url):$("$PROJECT/src/main/fusionauth/admin-ui/tag.sh")
 PROVISIONING_KUBERNETES_CERTIFICATEAUTHORITY=$(output cluster_certificate_authority)
 PROVISIONING_KUBERNETES_CLUSTER=$(output cluster_name)

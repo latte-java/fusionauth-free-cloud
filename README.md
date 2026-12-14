@@ -343,6 +343,8 @@ Set these in the environment or in `~/.config/latte/fusionauth-free-cloud/config
 | `provisioning.cloudfront.distributionId`       | Output `distribution_id`                                     |
 | `provisioning.database.secretARN`              | Output `db_admin_secret_arn`. The admin username and password are read from this secret for every instance |
 | `provisioning.database.url`                    | `jdbc:postgresql://<db_endpoint>/postgres?sslmode=require`   |
+| `provisioning.email.host`                      | The name of the email relay. Not needed: the default is `smtp.mail-relay.svc.cluster.local` |
+| `provisioning.email.identityARN`               | Output `mail_identity_arn`. Without it, new instances get no email settings. See [Email relay](#email-relay) |
 | `provisioning.fusionauth.image`                | The line that `build-fusionauth.sh` prints                   |
 | `provisioning.kubernetes.certificateAuthority` | Output `cluster_certificate_authority`                       |
 | `provisioning.kubernetes.cluster`              | Output `cluster_name`                                        |
@@ -531,6 +533,33 @@ src/main/scripts/deploy-app.sh
   certificate and fails with that error, choose the new certificate for the distribution in the CloudFront console,
   then run `tofu apply` again.
 - Two pods run. See [Failures and more than one app process](#failures-and-more-than-one-app-process).
+
+### Email relay
+
+New instances send email through a relay in the cluster, which sends through Amazon SES. The design is in
+[docs/design/2026-12-13-email-relay-design.md](docs/design/2026-12-13-email-relay-design.md).
+
+| Part                        | Where                                                              |
+|-----------------------------|--------------------------------------------------------------------|
+| SES identity `mail.<domain>`, its DNS records, the relay's IAM user, ECR repository `fusionauth-free-cloud/mail-relay` | `src/main/terraform/email.tf` |
+| Image of Postfix and Dovecot | `src/main/relay`                                                  |
+| Mail filter                 | `org.lattejava.fafc.relay`, in the account app's image             |
+| Namespace `mail-relay`: Deployment, Service `smtp`, NetworkPolicy | `src/main/kubernetes/mail-relay.yaml` |
+| Image, database role `mail_relay`, Secrets `mail-relay` and `mail-relay-tls` | `src/main/scripts/deploy-relay.sh` creates them |
+
+Deploy, for the first time and after every change to the relay or to the mail filter, with `kubectl` pointed at the
+cluster:
+
+```bash
+src/main/scripts/deploy-relay.sh
+```
+
+- The script opens and closes the SSM tunnels the same way `deploy-app.sh` does.
+- Run it after `deploy-app.sh`. The account app creates the view that the relay reads, and the mail filter runs the
+  image that the account app runs.
+- An instance may send to 20 recipients a minute and 500 a day. The two numbers are at the top of the script.
+- Instances that were created before the relay are not changed.
+- Until AWS takes the account out of the SES sandbox, SES sends only to verified addresses.
 
 ### Running the app on your own machine
 

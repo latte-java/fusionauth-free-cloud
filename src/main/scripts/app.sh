@@ -12,6 +12,9 @@
 #
 # Honors JAVA_HOME (falls back to `java` on PATH) and forwards JAVA_OPTS to the JVM.
 #
+# APP_MAIN names another main class of the app to run in place of the web server. The email relay sets it to
+# org.lattejava.fafc.relay.MilterMain, to run its mail filter from this same bundle.
+#
 # The module path is an explicit, colon-separated list of every jar in lib/ -- NOT the
 # lib/ directory itself. JTE compiles templates at runtime with the in-process javac and
 # derives that compiler's classpath from the jdk.module.path system property. A directory on
@@ -39,5 +42,5 @@ done
 exec "$JAVA_BIN" \
   ${JAVA_OPTS:-} \
   --module-path "$MODULE_PATH" \
-  --module org.lattejava.fafc/org.lattejava.fafc.Main \
+  --module "org.lattejava.fafc/${APP_MAIN:-org.lattejava.fafc.Main}" \
   "$@"

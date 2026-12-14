@@ -7,6 +7,7 @@ package org.lattejava.fafc.db.jooq;
 import org.lattejava.fafc.db.jooq.tables.Deployments;
 import org.lattejava.fafc.db.jooq.tables.Members;
 import org.lattejava.fafc.db.jooq.tables.Organizations;
+import org.lattejava.fafc.db.jooq.tables.SmtpLogins;
 import org.lattejava.fafc.db.jooq.tables.Versions;
 
 
@@ -30,6 +31,11 @@ public class Tables {
      * The table <code>public.organizations</code>.
      */
     public static final Organizations ORGANIZATIONS = Organizations.ORGANIZATIONS;
+
+    /**
+     * The table <code>public.smtp_logins</code>.
+     */
+    public static final SmtpLogins SMTP_LOGINS = SmtpLogins.SMTP_LOGINS;
 
     /**
      * The table <code>public.versions</code>.
