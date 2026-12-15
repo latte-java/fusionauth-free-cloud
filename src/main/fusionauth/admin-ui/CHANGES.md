@@ -56,6 +56,7 @@ Tables:
 - Rows are 49px, and the name link is dark until hovered. Every table's rows light up under the pointer, not only those built with `tableRow`.
 - A row's only action, such as View on the Audit Log, matches the Select button of a row menu.
 - The Users table's names match the other tables.
+- On API Keys, Name is the first column and Key the second, like the other index pages. Stock puts Key first.
 - The Token Exchange Log toggle moved to the last column.
 
 Searching:

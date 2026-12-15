@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 306     |
-| Daniel | 157     |
-| Claude | 810     |
+| Daniel | 158     |
+| Claude | 811     |
 
 ## 2026-12-07
 
@@ -238,7 +238,9 @@ All times are in minutes unless the column says seconds.
 | Person | Task                             | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
 |--------|----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Daniel | Admin UI First Time Setup cleanup | 7        | 2994       |                | 15      | 608             | 10              |                   |
-| **Daniel total** |                        | 7        | 2994       |                | 15      |                 |                 |                   |
-| **Claude total** |                        |          |            |                |         | 608             | 10              |                   |
+| Daniel | Admin UI API keys columns        | 2        | 92         |                | 0       | 50              | 1               |                   |
+| **Daniel total** |                        | 9        | 3086       |                | 15      |                 |                 |                   |
+| **Claude total** |                        |          |            |                |         | 658             | 11              |                   |
 
 - Daniel, Admin UI First Time Setup cleanup: Covers pulling main and bringing the admin UI working copy up to it, showing First Time Setup locally by marking it not complete in the working copy's database and restarting FusionAuth, and the cleanup of the wizard: the steps drawn like the left nav, the standard page header, the lighter copy, the one-column email step, the white Send test email button, the Next Steps spacing, the collapsed nav spacing, and the stock bugs found on the way, which are the tab bar's scroll bar room, the cut-off redirect URL list, the test email button that wrapped and ignored clicks on its padding, and the page that moved when a dialog opened. Also counts the request to merge. Counts one message sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit, the tests and landing the branch is not counted.
+- Daniel, Admin UI API keys columns: Covers moving the Name column ahead of the Key column on the API Keys index page, the line in the change notes, and the go-ahead to merge. Counts the go-ahead as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit, the tests and landing the branch is not counted.
