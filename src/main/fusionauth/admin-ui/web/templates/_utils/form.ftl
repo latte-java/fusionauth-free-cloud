@@ -93,36 +93,38 @@
   [#-- @ftlvariable name="clearHref" type="java.lang.String" --]
   [#-- @ftlvariable name="advancedControls" type="boolean" --]
 
-  [#-- One row that is the same on every index page: the field, with its buttons inside it on the right. The clear
-       button shows once the field holds text, and the toggle of the advanced controls shows on the pages that have
-       them, which open under the row. The scripts find the clear button by name="reset" and the toggle by
-       data-expand-open, whose first div is the chevron they turn. The results come after a gap. --]
-  [#local iconButton = "flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
+  [#-- One row that is the same on every index page: the field, with the search button inside it on the left, like the
+       search in the header, and its other buttons inside it on the right. The clear button shows once the field holds
+       text, and the toggle of the advanced controls shows on the pages that have them, which open under the row. The
+       scripts find the clear button by name="reset" and the toggle by data-expand-open, whose first div is the chevron
+       they turn. The results come after a gap. --]
+  [#local iconButton = "flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
   <div class="mb-4">
     [@control.form id=id action=actionPath method=method searchResults=searchResults class="[&:has(.slide-open.open)_[data-expand-open]>div]:rotate-180"]
-      <div class="group/search relative [&_input[type=text]]:pl-3 ${advancedControls?then('[&_input[type=text]]:pr-46', '[&_input[type=text]]:pr-18')}">
+      <div class="group/search relative [&_input[type=text]]:pl-10 ${advancedControls?then('[&_input[type=text]]:pr-36', '[&_input[type=text]]:pr-10')}">
         [@control.text
           name="${searchName}"
           labelKey="${searchLabelKey?has_content?then(searchLabelKey, 'empty')}"
           autocapitalize="none" autocomplete="on" autocorrect="off" spellcheck="false" autofocus="off"
           placeholder="${message.inline(searchPlaceHolderKey)}" /]
+        <div class="absolute inset-y-0 left-0 flex items-center pl-1.5">
+          <button type="submit" class="${iconButton}" title="[@message.print key="search"/]" aria-label="[@message.print key="search"/]">
+            <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#magnifying-glass"></use></svg>
+          </button>
+        </div>
         <div class="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-1.5">
           <a href="${clearHref?has_content?then(clearHref, '#')}" name="reset" [#if !clearHref?has_content]id="clear-search" type="button"[/#if] class="${iconButton} group-has-[input:placeholder-shown]/search:hidden" title="[@message.print key="reset"/]" aria-label="[@message.print key="reset"/]">
             <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#x-mark"></use></svg>
           </a>
           [#if advancedControls]
             <span aria-hidden="true" class="mx-1 h-5 w-px bg-slate-200"></span>
-            <a href="#" class="flex items-center gap-x-1 rounded-md py-1.5 pr-1 pl-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 [#if searchEngineType == 'elasticsearch']slide-open-toggle[/#if]" data-expand-open="advanced-search-controls" aria-controls="advanced-search-controls">
+            <a href="#" class="flex items-center gap-x-1 rounded-md py-1.5 pr-1 pl-2 text-sm font-medium text-slate-500 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 [#if searchEngineType == 'elasticsearch']slide-open-toggle[/#if]" data-expand-open="advanced-search-controls" aria-controls="advanced-search-controls">
               <span>[@message.print key="advanced"/]</span>
               <div class="transition-all ease-in-out duration-300">
                 <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#chevron-down"></use></svg>
               </div>
             </a>
-            <span aria-hidden="true" class="mx-1 h-5 w-px bg-slate-200"></span>
           [/#if]
-          <button type="submit" class="${iconButton}" title="[@message.print key="search"/]" aria-label="[@message.print key="search"/]">
-            <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#magnifying-glass"></use></svg>
-          </button>
         </div>
       </div>
 

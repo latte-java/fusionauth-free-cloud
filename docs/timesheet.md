@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 301     |
-| Daniel | 128     |
-| Claude | 748     |
+| Daniel | 138     |
+| Claude | 760     |
 
 ## 2026-12-07
 
@@ -206,9 +206,11 @@ All times are in minutes unless the column says seconds.
 | Daniel | Admin UI avatar distortion            | 4        | 260        |                | 1       | 78              | 1               |                   |
 | Daniel | Admin UI change notes review          | 7        | 478        |                | 2       | 573             | 10              |                   |
 | Daniel | Admin UI working copy docs            | 4        | 216        |                | 1       | 172             | 3               |                   |
+| Daniel | Admin UI local instances              | 5        | 188        |                | 1       | 98              | 2               |                   |
+| Daniel | Admin UI nav logo and search icon     | 10       | 1833       |                | 9       | 618             | 10              |                   |
 | **Brian total** |                              | 25       | 1868       |                | 9       |                 |                 |                   |
-| **Daniel total** |                             | 62       | 15078      |                | 75      |                 |                 |                   |
-| **Claude total** |                             |          |            |                |         | 14649           | 244             |                   |
+| **Daniel total** |                             | 77       | 17099      |                | 85      |                 |                 |                   |
+| **Claude total** |                             |          |            |                |         | 15365           | 256             |                   |
 
 - Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
 - Brian, Email relay fixes: Covers the 503 error when creating an account, traced to a bug in the Latte HTTP library that is already fixed on its main branch, and the forgot password email that did not arrive: the Postfix bounce service that hid the reason SES gave, the relay's IAM policy that the SES sandbox also checks against the recipient, the deploy of the relay, the Terraform apply, and the check that SES delivered the emails. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app. Claude's time on the commit and landing the branch is not counted.
@@ -218,3 +220,5 @@ All times are in minutes unless the column says seconds.
 - Daniel, Admin UI avatar distortion: Covers the user image squashed in the left nav, the fix for all four avatar images, the entry in the change notes, and the request to commit and merge. Claude's time on the timesheet, the commit and landing the branch is not counted.
 - Daniel, Admin UI change notes review: Covers the review of CHANGES.md against stock 1.72.0 by a research agent, which corrected 15 claims, the request to list only changes and fixes to stock, and the go-ahead to land it. Also counts the four go-aheads that ran the tests, merged the admin UI branch and deleted it and its worktree, as messages with no typed characters, because their text matches a button in the app. Claude's time on the timesheet and landing the branch is not counted.
 - Daniel, Admin UI working copy docs: Covers the questions on what the uncommitted docs worktree held and whether it is only for local admin UI testing, bringing the branch up to date with main, the two testing notes, one corrected from up to a minute to 10 seconds from FusionAuth's code, and the go-ahead to land it. The questions and the go-ahead were asked in the round three session. Counts one go-ahead as a message with no typed characters, because its text matches a button in the app. The first draft of the docs was written in the round one session and is counted in that row. Claude's time on the timesheet and landing the branch is not counted.
+- Daniel, Admin UI local instances: Covers stopping the admin UI working copy, starting it again, and running stock FusionAuth 1.72.0 beside it on port 9041 in Docker with the same kickstart users. Also counts the three go-aheads that landed the working copy docs without the tests and deleted the branch and its worktree, as messages with no typed characters, because their text matches a button in the app.
+- Daniel, Admin UI nav logo and search icon: Covers hiding FusionAuth's logo in the left nav unless one is set in System > UI, the full-width line under the account menu, the left-aligned footer, the search icon moved to the left of the index-page search fields to match the header, the darker hover on the search, clear and Advanced buttons, and the tighter spacing around the account menu after trying a smaller avatar. Counts two messages sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit and landing the branch is not counted.

@@ -53,7 +53,7 @@ Tables:
 Searching:
 
 - While a search runs, a thin bar runs along the top of the card and the rows turn into pulsing gray bars, after 300ms. This replaces the bouncing-balls image.
-- The search field holds its buttons: clear, Advanced and search. They replace stock's Search and Reset buttons and its Advanced drawer under the field. The icons are slate-500, which passes WCAG AA. Clearing puts the cursor back in the field.
+- The search field holds its buttons: search on the left, like the search in the header, and clear and Advanced on the right. They replace stock's Search and Reset buttons and its Advanced drawer under the field. The icons are slate-500, which passes WCAG AA. Clearing puts the cursor back in the field.
 
 Charts:
 
@@ -67,6 +67,8 @@ Elsewhere:
 
 - The copy icon on an id shows on row hover or focus. A click shows a green check and a "Copied!" bubble, announced to screen readers.
 - Toggled sections no longer get a tinted box, which only some of them had.
+- The left nav has no logo unless one is set in System > UI, so it starts with the account menu. A logo that is set is 28px tall and left aligned, above the account menu.
+- The magnifier in the header search is a button, like the one on the index pages, so a click searches.
 - Left nav items are 35px, like our form fields.
 - Menu items in a row's Select menu match the button's color.
 - Tooltips are narrower and left aligned.

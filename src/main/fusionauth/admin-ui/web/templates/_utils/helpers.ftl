@@ -95,7 +95,7 @@
   [#local imgSrc="${request.contextPath}/images/missing-user-image.svg"/]
 [/#if]
 <el-dropdown class="relative group block">
-  <button class="flex items-center gap-x-3 w-full max-w-full cursor-pointer rounded px-3 py-2 hover:bg-slate-100" id="menu-button-22" type="button" aria-haspopup="menu" aria-controls="menu-21" aria-expanded="false" popovertarget="menu-21">
+  <button class="flex items-center gap-x-3 w-full max-w-full cursor-pointer rounded px-3 py-1.5 hover:bg-slate-100" id="menu-button-22" type="button" aria-haspopup="menu" aria-controls="menu-21" aria-expanded="false" popovertarget="menu-21">
     <img alt=""
          class="inline-block size-11 min-w-11 rounded-full object-cover border border-slate-200 bg-slate-700"
          src="${imgSrc}"/>

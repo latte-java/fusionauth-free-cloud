@@ -43,7 +43,7 @@
 [#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
      them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
      the hash. --]
-[#local version = version + "-bf52477d58a1"/]
+[#local version = version + "-1b3e72598b5e"/]
 <head>
   <title>[@message.print key="page-title"/] | FusionAuth</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -220,13 +220,10 @@
 
             <!-- Mobile Sidebar component, swap this element with another sidebar if you like -->
             <div class="app-sidebar relative flex grow flex-col gap-y-5 overflow-y-auto bg-white focus:outline-none">
-              <div class="flex flex-col border-b border-slate-200 px-3 pb-4">
-                [#--Logo--]
-                <div id="logo" class="relative flex justify-center shrink-0 items-center z-9999 bg-white w-full mt-6 mb-6">
-                  <img src="${(systemConfiguration.uiConfiguration.logoURL)?has_content?then(systemConfiguration.uiConfiguration.logoURL, request.contextPath + '/images/logo-black-orange.svg')}" alt="FusionAuth logo" class="h-8 w-auto" />
-                </div>
+              <div class="flex flex-col gap-y-3 border-b border-slate-200 py-3">
+                [@sidebarLogo/]
                 [#--User Avatar and Name--]
-                [@helpers.avatarDropdown ftlCurrentUser/]
+                <div class="px-3">[@helpers.avatarDropdown ftlCurrentUser/]</div>
               </div>
               [#--Sidebar Navigation--]
               <div class="px-6 flex flex-col grow">
@@ -239,16 +236,9 @@
     </el-dialog>
 
     <div class="hidden bg-white lg:fixed lg:inset-y-0 lg:z-110 lg:flex lg:w-[270px] lg:flex-col lg:shadow-aside">
-      <div class="relative flex flex-col border-b border-slate-200 bg-white mx-3 pb-4">
-
-        [#--Logo--]
-        <div id="logo" class="flex justify-center shrink-0 items-center bg-white w-full mt-6 mb-8">
-
-          <img src="${(systemConfiguration.uiConfiguration.logoURL)?has_content?then(systemConfiguration.uiConfiguration.logoURL, request.contextPath + '/images/logo-black-orange.svg')}" alt="FusionAuth logo" class="h-auto w-[180px]" />
-
-        [#--User Avatar and Name--]
-        </div>
-        [@helpers.avatarDropdown ftlCurrentUser/]
+      <div class="relative flex flex-col gap-y-3 border-b border-slate-200 bg-white py-3">
+        [@sidebarLogo/]
+        <div class="px-3">[@helpers.avatarDropdown ftlCurrentUser/]</div>
       </div>
 
       <div class="app-sidebar relative flex grow flex-col gap-y-5 overflow-y-auto bg-white px-6 pt-4">
@@ -283,11 +273,13 @@
           <form action="${request.contextPath}/admin/user/" id="user-search-bar" method="GET" class="grid flex-1 grid-cols-1">
               <input name="queryString" placeholder="${function.message('{placeholder}queryString')}" aria-label="${function.message('{placeholder}queryString')}"
                      class="col-start-1 row-start-1 block h-9 w-full max-w-xl self-center rounded bg-white/10 pl-10 pr-3 text-base text-white outline-hidden ring-1 ring-white/15 ring-inset placeholder:text-white/60 focus:bg-white/15 focus:ring-white/40 sm:text-sm/6">
-              <svg viewBox="0 0 20 20" fill="currentColor" data-slot="icon" aria-hidden="true"
-                   class="pointer-events-none col-start-1 row-start-1 ml-3 size-5 self-center text-white/60">
+              <button type="submit" title="${function.message('search')}" aria-label="${function.message('search')}"
+                      class="col-start-1 row-start-1 ml-1.5 flex items-center self-center justify-self-start rounded-md p-1.5 text-white/60 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white cursor-pointer">
+                <svg viewBox="0 0 20 20" fill="currentColor" data-slot="icon" aria-hidden="true" class="size-5">
                   <path d="M9 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11ZM2 9a7 7 0 1 1 12.452 4.391l3.328 3.329a.75.75 0 1 1-1.06 1.06l-3.329-3.328A7 7 0 0 1 2 9Z"
                         clip-rule="evenodd" fill-rule="evenodd"></path>
-              </svg>
+                </svg>
+              </button>
           </form>
         [/#if]
 
@@ -508,6 +500,17 @@
       </div>
     </header>
   </div>
+[/#macro]
+
+[#-- The logo at the top of the sidebar: only one set in System > UI. FusionAuth's own logo is left out, so the
+     sidebar starts with the account menu. A logo is kept small and left-aligned, and sits with the account menu above
+     the line that starts the nav. --]
+[#macro sidebarLogo]
+  [#if (systemConfiguration.uiConfiguration.logoURL)?has_content]
+    <div id="logo" class="flex shrink-0 items-center px-6">
+      <img src="${systemConfiguration.uiConfiguration.logoURL}" alt="Logo" class="h-8 w-auto max-w-full object-contain"/>
+    </div>
+  [/#if]
 [/#macro]
 
 [#macro navigationButton icon="" nameKey="empty" path="/" roles=[] children=[] requiresAttention=false]
@@ -787,7 +790,7 @@
   </nav>
 
   [#-- Footer Copyright and version --]
-  <div class="flex items-center gap-x-4 py-3 text-sm/6 border-t-1 border-slate-200 -mx-6 px-6 bottom-0 text-center">
+  <div class="flex items-center gap-x-4 py-3 text-sm/6 border-t-1 border-slate-200 -mx-6 px-6 bottom-0">
     <div class="flex-auto">
       <div class="items-baseline justify-between gap-x-4">
         <p class="text-sm/6 text-slate-500">&copy; FusionAuth <span class="footer-copyright-year">${.now?string["yyyy"]}</span></p>
