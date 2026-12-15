@@ -20,7 +20,7 @@ public record DeploymentsView(
     for (DeploymentStatus status : statuses) {
       Instance instance = new Instance(status.organization(), status.deployment());
       String created = CREATED_FORMAT.format(status.deployment().createdAt().atOffset(ZoneOffset.UTC));
-      rows.add(new Row(instance.cloudHost(), status.organization().name(), instance.namespace(), created, status.cluster(), status.emails()));
+      rows.add(new Row(status.organization().cloudId(), instance.cloudHost(), status.organization().name(), instance.namespace(), created, status.cluster(), status.emails()));
     }
 
     return new DeploymentsView(viewer, rows);
@@ -35,6 +35,7 @@ public record DeploymentsView(
   }
 
   /**
+   * @param cloudId   The cloud id of the organization.
    * @param host      The cloud name of the instance.
    * @param name      The name of the organization.
    * @param namespace The Kubernetes namespace that holds the instance.
@@ -42,7 +43,11 @@ public record DeploymentsView(
    * @param cluster   What the cluster holds for the instance.
    * @param emails    The emails of the organization's members.
    */
-  public record Row(String host, String name, String namespace, String created, ClusterState cluster, List<String> emails) {
+  public record Row(String cloudId, String host, String name, String namespace, String created, ClusterState cluster, List<String> emails) {
+    public String deletePath() {
+      return "/account/admin/deployments/" + cloudId + "/delete";
+    }
+
     public String url() {
       return "https://" + host;
     }

@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 305     |
+| Brian  | 306     |
 | Daniel | 138     |
-| Claude | 770     |
+| Claude | 772     |
 
 ## 2026-12-07
 
@@ -210,9 +210,10 @@ All times are in minutes unless the column says seconds.
 | Daniel | Admin UI nav logo and search icon     | 10       | 1833       |                | 9       | 618             | 10              |                   |
 | Brian  | Project slide deck                    | 5        | 602        |                | 3       | 291             | 5               |                   |
 | Brian  | Local FusionAuth overlay              | 4        | 178        |                | 1       | 302             | 5               |                   |
-| **Brian total** |                              | 34       | 2648       |                | 13      |                 |                 |                   |
+| Brian  | Admin delete deployments              | 2        | 83         |                | 0       | 114             | 2               |                   |
+| **Brian total** |                              | 36       | 2731       |                | 14      |                 |                 |                   |
 | **Daniel total** |                             | 77       | 17099      |                | 85      |                 |                 |                   |
-| **Claude total** |                             |          |            |                |         | 15958           | 266             |                   |
+| **Claude total** |                             |          |            |                |         | 16072           | 268             |                   |
 
 - Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
 - Brian, Email relay fixes: Covers the 503 error when creating an account, traced to a bug in the Latte HTTP library that is already fixed on its main branch, and the forgot password email that did not arrive: the Postfix bounce service that hid the reason SES gave, the relay's IAM policy that the SES sandbox also checks against the recipient, the deploy of the relay, the Terraform apply, and the check that SES delivered the emails. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app. Claude's time on the commit and landing the branch is not counted.
@@ -226,3 +227,4 @@ All times are in minutes unless the column says seconds.
 - Daniel, Admin UI nav logo and search icon: Covers hiding FusionAuth's logo in the left nav unless one is set in System > UI, the full-width line under the account menu, the left-aligned footer, the search icon moved to the left of the index-page search fields to match the header, the darker hover on the search, clear and Advanced buttons, and the tighter spacing around the account menu after trying a smaller avatar. Counts two messages sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit and landing the branch is not counted.
 - Brian, Project slide deck: Covers the PDF slide deck with the goal, the main features, the total time and the before and after dashboard screenshots, the restyled features slide, the shadows that the macOS PDF viewer drew as boxes, the new screenshots on stock and overlay 1.72.0, and removing the last slide. The session record gives short spans for Claude, so Claude's time is low.
 - Brian, Local FusionAuth overlay: Covers running the local FusionAuth from the overlay image on 1.72.0, the walk-through against it with provisioning off, the launch entry that runs the app that way, and the request to commit and land it. Counts the go-ahead to run the walk-through as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit and landing the branch is not counted.
+- Brian, Admin delete deployments: Covers the Delete button on each row of the admin deployments page, the route and controller method that delete the instance and its organization, the tests, and the request to add this row and commit. Claude's time on the timesheet and the commit is not counted.

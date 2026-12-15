@@ -11,6 +11,8 @@ import module org.testng;
 
 import org.lattejava.fafc.tests.*;
 
+import static org.testng.Assert.*;
+
 @Test
 public class AdminControllerTest extends BaseTest {
   @Test
@@ -47,9 +49,93 @@ public class AdminControllerTest extends BaseTest {
                                     .contains("<span class=\"text-gray-400\">Unknown</span>")
                                     .doesNotContain("mailto:")
                                     .contains("href=\"/account/admin/deployments/\"")
+                                    .contains("<form method=\"post\" action=\"/account/admin/deployments/apple/delete\" data-confirm=\"Delete the instance apple.fusionauth-free.cloud and its organization?")
+                                    .contains("action=\"/account/admin/deployments/zebra/delete\"")
                                     .doesNotContain("creating.fusionauth-free.cloud")
                                     .doesNotContain("deleting.fusionauth-free.cloud")
                                     .doesNotContain("none.fusionauth-free.cloud"));
+  }
+
+  @Test
+  public void delete() throws Exception {
+    // Use case: An admin, who is not a member of the organization, deletes it from the list. With provisioning off
+    // there is no instance to delete, so the organization is gone at once and the admin is sent back to the list.
+    Organization organization = insertOrganization("delete-test", "Delete Test");
+    insertDeployment(organization, DeploymentState.DONE);
+    insertMember(organization, UUID.randomUUID(), Role.OWNER, MembershipState.ACTIVE);
+    Organization other = insertOrganization("other", "Other");
+    insertDeployment(other, DeploymentState.DONE);
+
+    var string = new StringBodyAsserter();
+    oidc.login("admin@fusionauth.io", "password");
+    test.post("/account/admin/deployments/delete-test/delete")
+        .assertRedirect(303, "/account/admin/deployments/")
+        .reset(ResetItem.Request);
+
+    // The organization, its members, and its deployment are gone. Another organization is untouched.
+    assertTrue(db.findOrganization(organization.id()).isEmpty());
+    assertTrue(db.listMembers(organization.id()).isEmpty());
+    assertTrue(db.findDeployment(organization.id()).isEmpty());
+    assertTrue(db.findDeployment(other.id()).isPresent());
+
+    test.get("/account/admin/deployments/")
+        .assertStatus(200)
+        .assertBodyAs(string, s -> s.contains("other.fusionauth-free.cloud")
+                                    .doesNotContain("delete-test.fusionauth-free.cloud"));
+  }
+
+  @Test
+  public void delete_missing() throws Exception {
+    // Use case: A cloud id that no organization has is not found, and nothing is deleted.
+    Organization other = insertOrganization("other", "Other");
+    insertDeployment(other, DeploymentState.DONE);
+
+    oidc.login("admin@fusionauth.io", "password");
+    test.post("/account/admin/deployments/missing/delete")
+        .assertStatus(404);
+
+    assertTrue(db.findOrganization(other.id()).isPresent());
+  }
+
+  @Test
+  public void delete_notAdmin() throws Exception {
+    // Use case: A user without the admin role is refused and nothing changes, even for their own organization.
+    oidc.login("test@fusionauth.io", "password");
+    Organization organization = createOrganization("delete-test", DeploymentState.DONE);
+
+    test.post("/account/admin/deployments/delete-test/delete")
+        .assertStatus(403);
+
+    assertEquals(db.findDeployment(organization.id()).orElseThrow().state(), DeploymentState.DONE);
+  }
+
+  @Test(dataProvider = "notDoneStates")
+  public void delete_notDone(DeploymentState state) throws Exception {
+    // Use case: An organization whose instance is still being created, is already being deleted, or was never
+    // recorded, is not on the list and cannot be deleted. The admin is sent back to the list and nothing changes.
+    Organization organization = insertOrganization("delete-test", "Delete Test");
+    if (state != null) {
+      insertDeployment(organization, state);
+    }
+
+    oidc.login("admin@fusionauth.io", "password");
+    test.post("/account/admin/deployments/delete-test/delete")
+        .assertRedirect(303, "/account/admin/deployments/");
+
+    assertTrue(db.findOrganization(organization.id()).isPresent());
+    assertEquals(db.findDeployment(organization.id()).map(Deployment::state).orElse(null), state);
+  }
+
+  @Test
+  public void delete_notLoggedIn() {
+    // Use case: A request without a login cannot delete anything. It is sent to the login path.
+    Organization organization = insertOrganization("delete-test", "Delete Test");
+    insertDeployment(organization, DeploymentState.DONE);
+
+    test.post("/account/admin/deployments/delete-test/delete")
+        .assertRedirect(302, "/login");
+
+    assertTrue(db.findOrganization(organization.id()).isPresent());
   }
 
   @Test(dataProvider = "organizationPaths")
@@ -78,6 +164,16 @@ public class AdminControllerTest extends BaseTest {
         .assertStatus(200)
         .assertBodyAs(string, s -> s.contains("https://admin-test.fusionauth-free.cloud")
                                     .contains("href=\"/account/admin/deployments/\""));
+  }
+
+  @DataProvider
+  public Object[][] notDoneStates() {
+    return new Object[][]{
+        {null},
+        {DeploymentState.CREATING_DATABASE},
+        {DeploymentState.STARTING_FUSIONAUTH},
+        {DeploymentState.DELETING}
+    };
   }
 
   @DataProvider

@@ -95,7 +95,9 @@ public class Main {
                 .get("/", home::home, organizationSecurity.deployed())
                 .prefix("/admin", adminRoute ->
                     adminRoute.install(oidc.authorized((_, jwt) -> UserService.isAdmin(jwt)))
-                              .get("/deployments/", admin::deployments))
+                              .prefix("/deployments", deploymentsRoute ->
+                                  deploymentsRoute.get("/", admin::deployments)
+                                                  .post("/{cloudId}/delete", admin::delete)))
                 .prefix("/deployment", deploymentRoute ->
                     deploymentRoute.install(organizationSecurity)
                                    .get("/progress", deployment::progress)

@@ -55,6 +55,7 @@ content=@`
               <th scope="col" class="${heading}">Namespace</th>
               <th scope="col" class="${heading}">Created</th>
               <th scope="col" class="${heading}">EKS</th>
+              <th scope="col" class="${heading}"><span class="sr-only">Actions</span></th>
             </tr>
           </thead>
           <tbody class="divide-y divide-gray-200 text-[0.9375rem]">
@@ -85,6 +86,11 @@ content=@`
                   @else
                     <span class="${badge} bg-gray-100 border-gray-200 text-gray-600"><i class="fa fa-circle-question"></i> ${row.cluster().label}</span>
                   @endif
+                </td>
+                <td class="${cell} text-right">
+                  <form method="post" action="${row.deletePath()}" data-confirm="Delete the instance ${row.host()} and its organization? Everything stored in it is deleted and cannot be recovered.">
+                    <button type="submit" class="bg-white border border-red-600 duration-200 font-semibold gap-2 h-9 inline-flex items-center justify-center px-3 rounded text-[0.8125rem] text-red-600 transition-colors whitespace-nowrap hover:bg-red-600 hover:text-white motion-reduce:transition-none">Delete <i class="far fa-trash"></i></button>
+                  </form>
                 </td>
               </tr>
             @endfor
