@@ -75,7 +75,7 @@ Elsewhere:
 - Menu items in a row's Select menu match the button's color.
 - Tooltips are narrower and left aligned.
 - Rendered text blocks, such as a message template's preview, are slate-50.
-- The dashboard has the brand band, and its IP addresses use the body font.
+- The dashboard has the brand band behind its figures, and its IP addresses use the body font. While First Time Setup shows, only its panel has the pattern.
 - Entity Types puts its description in the page header, like the other pages.
 - Theme template links are 12.25px, like the form labels. Stock's are 10.5px.
 - Password rules on a form are no longer red before anything is typed.
