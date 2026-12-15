@@ -356,7 +356,8 @@ deployment stays on its first step.
 
 ```mermaid
 flowchart LR
-  tenant["1. Create the tenant<br/>CloudFront"] --> db["2. Database and role<br/>RDS, over JDBC"] --> k8s["3. Namespace, Secret, Deployment,<br/>Service, policies<br/>EKS"] --> wait["4. Wait for<br/>FusionAuth"] --> cf["5. Wait for the tenant<br/>CloudFront"] --> dns["6. Cloud id CNAME<br/>Route 53"]
+  tenant["1. Create the tenant<br/>CloudFront"] --> db["2. Database and role<br/>RDS, over JDBC"] --> k8s["3. Namespace, Secret, Deployment,<br/>Service, policies<br/>EKS"] --> wait["4. Wait for<br/>FusionAuth"] --> cf["5. Wait for the tenant<br/>CloudFront"] --> dns["6. Cloud id CNAME<br/>Route 53"] --> done["Done"]
+  wait --> setup["Show First Time Setup<br/>instance database, then<br/>start the pod again"] --> done
 ```
 
 CloudFront takes longer to deploy a tenant than every other step, and the tenant needs nothing from them. So the app
@@ -415,6 +416,23 @@ Optional settings:
 | `provisioning.timeoutSeconds`              | `900`                  | Longest wait for each of those                      |
 
 The Kubernetes objects are the manifests in `src/main/resources/kubernetes`.
+
+### First Time Setup
+
+A new instance shows FusionAuth's First Time Setup to its first admin. Kickstart always marks First Time Setup as
+complete when it ends, and FusionAuth has no setting or API that changes that. So the app changes it in the
+instance's own database, while the DNS steps run:
+
+1. It waits for Kickstart to finish. Kickstart marks First Time Setup as complete after its last request.
+2. It sets `firstTimeSetup.complete` to `false` in the JSON of the `data` column of FusionAuth's `instance` table.
+3. It starts the pod again, because FusionAuth only reads that row when it starts, and waits for the new pod.
+   Kubernetes starts the new pod before it stops the old one.
+
+- This reaches into FusionAuth's database, which FusionAuth does not support. Check it after every change of
+  `src/main/fusionauth/admin-ui/VERSION`. It was written against 1.72.0.
+- If Kickstart never finishes, or the change fails, the error is logged and the instance is still created. It then
+  shows no First Time Setup.
+- If the pod cannot be started again, creation fails on the DNS step and is tried again like any other step.
 
 ### Failures and more than one app process
 

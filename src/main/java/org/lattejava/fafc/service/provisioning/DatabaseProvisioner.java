@@ -69,6 +69,12 @@ public class DatabaseProvisioner {
     }
   }
 
+  private static String url(String url, Instance instance) {
+    URI uri = URI.create(url.substring("jdbc:".length()));
+    String query = uri.getRawQuery();
+    return URL_PREFIX + uri.getRawAuthority() + "/" + instance.databaseName() + (query != null ? "?" + query : "");
+  }
+
   /**
    * Creates the role and the database of the instance, and gives the role the password. Running it again for the same
    * instance creates nothing new and replaces the password.
@@ -128,14 +134,50 @@ public class DatabaseProvisioner {
   }
 
   /**
+   * Makes the instance's FusionAuth show First Time Setup, which Kickstart always marks as complete when it ends.
+   * FusionAuth has no API for this, so the mark is changed in the instance's own database. FusionAuth only reads it
+   * when it starts, so the pod must be started again after a change.
+   * <p>
+   * Kickstart marks First Time Setup as complete after its last request, so a change here also means that Kickstart
+   * has finished. Running it again for the same instance changes nothing.
+   *
+   * @param instance The instance.
+   * @return What was found, and whether it was changed.
+   * @throws ProvisioningException If the admin login cannot be read, or the database rejects a statement.
+   */
+  public FirstTimeSetupResult showFirstTimeSetup(Instance instance) {
+    DatabaseCredentials admin = admin();
+    try (Connection connection = DriverManager.getConnection(url(adminURL, instance), admin.username(), admin.password())) {
+      // FusionAuth creates its tables when it first starts
+      if (!exists(connection, "SELECT 1 WHERE to_regclass(?) IS NOT NULL", "instance")) {
+        return FirstTimeSetupResult.NOT_READY;
+      }
+
+      try (Statement statement = connection.createStatement()) {
+        int changed = statement.executeUpdate("""
+            UPDATE instance SET data = jsonb_set(data::jsonb, '{firstTimeSetup,complete}', 'false')::text
+            WHERE setup_complete AND data::jsonb #>> '{firstTimeSetup,complete}' = 'true'""");
+        if (changed > 0) {
+          return FirstTimeSetupResult.CHANGED;
+        }
+
+        // Kickstart marks the setup as complete just before it marks First Time Setup
+        try (ResultSet results = statement.executeQuery("SELECT 1 FROM instance WHERE setup_complete")) {
+          return results.next() ? FirstTimeSetupResult.UNCHANGED : FirstTimeSetupResult.NOT_READY;
+        }
+      }
+    } catch (SQLException e) {
+      throw new ProvisioningException("Unable to show First Time Setup in the database [" + instance.databaseName() + "]", e);
+    }
+  }
+
+  /**
    * @param instance The instance.
    * @return The JDBC URL that the instance uses for its database: the instance URL of the settings with the database
    *     name replaced.
    */
   public String url(Instance instance) {
-    URI uri = URI.create(instanceURL.substring("jdbc:".length()));
-    String query = uri.getRawQuery();
-    return URL_PREFIX + uri.getRawAuthority() + "/" + instance.databaseName() + (query != null ? "?" + query : "");
+    return url(instanceURL, instance);
   }
 
   private DatabaseCredentials admin() {

@@ -24,6 +24,19 @@ public class ClusterProvisioner {
   private static final Pattern JSON_SAFE = Pattern.compile("[^\"\\\\\\p{Cntrl}]+");
   private static final String NAMESPACES = "/api/v1/namespaces/";
   private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{([A-Za-z0-9]+)}}");
+  // Changing this annotation of the pod makes Kubernetes replace the pod, which is what kubectl rollout restart does
+  private static final String RESTART_PATCH = """
+      {
+        "spec": {
+          "template": {
+            "metadata": {
+              "annotations": {
+                "fusionauth-free.cloud/restarted-at": "{{now}}"
+              }
+            }
+          }
+        }
+      }""";
   // Every value is written inside a double-quoted YAML string. None of these characters can end one or start an escape.
   private static final Pattern SAFE_VALUE = Pattern.compile("[A-Za-z0-9 ._/:@=?&+,-]*");
   private final KubernetesClient kubernetes;
@@ -192,6 +205,19 @@ public class ClusterProvisioner {
       values.put("gatewayName", settings.gatewayName());
       kubernetes.apply("/apis/gateway.networking.k8s.io/v1/namespaces/" + instance.namespace() + "/httproutes/fusionauth", render("http-route.yaml", values));
     }
+  }
+
+  /**
+   * Starts the instance's FusionAuth pod again. Kubernetes starts the new pod first, and stops the old one when the
+   * new one is ready, so the instance keeps answering. Follow it with {@link #awaitReady(Instance)} to wait for the
+   * new pod.
+   *
+   * @param instance The instance.
+   * @throws ProvisioningException If the instance has no Deployment, or the cluster rejects the change or cannot be
+   *                               reached.
+   */
+  public void restart(Instance instance) {
+    kubernetes.patch(deploymentPath(instance), RESTART_PATCH.replace("{{now}}", Instant.now().toString()));
   }
 
   /**

@@ -10,8 +10,8 @@ import module java.net.http;
 import java.security.cert.Certificate;
 
 /**
- * A small client for the Kubernetes API of the EKS cluster. It does the two things provisioning needs: apply an object
- * and read an object.
+ * A small client for the Kubernetes API of the EKS cluster. It does what provisioning needs: apply, change, read and
+ * delete an object.
  */
 public class KubernetesClient {
   // The name Kubernetes records as the owner of every field that this app sets
@@ -120,6 +120,27 @@ public class KubernetesClient {
       case 404 -> Optional.empty();
       default -> throw failure("read", path, response);
     };
+  }
+
+  /**
+   * Changes the fields of an object that the patch names, and leaves the others as they are. The fields are recorded
+   * as owned by another name than the one {@link #apply(String, String)} uses, so that applying the object's manifest
+   * again does not take them out.
+   *
+   * @param path  The path of the object.
+   * @param patch The fields to change, as a JSON merge patch.
+   * @throws ProvisioningException If the object does not exist, the cluster rejects the patch, or the cluster cannot
+   *                               be reached.
+   */
+  public void patch(String path, String patch) {
+    HttpRequest request = request(path + "?fieldManager=" + FIELD_MANAGER + "-patch")
+        .header("Content-Type", "application/merge-patch+json")
+        .method("PATCH", HttpRequest.BodyPublishers.ofString(patch))
+        .build();
+    HttpResponse<String> response = send(request, path);
+    if (response.statusCode() != 200) {
+      throw failure("change", path, response);
+    }
   }
 
   private ProvisioningException failure(String action, String path, HttpResponse<String> response) {

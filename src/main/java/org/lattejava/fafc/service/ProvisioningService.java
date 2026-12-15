@@ -31,7 +31,9 @@ import org.lattejava.web.Configuration;
  *   <li>The namespace, the FusionAuth pod, and what the pod needs, in the EKS cluster. That includes the kickstart
  *   file, which creates the API key, the first admin, and the identity provider when FusionAuth first starts.</li>
  *   <li>A wait for FusionAuth to start.</li>
- *   <li>The CloudFront tenant that holds the instance's names, and the DNS record of the cloud name.</li>
+ *   <li>The CloudFront tenant that holds the instance's names, and the DNS record of the cloud name. While this step
+ *   runs, First Time Setup is marked as not complete in the instance's database, because Kickstart always marks it as
+ *   complete, and the pod is started again so that FusionAuth reads the change.</li>
  * </ol>
  *
  * <p>Every step can be run again for the same instance. A deployment that was interrupted starts again from the first
@@ -71,6 +73,7 @@ public class ProvisioningService {
   // Names this app process in the claims that it holds. A new name for every start, so that a process that starts
   // again never mistakes the claims of the one before it for its own.
   private final String owner = UUID.randomUUID().toString();
+  private final Poller poller;
   // The organizations whose last try failed, and when each may be tried again
   private final Map<UUID, Retry> retries = new ConcurrentHashMap<>();
   // The organizations whose instance this process is working on right now, so that it never starts the same one twice
@@ -92,6 +95,7 @@ public class ProvisioningService {
       this.email = null;
       this.licenseKey = null;
       this.login = null;
+      this.poller = null;
       return;
     }
 
@@ -106,7 +110,7 @@ public class ProvisioningService {
     Route53Client route53 = client(Route53Client.builder(), credentials, http, Region.AWS_GLOBAL);
     SecretsManagerClient secretsManager = client(SecretsManagerClient.builder(), credentials, http, region);
 
-    Poller poller = new Poller(settings.pollInterval(), settings.timeout());
+    this.poller = new Poller(settings.pollInterval(), settings.timeout());
     EKSToken token = new EKSToken(credentials, settings.awsRegion(), settings.cluster());
     KubernetesClient kubernetes = new KubernetesClient(settings.kubernetesURL(), settings.certificateAuthority(), token);
     this.cluster = new ClusterProvisioner(settings, kubernetes, poller);
@@ -137,6 +141,22 @@ public class ProvisioningService {
         return null;
       }
     };
+  }
+
+  // Waits for work that runs beside a step, and throws what the work threw.
+  private static void await(Future<?> work, Instance instance) {
+    try {
+      work.get();
+    } catch (ExecutionException e) {
+      if (e.getCause() instanceof RuntimeException cause) {
+        throw cause;
+      }
+
+      throw new ProvisioningException("Unable to start the instance [" + instance.durableId() + "] again", e.getCause());
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      throw new ProvisioningException("Interrupted while the instance [" + instance.durableId() + "] started again", e);
+    }
   }
 
   private static String newSecret(int length) {
@@ -291,19 +311,28 @@ public class ProvisioningService {
     progress.advance(DeploymentState.STARTING_FUSIONAUTH);
     cluster.awaitReady(instance);
 
-    // The tenant is deployed before the record is created, so the record never points at a CloudFront that does not
-    // know the cloud name
+    // The DNS step is mostly a wait for CloudFront, so First Time Setup is shown, and the pod started again, while
+    // it runs
     progress.advance(DeploymentState.CONFIGURING_DNS);
-    edge.awaitTenant(tenantId);
-    edge.createRecord(instance);
+    Future<?> firstTimeSetup = executor.submit(() -> showFirstTimeSetup(instance));
+    try {
+      // The tenant is deployed before the record is created, so the record never points at a CloudFront that does
+      // not know the cloud name
+      edge.awaitTenant(tenantId);
+      edge.createRecord(instance);
 
-    // Kickstart only creates the first owner. Any other member becomes an admin here, now that the instance answers
-    // at its durable name. A failure does not fail the creation, because [Repair login] does the same.
-    for (Member member : members) {
-      if (!member.userId().equals(owner.userId())) {
-        tryInstance("make the member [" + member.userId() + "] an admin of", instance,
-            () -> login.createAdmin(instance, kickstart.apiKey(), email(organization, member.userId())));
+      // Kickstart only creates the first owner. Any other member becomes an admin here, now that the instance
+      // answers at its durable name. A failure does not fail the creation, because [Repair login] does the same.
+      for (Member member : members) {
+        if (!member.userId().equals(owner.userId())) {
+          tryInstance("make the member [" + member.userId() + "] an admin of", instance,
+              () -> login.createAdmin(instance, kickstart.apiKey(), email(organization, member.userId())));
+        }
       }
+
+      await(firstTimeSetup, instance);
+    } finally {
+      firstTimeSetup.cancel(true);
     }
 
     progress.advance(DeploymentState.DONE);
@@ -566,6 +595,43 @@ public class ProvisioningService {
   private String senderName(Organization organization) {
     String name = organization.name() == null ? "" : organization.name().replaceAll("[\"\\\\\\p{Cntrl}]", "").trim();
     return name.isEmpty() ? organization.cloudId() : name;
+  }
+
+  // Waits for Kickstart to finish in the instance, marks First Time Setup as not complete in the instance's database,
+  // and starts the pod again so that FusionAuth reads the change. A failure before the pod is started again is logged
+  // and not thrown, because the instance works without it and only shows no First Time Setup.
+  private void showFirstTimeSetup(Instance instance) {
+    AtomicBoolean changed = new AtomicBoolean();
+    try {
+      // Kickstart marks two things as complete, one just after the other. A check between the two finds First Time
+      // Setup as it is after a change, so only the second such check in a row is believed.
+      AtomicInteger unchanged = new AtomicInteger();
+      poller.await("Kickstart to finish in the instance [" + instance.durableId() + "]",
+          () -> switch (database.showFirstTimeSetup(instance)) {
+            case CHANGED -> {
+              changed.set(true);
+              yield true;
+            }
+            case NOT_READY -> {
+              unchanged.set(0);
+              yield false;
+            }
+            case UNCHANGED -> unchanged.incrementAndGet() > 1;
+          });
+    } catch (RuntimeException e) {
+      if (Thread.currentThread().isInterrupted()) {
+        throw e;
+      }
+
+      LOG.log(System.Logger.Level.ERROR, "Unable to show First Time Setup in the instance [" + instance.durableId() + "]", e);
+      return;
+    }
+
+    // An instance that was already changed has started again since, because every run replaces its pod
+    if (changed.get()) {
+      cluster.restart(instance);
+      cluster.awaitReady(instance);
+    }
   }
 
   // The password of the instance's login to the email relay. The first call creates and stores it, and the login

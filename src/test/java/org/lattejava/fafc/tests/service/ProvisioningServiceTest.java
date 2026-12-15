@@ -35,7 +35,11 @@ public class ProvisioningServiceTest extends BaseTest {
   private static final String API_KEY_ENCRYPTION_KEY = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
   private static final String APPLY_QUERY = "fieldManager=fusionauth-free-cloud&force=true";
   private static final Map<String, String> EMAIL = Map.of("provisioning.email.identityARN", ACCOUNT + ":identity/mail.fusionauth-free.cloud");
+  // What Kickstart leaves in the database of an instance when it ends
+  private static final String FIRST_TIME_SETUP = """
+      {"data":{},"firstTimeSetup":{"complete":true,"emailConfigured":false,"licenseActivated":false}}""";
   private static final String IMAGE = "123456789012.dkr.ecr.us-east-2.amazonaws.com/fusionauth/fusionauth-app:1.70.1";
+  private static final String RESTART_QUERY = "fieldManager=fusionauth-free-cloud-patch";
   private static final String SECRET_ARN = "arn:aws:secretsmanager:us-east-2:123456789012:secret:admin";
   private static final String ZONE_ID = "Z0123456789TEST";
   private final HttpClient http = HttpClient.newHttpClient();
@@ -89,6 +93,12 @@ public class ProvisioningServiceTest extends BaseTest {
     return matcher.group(1);
   }
 
+  // Opens a connection to the database of an instance, as the admin.
+  private static Connection connection(String databaseName) throws SQLException {
+    String url = main.config.get("db.url");
+    return DriverManager.getConnection(url.substring(0, url.lastIndexOf('/') + 1) + databaseName, main.config.get("db.username"), main.config.get("db.password"));
+  }
+
   private static String decoded(String secret, String key) {
     return new String(Base64.getDecoder().decode(encoded(secret, key)), StandardCharsets.UTF_8);
   }
@@ -98,6 +108,46 @@ public class ProvisioningServiceTest extends BaseTest {
     Matcher matcher = Pattern.compile(key + ": \"([A-Za-z0-9+/=]+)\"").matcher(secret);
     assertTrue(matcher.find(), secret);
     return matcher.group(1);
+  }
+
+  /**
+   * Stands for the first start of FusionAuth on the database of an instance: creates the table that holds the setup
+   * marks, and stores them as Kickstart leaves them. A later start changes nothing, as with FusionAuth.
+   *
+   * @param deployment    The manifest of the instance's Deployment, which names the database.
+   * @param setupComplete Whether Kickstart got as far as marking the setup as complete.
+   * @param data          The JSON that FusionAuth keeps First Time Setup in.
+   */
+  private static void firstStart(String deployment, boolean setupComplete, String data) {
+    Matcher name = Pattern.compile("name: DATABASE_USERNAME\\s+value: \"([a-z0-9_]+)\"").matcher(deployment);
+    assertTrue(name.find(), deployment);
+    try (Connection c = connection(name.group(1)); Statement s = c.createStatement()) {
+      s.execute("CREATE TABLE IF NOT EXISTS instance (setup_complete BOOLEAN NOT NULL, data TEXT NULL)");
+      try (PreparedStatement insert = c.prepareStatement("INSERT INTO instance (setup_complete, data) SELECT ?, ? WHERE NOT EXISTS (SELECT 1 FROM instance)")) {
+        insert.setBoolean(1, setupComplete);
+        insert.setString(2, data);
+        insert.executeUpdate();
+      }
+    } catch (SQLException e) {
+      throw new IllegalStateException(e);
+    }
+  }
+
+  // The JSON that the instance's FusionAuth keeps First Time Setup in, without spaces. Null if FusionAuth never started.
+  private static String firstTimeSetup(Instance instance) throws SQLException {
+    try (Connection c = connection(instance.databaseName()); Statement s = c.createStatement()) {
+      try (ResultSet rs = s.executeQuery("SELECT to_regclass('instance') IS NOT NULL")) {
+        assertTrue(rs.next());
+        if (!rs.getBoolean(1)) {
+          return null;
+        }
+      }
+
+      try (ResultSet rs = s.executeQuery("SELECT data FROM instance")) {
+        assertTrue(rs.next());
+        return rs.getString(1) == null ? "" : rs.getString(1).replace(" ", "");
+      }
+    }
   }
 
   private static String manifest(String name, Map<String, String> values) throws IOException {
@@ -170,6 +220,12 @@ public class ProvisioningServiceTest extends BaseTest {
     System.setProperty("aws.accessKeyId", "AKIAIOSFODNN7EXAMPLE");
     System.setProperty("aws.secretAccessKey", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY");
     cloud = new FakeCloud();
+  }
+
+  @BeforeMethod
+  public void beforeMethodKickstart() {
+    // Every instance starts the way a real one does, with Kickstart finished
+    cloud.podStarted = deployment -> firstStart(deployment, true, FIRST_TIME_SETUP);
   }
 
   @BeforeClass
@@ -485,6 +541,21 @@ public class ProvisioningServiceTest extends BaseTest {
   }
 
   @DataProvider
+  public Object[][] firstTimeSetupNotShown() {
+    Consumer<String> neverStarted = deployment -> {
+    };
+    Consumer<String> kickstartRunning = deployment -> firstStart(deployment, false, FIRST_TIME_SETUP);
+    Consumer<String> noData = deployment -> firstStart(deployment, true, null);
+    Consumer<String> notComplete = deployment -> firstStart(deployment, true, "{}");
+    return new Object[][]{
+        {"FusionAuth never creates its tables", neverStarted, null},
+        {"Kickstart never finishes", kickstartRunning, FIRST_TIME_SETUP},
+        {"FusionAuth holds no data", noData, ""},
+        {"First Time Setup is not marked", notComplete, "{}"}
+    };
+  }
+
+  @DataProvider
   public Object[][] failures() {
     String deployment = "/apis/apps/v1/namespaces/fa-{{durableId}}/deployments/fusionauth";
     return new Object[][]{
@@ -504,6 +575,12 @@ public class ProvisioningServiceTest extends BaseTest {
             DeploymentState.STARTING_FUSIONAUTH, "Timed out after [1] seconds waiting for FusionAuth to start in the namespace [fa-{{durableId}}]"},
         {"CloudFront rejects the tenant", Map.of(), Map.of("POST /2020-05-31/distribution-tenant", 403), 1,
             DeploymentState.CREATING_DATABASE, "Unable to create the CloudFront tenant for [{{durableId}}.durable.fusionauth-free.cloud]"},
+        {"the cluster rejects starting the pod again", Map.of(), Map.of("restart", 403), 1,
+            DeploymentState.CONFIGURING_DNS, "Unable to change the Kubernetes object [" + deployment + "]. The cluster returned HTTP [403]: " +
+            "[{\"kind\":\"Status\",\"status\":\"Failure\",\"message\":\"The fake cloud answered with this error.\"}]"},
+        {"the cluster rejects starting the pod again", Map.of(), Map.of("restart", 403), 1,
+            DeploymentState.CONFIGURING_DNS, "Unable to change the Kubernetes object [" + deployment + "]. The cluster returned HTTP [403]: " +
+            "[{\"kind\":\"Status\",\"status\":\"Failure\",\"message\":\"The fake cloud answered with this error.\"}]"},
         {"Route 53 rejects the lookup", Map.of(), Map.of("GET /2013-04-01/hostedzone", 403), 1,
             DeploymentState.CONFIGURING_DNS, "Unable to create the DNS record [acme.fusionauth-free.cloud]"},
         {"Route 53 rejects the record", Map.of(), Map.of("POST /2013-04-01/hostedzone", 403), 1,
@@ -1018,9 +1095,18 @@ public class ProvisioningServiceTest extends BaseTest {
     service(Map.of()).provision(organization, deployment);
     assertEquals(state(organization), DeploymentState.DONE);
 
-    // Every call, in order. Each thing that is waited for is read twice: not ready, then ready. The DNS change is
-    // never read.
-    assertEquals(calls(cloud.requests), """
+    // While the DNS step runs, the pod is started again and waited for. Those calls arrive between the others.
+    String deploymentPath = "/apis/apps/v1/namespaces/" + namespace + "/deployments/fusionauth";
+    List<Request> restart = cloud.requests.stream().filter(request -> request.path().equals(deploymentPath) && request.state() == DeploymentState.CONFIGURING_DNS).toList();
+    assertEquals(calls(restart), """
+        PATCH {{path}}
+        GET {{path}}
+        GET {{path}}""".replace("{{path}}", deploymentPath));
+
+    // Every other call, in order. Each thing that is waited for is read twice: not ready, then ready. The DNS change
+    // is never read.
+    List<Request> others = cloud.requests.stream().filter(request -> !restart.contains(request)).toList();
+    assertEquals(calls(others), """
         GET /2020-05-31/distribution-tenant
         POST /2020-05-31/distribution-tenant
         PATCH /api/v1/namespaces/{{namespace}}
@@ -1041,12 +1127,33 @@ public class ProvisioningServiceTest extends BaseTest {
                                                         .replace("{{zoneId}}", ZONE_ID));
 
     // The step that was stored when each call arrived. The tenant is created in the first step and read in the last.
-    for (Request request : cloud.requests) {
+    for (Request request : others) {
       DeploymentState expected = request.path().equals("/2020-05-31/distribution-tenant") ? DeploymentState.CREATING_DATABASE :
           request.method().equals("PATCH") ? DeploymentState.CREATING_SERVER :
           request.path().startsWith("/apis/") ? DeploymentState.STARTING_FUSIONAUTH : DeploymentState.CONFIGURING_DNS;
       assertEquals(request.state(), expected, request.method() + " " + request.path());
     }
+
+    // First Time Setup is marked as not complete in the instance's database, and nothing else in it has changed.
+    assertEquals(firstTimeSetup(instance), FIRST_TIME_SETUP.replace("\"complete\":true", "\"complete\":false"));
+
+    // The pod is started again by a change to an annotation of its template, which leaves the manifest as it was.
+    Request patch = restart.getFirst();
+    assertEquals(patch.query(), RESTART_QUERY);
+    assertEquals(patch.headers().get("Content-Type"), "application/merge-patch+json");
+    assertTrue(patch.headers().get("Authorization").startsWith("Bearer k8s-aws-v1."), patch.headers().get("Authorization"));
+    assertTrue(patch.body().matches("""
+        \\{
+          "spec": \\{
+            "template": \\{
+              "metadata": \\{
+                "annotations": \\{
+                  "fusionauth-free.cloud/restarted-at": "\\d{4}-\\d{2}-\\d{2}T[0-9:.]+Z"
+                }
+              }
+            }
+          }
+        }"""), patch.body());
 
     // The database and its role exist, and the role's password is the one given to the pod.
     String password = assertDatabase(instance);
@@ -1139,6 +1246,10 @@ public class ProvisioningServiceTest extends BaseTest {
     assertEquals(cloud.requests("POST", "/2013-04-01/hostedzone").size(), 1);
     assertEquals(cloud.records, Map.of("acme.fusionauth-free.cloud", instance.durableHost()));
     assertEquals(state(organization), DeploymentState.DONE);
+
+    // First Time Setup was already shown, so only the first run started the pod again for it.
+    assertEquals(firstTimeSetup(instance), FIRST_TIME_SETUP.replace("\"complete\":true", "\"complete\":false"));
+    assertEquals(cloud.requests("PATCH", deploymentPath).stream().filter(request -> RESTART_QUERY.equals(request.query())).count(), 1);
   }
 
   @Test(dataProvider = "failures")
@@ -1155,6 +1266,22 @@ public class ProvisioningServiceTest extends BaseTest {
     ProvisioningException e = expectThrows(ProvisioningException.class, () -> service(settings).provision(organization, deployment));
     assertEquals(e.getMessage(), expectedMessage.replace("{{durableId}}", deployment.durableId()), what);
     assertEquals(state(organization), expectedState, what);
+  }
+
+  @Test(dataProvider = "firstTimeSetupNotShown")
+  public void provision_firstTimeSetupNotShown(String what, Consumer<String> podStarted, String expected) throws Exception {
+    // Use case: When Kickstart never finishes, or has not marked First Time Setup as complete, nothing is changed in
+    // the instance's database, the pod is not started again, and the instance is still created.
+    Organization organization = organization("acme", "Acme");
+    Deployment deployment = insertDeployment(organization, DeploymentState.CREATING_DATABASE);
+    Instance instance = instance(organization, deployment);
+    cloud.podStarted = podStarted;
+
+    service(Map.of("provisioning.timeoutSeconds", "1")).provision(organization, deployment);
+
+    assertEquals(state(organization), DeploymentState.DONE, what);
+    assertEquals(firstTimeSetup(instance), expected, what);
+    assertEquals(cloud.requests.stream().filter(request -> RESTART_QUERY.equals(request.query())).count(), 0, what);
   }
 
   @Test

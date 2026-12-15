@@ -24,7 +24,8 @@ public class FakeCloud implements Closeable {
   /**
    * The answer to a request whose method and path start with a key, such as {@code PATCH /apis/apps}, or whose
    * {@code X-Amz-Target} header is the key, such as {@code secretsmanager.GetSecretValue}. The value is the HTTP
-   * status. Use a 4xx status, because the AWS SDK retries a 5xx.
+   * status. Use a 4xx status, because the AWS SDK retries a 5xx. The key {@code restart} is the answer to a request
+   * that starts a pod again.
    */
   public final Map<String, Integer> failures = new ConcurrentHashMap<>();
   /**
@@ -65,6 +66,12 @@ public class FakeCloud implements Closeable {
    * How many times a pod, a tenant, or a DNS change reports that it is not ready before it reports that it is.
    */
   public volatile int notReadyReads = 1;
+  /**
+   * Called with the manifest of a Deployment when it is applied and differs from the one before, which is when
+   * Kubernetes starts its pod.
+   */
+  public volatile Consumer<String> podStarted = manifest -> {
+  };
   /**
    * How many reads of the tenant, after a change to it, still show the tenant as it was before the change: deployed,
    * and at the older version.
@@ -110,6 +117,11 @@ public class FakeCloud implements Closeable {
     return matcher.find() ? matcher.group(1) : null;
   }
 
+  // A JSON merge patch only changes the pod's annotations, which is how a pod is started again.
+  private static boolean restart(Request request) {
+    return request.method().equals("PATCH") && "application/merge-patch+json".equals(request.headers().get("Content-Type"));
+  }
+
   private static String route53Error(String code) {
     return """
         <?xml version="1.0"?>
@@ -132,7 +144,7 @@ public class FakeCloud implements Closeable {
    * @return The requests that applied a Kubernetes object, in order.
    */
   public List<Request> applied() {
-    return requests.stream().filter(request -> request.method().equals("PATCH")).toList();
+    return requests.stream().filter(request -> request.method().equals("PATCH") && !restart(request)).toList();
   }
 
   @Override
@@ -160,6 +172,8 @@ public class FakeCloud implements Closeable {
     instanceUsers.clear();
     notReadyReads = 1;
     objects.clear();
+    podStarted = manifest -> {
+    };
     reads.clear();
     records.clear();
     requests.clear();
@@ -351,10 +365,27 @@ public class FakeCloud implements Closeable {
   }
 
   private void kubernetes(Request request, HTTPResponse res) throws IOException {
+    // The pods of a Deployment that exists start again. The manifest that was applied stays as it is.
+    if (restart(request)) {
+      Integer failure = failures.get("restart");
+      if (failure != null || !objects.containsKey(request.path())) {
+        respond(res, failure != null ? failure : 404, "application/json", """
+            {"kind":"Status","status":"Failure","message":"The fake cloud answered with this error."}""");
+        return;
+      }
+
+      reads.remove(request.path());
+      respond(res, 200, "application/json", "{}");
+      return;
+    }
+
     if (request.method().equals("PATCH")) {
       // A changed Deployment has pods that must start again
       if (!request.body().equals(objects.put(request.path(), request.body()))) {
         reads.remove(request.path());
+        if (request.path().contains("/deployments/")) {
+          podStarted.accept(request.body());
+        }
       }
 
       respond(res, 200, "application/json", "{}");
