@@ -12,6 +12,11 @@
       "runtimeExecutable": "env",
       "runtimeArgs": ["AWS_PROFILE=fafc-local", "latte", "run"],
       "port": 8080
+    },
+    {
+      "name": "admin-ui",
+      "runtimeExecutable": ".fusionauth/fusionauth-app/bin/start.sh",
+      "port": 9031
     }
   ]
 }

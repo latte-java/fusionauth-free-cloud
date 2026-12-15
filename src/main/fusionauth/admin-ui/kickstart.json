@@ -1,0 +1,44 @@
+{
+  "variables": {
+    "password": "password"
+  },
+  "apiKeys": [
+    {
+      "key": "admin-ui-working-copy-local-key-not-for-prod",
+      "description": "Local key of the admin UI working copy"
+    }
+  ],
+  "requests": [
+    {
+      "method": "POST",
+      "url": "/api/user/registration",
+      "body": {
+        "user": {
+          "email": "admin@fusionauth.io",
+          "firstName": "Admin",
+          "lastName": "User",
+          "password": "#{password}"
+        },
+        "registration": {
+          "applicationId": "#{FUSIONAUTH_APPLICATION_ID}",
+          "roles": ["admin"]
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "url": "/api/user/registration",
+      "body": {
+        "user": {
+          "email": "test@fusionauth.io",
+          "firstName": "Test",
+          "lastName": "User",
+          "password": "#{password}"
+        },
+        "registration": {
+          "applicationId": "#{FUSIONAUTH_APPLICATION_ID}"
+        }
+      }
+    }
+  ]
+}

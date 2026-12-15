@@ -23,15 +23,16 @@ These files under `web` are not FusionAuth's:
 
 ## Files
 
-| File          | What it is                                                                    |
-|---------------|-------------------------------------------------------------------------------|
-| `web`         | The overlay. `collect.sh` writes it, so do not edit it by hand                 |
-| `CHANGES.md`  | What the overlay changes and why, with FusionAuth's bugs listed first          |
-| `VERSION`     | The FusionAuth version the overlay is made for                                |
-| `Dockerfile`  | The image: stock FusionAuth of `VERSION`, with `web` copied over it           |
-| `setup.sh`    | Fills `.fusionauth` with stock FusionAuth plus the overlay                    |
-| `collect.sh`  | Copies the changes made in `.fusionauth` into the overlay                     |
-| `upgrade.sh`  | Moves the overlay to another FusionAuth version                               |
-| `tag.sh`      | Prints the tag of the image                                                   |
+| File             | What it is                                                                     |
+|------------------|--------------------------------------------------------------------------------|
+| `web`            | The overlay. `collect.sh` writes it, so do not edit it by hand                 |
+| `CHANGES.md`     | What the overlay changes and why, with FusionAuth's bugs listed first          |
+| `VERSION`        | The FusionAuth version the overlay is made for                                 |
+| `Dockerfile`     | The image: stock FusionAuth of `VERSION`, with `web` copied over it            |
+| `kickstart.json` | Creates the local admin and test users in `.fusionauth`. Not in the image      |
+| `setup.sh`       | Fills `.fusionauth` with stock FusionAuth plus the overlay                     |
+| `collect.sh`     | Copies the changes made in `.fusionauth` into the overlay                      |
+| `upgrade.sh`     | Moves the overlay to another FusionAuth version                                |
+| `tag.sh`         | Prints the tag of the image                                                    |
 
 The project README says how to use them.

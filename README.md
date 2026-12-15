@@ -235,6 +235,43 @@ flowchart LR
   setup["setup.sh<br/>fills .fusionauth"] --> edit["Edit in .fusionauth,<br/>with the watcher running"] --> collect["collect.sh<br/>writes the overlay"] --> commit["Commit"] --> build["build-fusionauth.sh<br/>pushes the image"] --> deploy["deploy-app.sh<br/>uses the image"]
 ```
 
+On a new machine, from the project root:
+
+1. Fill `.fusionauth`:
+
+   ```bash
+   src/main/fusionauth/admin-ui/setup.sh
+   ```
+
+2. Create its database in the local PostgreSQL:
+
+   ```bash
+   psql -d postgres -c "create role fusionauth login password 'fusionauth'" -c "create database fusionauth_admin_ui owner fusionauth"
+   ```
+
+3. Point it at that database, at ports 9031 and 9032, and at `src/main/fusionauth/admin-ui/kickstart.json`:
+
+   ```bash
+   perl -pi -e 's#^database\.url=.*#database.url=jdbc:postgresql://localhost:5432/fusionauth_admin_ui#; s#^fusionauth-app\.http\.port=.*#fusionauth-app.http.port=9031#' .fusionauth/config/fusionauth.properties
+   ```
+
+   ```bash
+   printf '%s\n' fusionauth-app.http-local.port=9032 fusionauth-app.silent-mode=true "fusionauth-app.kickstart.file=$PWD/src/main/fusionauth/admin-ui/kickstart.json" >> .fusionauth/config/fusionauth.properties
+   ```
+
+4. Start it with the `admin-ui` entry of `.claude/launch.json`, or with `.fusionauth/fusionauth-app/bin/start.sh`.
+   The first start creates the schema, and the kickstart creates `admin@fusionauth.io` and `test@fusionauth.io`,
+   both with the password `password`.
+
+5. Log in at http://localhost:9031/admin.
+
+- `setup.sh` keeps `fusionauth.properties`, so steps 2 and 3 are done once.
+- The ports are not FusionAuth's 9011 and 9012, so this FusionAuth can run next to any other local FusionAuth. The
+  kickstart calls the API on the second port. When another FusionAuth holds that port, the calls reach it and fail
+  with 401.
+- The kickstart only runs on an empty database. To start over, stop this FusionAuth, drop and create
+  `fusionauth_admin_ui` again, and start it.
+
 | Task                                        | Command                                                          |
 |---------------------------------------------|------------------------------------------------------------------|
 | Fill `.fusionauth`, on a new machine or after pulling a changed overlay | `src/main/fusionauth/admin-ui/setup.sh` |
@@ -257,7 +294,12 @@ flowchart LR
 - FusionAuth ships its stylesheet built, without its Tailwind project. `admin.css` starts from the shipped file and
   adds the classes the templates use, the app's font, colors and shadows, and a few plain rules.
 - The watcher does not see a change to `admin.css` itself. Restart it, or run `npm run build:admin`.
-- This FusionAuth runs at `http://localhost:9011` on the local PostgreSQL database `fusionauth_admin_ui`. Its settings
+- A changed template shows within 10 seconds. FusionAuth checks its templates that often in the `development` runtime
+  mode that `.fusionauth` runs in.
+- Outside production the stylesheet's address changes on every page load, so a page always gets the latest build. A
+  script's address only changes when `collect.sh` writes the overlay's hash into `admin.ftl`, so until then a changed
+  script may need a hard reload.
+- This FusionAuth runs at `http://localhost:9031` on the local PostgreSQL database `fusionauth_admin_ui`. Its settings
   are in `.fusionauth/config/fusionauth.properties`.
 - The Inter fonts and the brand pattern are copies of the ones in `web/static`. They are part of the overlay.
 
