@@ -43,7 +43,7 @@
 [#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
      them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
      the hash. --]
-[#local version = version + "-92067822bd5f"/]
+[#local version = version + "-e67d2d9e2ac1"/]
 <head>
   <title>[@message.print key="page-title"/] | FusionAuth</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -250,7 +250,7 @@
   <div class="lg:pl-[270px]">
 
     [#-- Fixed app header --]
-    <header class="sticky top-0 z-100 flex h-14 shrink-0 items-center gap-x-4 bg-brand [--brand-pattern:none] px-4 shadow-md sm:gap-x-6 sm:px-6 lg:px-12">
+    <header class="sticky top-0 z-100 flex h-14 shrink-0 items-center gap-x-3 bg-brand [--brand-pattern:none] px-4 shadow-md sm:px-6 lg:px-12">
       [#if ftlCurrentUser?? && zoneId??]
         <button type="button" command="show-modal" commandfor="sidebar"
                 class="-m-2.5 p-2.5 text-white/80 hover:text-white lg:hidden" aria-expanded="false">

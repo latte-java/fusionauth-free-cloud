@@ -446,7 +446,7 @@
   <div class="tabs-panel-container w-full mt-6">
     <el-tab-group [#if id??]id="${id}"[/#if]>
       <el-tab-list>
-        <div class="tab-list-container border-b border-slate-300 overflow-x-scroll flex no-wrap mb-6">
+        <div class="tab-list-container border-b border-slate-300 overflow-x-auto flex no-wrap mb-6">
           [#list keys as key]
             [@tabButton key no_translate/]
           [/#list]

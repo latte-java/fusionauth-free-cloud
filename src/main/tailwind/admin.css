@@ -168,6 +168,9 @@
   /* The account app sets a smaller root size, so every rem is 14px. */
   html {
     font-size: 14px;
+    /* A dialog stops the page scrolling, which takes the scroll bar away. Its room is kept, so the page does not
+       shift under the dialog. */
+    scrollbar-gutter: stable;
   }
 
   /* Fields are as tall as the account app's. A height class on a field still wins, because this is the base layer. */
@@ -256,6 +259,20 @@ main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror)) {
 
 main fieldset.grid.gap-3 {
   row-gap: 1.25rem;
+}
+
+/* A field that holds several values, such as an application's redirect URLs (Prime.Widgets.MultipleSelect). The text
+   field inside it is not a field of its own, so the two together are as tall as any other field. */
+.prime-multiple-select input[type="text"] {
+  min-height: 1.75rem;
+}
+
+/* Its list of matches is as tall as its rows, up to the max-h-60 it carries, and only scrolls past that. The script
+   gives it the height of its rows without its own padding and border, and the markup always draws both scroll bars, so
+   the one row of "Add URL" was cut off. */
+.prime-multiple-select .search-results {
+  height: auto !important;
+  overflow: hidden auto;
 }
 
 /* A button beside a field, such as Regenerate by a client secret, is text only, like the other buttons in a form. Its

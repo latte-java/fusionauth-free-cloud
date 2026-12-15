@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 306     |
-| Daniel | 142     |
-| Claude | 800     |
+| Daniel | 157     |
+| Claude | 810     |
 
 ## 2026-12-07
 
@@ -232,3 +232,13 @@ All times are in minutes unless the column says seconds.
 - Brian, Admin delete deployments: Covers the Delete button on each row of the admin deployments page, the route and controller method that delete the instance and its organization, the tests, and the request to add this row and commit. Claude's time on the timesheet and the commit is not counted.
 - Daniel, Admin UI recent logins pager: Covers the pager on the Manage User page's Recent logins tab restyled to match the quiet pagination of the index pages with the logins shown and Previous and Next, the fix for stock's Previous and Next that never look disabled and let Next load empty pages, the questions on whether the count is exact, the comparison of no band, a table-width band and a card-width band, also at 2x, and matching the band's height and gap to the index pages. Counts three messages sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Leaves out a shell command run from the app, which was not a message to Claude. The task came from another session, whose brief is not counted. Claude's time on the timesheet, the commit and landing the branch is not counted.
 - Daniel, Admin UI test setup: Covers getting the full test suite to run after the recent logins pager landed: a research agent that found the branchlogic Caddy holding ports 80 and 443 and then ran the suite, which failed 67 of 456 tests on 401s and 403s from the local FusionAuth, stopping the branchlogic Caddy and starting this project's, installing OpenTofu, a read-only plan that showed Terraform had no state for a FusionAuth set up by the old kickstart, the list of what a reset would delete, the reset onto the 1.72.0 overlay image, applying the Terraform, and the second run, which passed all 456. Also counts the go-aheads that landed the pager without the tests and deleted its branch and worktree, and the request to add this row. Counts seven go-aheads as messages with no typed characters, because their text matches a button in the app, and one message sent while Claude was working. Claude's time includes the research agent's time while Claude waited, and leaves out the agent's background test run, the image build and the second test run. Claude's time on the timesheet, the commits and landing the branches is not counted.
+
+## 2026-12-15
+
+| Person | Task                             | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
+|--------|----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
+| Daniel | Admin UI First Time Setup cleanup | 7        | 2994       |                | 15      | 608             | 10              |                   |
+| **Daniel total** |                        | 7        | 2994       |                | 15      |                 |                 |                   |
+| **Claude total** |                        |          |            |                |         | 608             | 10              |                   |
+
+- Daniel, Admin UI First Time Setup cleanup: Covers pulling main and bringing the admin UI working copy up to it, showing First Time Setup locally by marking it not complete in the working copy's database and restarting FusionAuth, and the cleanup of the wizard: the steps drawn like the left nav, the standard page header, the lighter copy, the one-column email step, the white Send test email button, the Next Steps spacing, the collapsed nav spacing, and the stock bugs found on the way, which are the tab bar's scroll bar room, the cut-off redirect URL list, the test email button that wrapped and ignored clicks on its padding, and the page that moved when a dialog opened. Also counts the request to merge. Counts one message sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit, the tests and landing the branch is not counted.

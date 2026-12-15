@@ -256,7 +256,7 @@ ${helpers.hashToAttributes(attributes)}><i class="fa fa-${icon}"></i></a>
 
 [#if !disabled]
 <a href="${helpers.getContextPathPrefix(href)}${href}" [#t/]
-  class="inline-block rounded-md text-sm font-semibold shadow-xs ${class}"
+  class="inline-block rounded-md text-sm font-semibold shadow-xs text-nowrap ${class}"
   [#t/]
   [#if id?has_content]id="${id}"[/#if]
   [#if tooltipKey?has_content]

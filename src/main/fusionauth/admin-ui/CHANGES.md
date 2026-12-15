@@ -33,6 +33,12 @@ These are in stock 1.72.0 too.
 | The 2FA QR code is drawn at 256px in a 192px box, so it spills over the fields below | It's scaled to fit the box | `templates/ajax/user/two-factor/_macros.ftl` |
 | A user image that isn't square is squashed into the round avatar in the left nav, the Users table and the family members list | Crop it to fill the circle, with `object-cover` | `templates/_utils/helpers.ftl` |
 | On Manage User > Recent logins, Previous and Next never look disabled, since their `disabled` class has no style, and Next on the last page keeps loading empty "No login data" pages | A link that leads nowhere is a dimmed span that can't be clicked, as on the index pages | `templates/ajax/user/recent-logins.ftl` |
+| A tab bar leaves room for a horizontal scroll bar under its tabs when they all fit, wherever scroll bars are always shown: Windows, Linux, and macOS with a mouse. It shows on First Time Setup > Next Steps, whose bar has one tab | The bar only scrolls when its tabs don't fit, with `overflow-x-auto` | `templates/_components/controls.ftl` |
+| The "Add URL" row under Authorized redirect URLs is cut off as you type, on First Time Setup and on Add and Edit Application. The script sets the list's height without its padding and border, and the list always draws both scroll bars | The list is as tall as its rows, up to its `max-h-60`, and only scrolls past that | `src/main/tailwind/admin.css` |
+| "Send test email" does nothing when the click lands on the button's padding rather than its text, and logs a `TypeError`. The script looks for the link above the element that was clicked | Read the address from the button | `static/js/admin/SMTPTestDialog.js` |
+| "Send test email" on Edit Tenant > Email wraps onto two lines, because the description beside it takes the width | The button never wraps or shrinks | `templates/_utils/admin-button.ftl`, `templates/admin/tenant/_macros.ftl` |
+| Opening a dialog moves the page sideways wherever scroll bars are always shown, because the dialog takes the page's scroll bar away | Keep the scroll bar's room, with `scrollbar-gutter: stable` | `src/main/tailwind/admin.css` |
+| A First Time Setup step lights up under the pointer across its whole row, but only its text is a link | The row is the link | `templates/admin/_macros.ftl` |
 
 ## Look and feel
 
@@ -65,6 +71,17 @@ Charts:
 - One tooltip covers the whole column and formats the count like the axis.
 - Report charts are 3:1, so they fit under their controls.
 
+First Time Setup:
+
+- The page starts with the header of every other page, so its title and description match theirs.
+- The steps look like the left nav: left aligned with the mark first, 35px tall and 3.5px apart. Stock right-aligns them 14px apart, which showed as a gap between the rows on hover. A finished step is dimmed, and no longer has the background of the current step.
+- The copy is regular weight, like the descriptions on the other forms. Stock's is medium. The note under a field is slate-500.
+- The heading, the copy and the fields share one column of 44rem, the width of a form field elsewhere. Stock let the host and port run wider than the security select below them.
+- Configure email server is one grid: a wide host beside a short port, the security select across, then two pairs. The rule above the buttons is gone. Below 640px it's one column.
+- "Send a test email" is a white button without an icon, here and on Edit Tenant > Email, since it doesn't submit the form. The plane icon is drawn in white, so it can't sit on a white button.
+- On Next Steps, the details table starts 32px under its tab, where stock's extra margin made it 46px, and the buttons are 21px under the copy, as on the other steps. Stock pulled them up to 10px.
+- Below 768px the steps sit above the form.
+
 Elsewhere:
 
 - The copy icon on an id shows on row hover or focus. A click shows a green check and a "Copied!" bubble, announced to screen readers.
@@ -80,6 +97,8 @@ Elsewhere:
 - Theme template links are 12.25px, like the form labels. Stock's are 10.5px.
 - Password rules on a form are no longer red before anything is typed.
 - The message template view shows the template's type.
+- A field that holds several values, such as an application's redirect URLs, is 35px tall like the other fields. Our own 35px rule for fields had made it 46px.
+- With the left nav collapsed, the menu button, the line beside it and the search are 10.5px apart. They were 21px apart, as far as the button is from the edge.
 
 Wording, in `messages/`:
 

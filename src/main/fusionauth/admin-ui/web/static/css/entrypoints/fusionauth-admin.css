@@ -6736,9 +6736,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .mr-20 {
     margin-right: calc(var(--spacing) * 20);
   }
-  .-mb-3 {
-    margin-bottom: calc(var(--spacing) * -3);
-  }
   .-mb-px {
     margin-bottom: -1px;
   }
@@ -7265,6 +7262,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .max-w-48 {
     max-width: calc(var(--spacing) * 48);
   }
+  .max-w-\[44rem\] {
+    max-width: 44rem;
+  }
   .max-w-\[90vw\] {
     max-width: 90vw;
   }
@@ -7315,9 +7315,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   }
   .min-w-60 {
     min-width: calc(var(--spacing) * 60);
-  }
-  .min-w-64 {
-    min-width: calc(var(--spacing) * 64);
   }
   .min-w-96 {
     min-width: calc(var(--spacing) * 96);
@@ -7535,9 +7532,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   }
   .gap-8 {
     gap: calc(var(--spacing) * 8);
-  }
-  .gap-11 {
-    gap: calc(var(--spacing) * 11);
   }
   .space-y-1 {
     :where(& > :not(:last-child)) {
@@ -8466,6 +8460,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .py-2 {
     padding-block: calc(var(--spacing) * 2);
   }
+  .py-2\.5 {
+    padding-block: calc(var(--spacing) * 2.5);
+  }
   .py-3 {
     padding-block: calc(var(--spacing) * 3);
   }
@@ -8772,10 +8769,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .tracking-\[-0\.02em\] {
     --tw-tracking: -0.02em;
     letter-spacing: -0.02em;
-  }
-  .tracking-tight {
-    --tw-tracking: var(--tracking-tight);
-    letter-spacing: var(--tracking-tight);
   }
   .tracking-wide {
     --tw-tracking: var(--tracking-wide);
@@ -11203,6 +11196,26 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
       --brand-pattern: none;
     }
   }
+  .sm\:col-span-2 {
+    @media (width >= 40rem) {
+      grid-column: span 2 / span 2;
+    }
+  }
+  .sm\:col-span-3 {
+    @media (width >= 40rem) {
+      grid-column: span 3 / span 3;
+    }
+  }
+  .sm\:col-span-4 {
+    @media (width >= 40rem) {
+      grid-column: span 4 / span 4;
+    }
+  }
+  .sm\:col-span-6 {
+    @media (width >= 40rem) {
+      grid-column: span 6 / span 6;
+    }
+  }
   .sm\:mt-4 {
     @media (width >= 40rem) {
       margin-top: calc(var(--spacing) * 4);
@@ -11239,6 +11252,11 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
+  .sm\:grid-cols-6 {
+    @media (width >= 40rem) {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
   .sm\:flex-col {
     @media (width >= 40rem) {
       flex-direction: column;
@@ -11252,11 +11270,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .sm\:gap-3 {
     @media (width >= 40rem) {
       gap: calc(var(--spacing) * 3);
-    }
-  }
-  .sm\:gap-x-6 {
-    @media (width >= 40rem) {
-      column-gap: calc(var(--spacing) * 6);
     }
   }
   .sm\:p-6 {
@@ -11301,6 +11314,11 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
       display: grid;
     }
   }
+  .md\:w-56 {
+    @media (width >= 48rem) {
+      width: calc(var(--spacing) * 56);
+    }
+  }
   .md\:w-\[calc\(100dvw-400px\)\] {
     @media (width >= 48rem) {
       width: calc(100dvw - 400px);
@@ -11319,6 +11337,11 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .md\:justify-between {
     @media (width >= 48rem) {
       justify-content: space-between;
+    }
+  }
+  .md\:gap-10 {
+    @media (width >= 48rem) {
+      gap: calc(var(--spacing) * 10);
     }
   }
   .md\:p-8 {
@@ -11695,6 +11718,7 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   }
   html {
     font-size: 14px;
+    scrollbar-gutter: stable;
   }
   input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"], [type="submit"], [type="button"]), select:not([multiple]) {
     min-height: 2.5rem;
@@ -11747,6 +11771,13 @@ main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror)) {
 }
 main fieldset.grid.gap-3 {
   row-gap: 1.25rem;
+}
+.prime-multiple-select input[type="text"] {
+  min-height: 1.75rem;
+}
+.prime-multiple-select .search-results {
+  height: auto !important;
+  overflow: hidden auto;
 }
 .right-addon-button > svg {
   display: none;

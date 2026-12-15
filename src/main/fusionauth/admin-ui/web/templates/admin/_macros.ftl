@@ -50,7 +50,7 @@
 [/#macro]
 
 [#macro paragraph textKey="" text=""]
-<p class="text-sm font-medium text-slate-700">
+<p class="text-sm font-normal text-slate-700">
   [#if text?has_content]
     ${text?no_esc}
   [#elseif textKey?has_content]
@@ -73,7 +73,7 @@
     [#assign clientIdNotSetMsg]<span class="text-slate-400">[@message.print key="clientId.notSet"/]</span>[/#assign]
     [#assign clientSecretNotSetMsg]<span class="text-slate-400">[@message.print key="clientSecret.notSet"/]</span>[/#assign]
     [#assign authorizedRedirectURLsNotSetMsg]<span class="text-slate-400">[@message.print key="authorizedRedirectURLs.notSet"/]</span>[/#assign]
-    [@properties.table classes="properties mt-4"]
+    [@properties.table classes="properties"]
       [#if application?? && application.id?? && application.oauthConfiguration.clientId??]
         [@properties.rowEval nameKey="application.oauthConfiguration.clientId" object=application propertyName="oauthConfiguration.clientId"/]
       [#else]
@@ -107,7 +107,7 @@
       [@button.linkWithText href="/ajax/first-time-setup/complete" textKey="complete" id="complete-first-time-setup"/]
       [@button.linkWithText href="${request.contextPath}/admin/" textKey="return-to-dashboard" id="return-to-dashboard" style="secondary"/]
     </div>
-    <p class="text-sm font-medium text-slate-700 mt-6">Note that completing this step will remove the First time setup menu item from the left navigation. Do this once you complete your integration using the above details.</p>
+    <p class="text-sm font-normal text-slate-700 mt-6">Note that completing this step will remove the First time setup menu item from the left navigation. Do this once you complete your integration using the above details.</p>
   [#else]
     <div class="flex gap-x-2 w-full>">
       [#if stepState != "COMPLETED"]
@@ -117,7 +117,7 @@
     </div>
 
     [#if stepState != "COMPLETED"]
-      <p class="text-sm font-medium text-slate-700 mt-6">
+      <p class="text-sm font-normal text-slate-700 mt-6">
         [#if step == "apiKey"]
         You may manage this API key or create additional API keys later by clicking on <strong>Settings > API Keys</strong> in the left navigation.
         [#elseif step == "application"]
@@ -204,13 +204,16 @@
 [/#macro]
 
 [#macro tabItem name step firstTimeSetup]
+[#-- A step of First Time Setup, drawn like an item of the left nav: the mark, then the name, and the whole row is the
+     link. A finished step is dimmed and is not a link. --]
 [#local stepState = (name == "summary")?then("INCOMPLETE", firstTimeSetup.state.getState(name)) /]
 [#local isCurrentStep = (name == step)/]
-<li class="px-4 py-3 w-full text-right rounded-md ${(stepState != "INCOMPLETE")?then("opacity-70 bg-slate-100", "")} ${(isCurrentStep)?then("bg-slate-100 selected", "")} hover:bg-slate-100">
+[#local linkClass = "flex w-full items-center gap-x-3 rounded-md px-3 py-2.5 text-sm font-medium " + isCurrentStep?then("bg-slate-100 text-indigo-600", "text-slate-700")/]
+<li class="w-full ${isCurrentStep?then("selected", "")}">
   [#if stepState == "INCOMPLETE"]
-  <a href="/admin/first-time-setup?step=${name}" class="flex gap-x-2 items-center justify-end ${isCurrentStep?then("text-indigo-500", "text-slate-700")} text-sm font-semibold">[@message.print key="heading.${name}"/] [@completedCheckMark stepState isCurrentStep/]</a>
+  <a href="/admin/first-time-setup?step=${name}" class="${linkClass} hover:bg-slate-100" [#if isCurrentStep]aria-current="step"[/#if]>[@completedCheckMark stepState isCurrentStep/] [@message.print key="heading.${name}"/]</a>
   [#else]
-  <a disabled=disabled class="flex gap-x-2 items-center justify-end ${isCurrentStep?then("text-indigo-500", "text-slate-700")} text-sm font-semibold">[@message.print key="heading.${name}"/] [@completedCheckMark stepState isCurrentStep/]</a>
+  <a disabled=disabled class="${linkClass} opacity-70">[@completedCheckMark stepState isCurrentStep/] [@message.print key="heading.${name}"/]</a>
   [/#if]
 </li>
 [/#macro]
