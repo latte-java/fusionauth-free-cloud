@@ -34,14 +34,17 @@ milter_connect_timeout = 10s
 milter_command_timeout = 15s
 milter_content_timeout = 30s
 
-# A password reset that is an hour late is of no use, so mail that cannot be sent on is dropped after an hour. No
-# bounce is written for it: see master.cf.
+# A password reset that is an hour late is of no use, so mail that cannot be sent on is dropped after an hour.
 maximal_queue_lifetime = 1h
 bounce_queue_lifetime = 1h
 minimal_backoff_time = 30s
 maximal_backoff_time = 5m
 queue_run_delay = 30s
 notify_classes =
+
+# A bounce notice has an empty sender. It is thrown away instead of sent on, because the sender address of an instance
+# has no mailbox, and SES reports bounces by itself.
+sender_dependent_default_transport_maps = inline:{ <>=discard: }
 
 smtp_tls_CAfile = /etc/ssl/certs/ca-certificates.crt
 smtp_sasl_security_options = noanonymous

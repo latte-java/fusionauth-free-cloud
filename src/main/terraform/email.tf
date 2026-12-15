@@ -76,8 +76,10 @@ resource "aws_iam_user_policy" "relay" {
     Statement = [{
       Effect = "Allow"
       Action = "ses:SendRawEmail"
+      # Every identity, not only the mail domain: while the account is in the SES sandbox, SES also checks this action
+      # on the verified identity of each recipient. The condition still limits the sender to the mail domain.
       Resource = [
-        aws_sesv2_email_identity.mail.arn,
+        "arn:aws:ses:${var.region}:${local.account_id}:identity/*",
         "arn:aws:ses:${var.region}:${local.account_id}:configuration-set/*",
       ]
       Condition = { StringLike = { "ses:FromAddress" = "*@${local.mail_domain}" } }

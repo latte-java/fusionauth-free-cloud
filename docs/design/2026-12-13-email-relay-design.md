@@ -170,7 +170,8 @@ Postfix keeps its queue on the pod's own disk. Mail that SES has not yet accepte
 
 Dovecot keeps the answer of a lookup for 60 seconds. A new login works at once unless it was tried in the last minute. A removed login can still log in for up to a minute, and the milter, which keeps its own answer for 60 seconds, then refuses its messages.
 
-Postfix writes no bounce messages. The sender address has no mailbox, and SES reports bounces itself.
+When SES refuses a message, Postfix logs the reason and removes the message. The bounce notice that Postfix writes is
+thrown away, not sent. The sender address has no mailbox, and SES reports bounces itself.
 
 ### 5.3 The milter
 

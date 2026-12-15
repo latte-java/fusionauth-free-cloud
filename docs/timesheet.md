@@ -22,9 +22,9 @@ All times are in minutes unless the column says seconds.
 
 | Person | Minutes |
 |--------|---------|
-| Brian  | 299     |
+| Brian  | 301     |
 | Daniel | 53      |
-| Claude | 543     |
+| Claude | 553     |
 
 ## 2026-12-07
 
@@ -199,7 +199,9 @@ All times are in minutes unless the column says seconds.
 | Person | Task                              | Messages | Characters | Stated minutes | Minutes | Claude: seconds | Claude: minutes | Left out: minutes |
 |--------|-----------------------------------|----------|------------|----------------|---------|-----------------|-----------------|-------------------|
 | Brian  | Email relay build                 | 16       | 1310       |                | 7       | 2373            | 40              |                   |
-| **Brian total** |                          | 16       | 1310       |                | 7       |                 |                 |                   |
-| **Claude total** |                         |          |            |                |         | 2373            | 40              |                   |
+| Brian  | Email relay fixes                 | 9        | 558        |                | 3       | 544             | 9               |                   |
+| **Brian total** |                          | 25       | 1868       |                | 9       |                 |                 |                   |
+| **Claude total** |                         |          |            |                |         | 2917            | 49              |                   |
 
 - Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
+- Brian, Email relay fixes: Covers the 503 error when creating an account, traced to a bug in the Latte HTTP library that is already fixed on its main branch, and the forgot password email that did not arrive: the Postfix bounce service that hid the reason SES gave, the relay's IAM policy that the SES sandbox also checks against the recipient, the deploy of the relay, the Terraform apply, and the check that SES delivered the emails. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app. Claude's time on the commit and landing the branch is not counted.
