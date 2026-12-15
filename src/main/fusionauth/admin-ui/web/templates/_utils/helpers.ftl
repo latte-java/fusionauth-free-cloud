@@ -38,11 +38,11 @@
 
 [#macro avatar user]
 [#if user.imageUrl??]
-  <img src="${user.imageUrl}" class="size-9 rounded-full" alt="profile image"/>
+  <img src="${user.imageUrl}" class="size-9 rounded-full object-cover" alt="profile image"/>
 [#elseif user.lookupEmail()??]
-  <img src="${function.gravatar(user.lookupEmail(), 200)}" class="size-9 rounded-full" alt="profile image"/>
+  <img src="${function.gravatar(user.lookupEmail(), 200)}" class="size-9 rounded-full object-cover" alt="profile image"/>
 [#else]
-  <img src="${request.contextPath}/images/missing-user-image.svg" class="size-9 rounded-full" alt="profile image"/>
+  <img src="${request.contextPath}/images/missing-user-image.svg" class="size-9 rounded-full object-cover" alt="profile image"/>
 [/#if]
 [/#macro]
 
@@ -97,7 +97,7 @@
 <el-dropdown class="relative group block">
   <button class="flex items-center gap-x-3 w-full max-w-full cursor-pointer rounded px-3 py-2 hover:bg-slate-100" id="menu-button-22" type="button" aria-haspopup="menu" aria-controls="menu-21" aria-expanded="false" popovertarget="menu-21">
     <img alt=""
-         class="inline-block size-11 min-w-11 rounded-full border border-slate-200 bg-slate-700"
+         class="inline-block size-11 min-w-11 rounded-full object-cover border border-slate-200 bg-slate-700"
          src="${imgSrc}"/>
     <div class="min-w-0 grow text-left">
         <p class="text-[0.9375rem] font-medium text-slate-900 truncate">${ftlCurrentUser.name!ftlCurrentUser.login}</p>

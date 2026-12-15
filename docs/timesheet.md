@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 301     |
-| Daniel | 123     |
-| Claude | 686     |
+| Daniel | 125     |
+| Claude | 688     |
 
 ## 2026-12-07
 
@@ -203,12 +203,14 @@ All times are in minutes unless the column says seconds.
 | Daniel | Admin UI feedback round one           | 4        | 4624       |                | 23      | 1845            | 31              |                   |
 | Daniel | Admin UI feedback round two           | 3        | 3065       |                | 15      | 3164            | 53              |                   |
 | Daniel | Admin UI feedback rounds three to six | 40       | 6435       |                | 32      | 3027            | 50              |                   |
+| Daniel | Admin UI avatar distortion            | 4        | 260        |                | 1       | 78              | 1               |                   |
 | **Brian total** |                              | 25       | 1868       |                | 9       |                 |                 |                   |
-| **Daniel total** |                             | 47       | 14124      |                | 71      |                 |                 |                   |
-| **Claude total** |                             |          |            |                |         | 10953           | 183             |                   |
+| **Daniel total** |                             | 51       | 14384      |                | 72      |                 |                 |                   |
+| **Claude total** |                             |          |            |                |         | 11031           | 184             |                   |
 
 - Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
 - Brian, Email relay fixes: Covers the 503 error when creating an account, traced to a bug in the Latte HTTP library that is already fixed on its main branch, and the forgot password email that did not arrive: the Postfix bounce service that hid the reason SES gave, the relay's IAM policy that the SES sandbox also checks against the recipient, the deploy of the relay, the Terraform apply, and the check that SES delivered the emails. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app. Claude's time on the commit and landing the branch is not counted.
 - Daniel, Admin UI feedback round one: Covers syncing main, the local admin login, the first round of feedback on the restyled 1.72.0 admin UI, and the second round's feedback with the request to run it in its own session. Counts the pasted feedback lists as typed, since Daniel wrote them, and leaves out one link.
 - Daniel, Admin UI feedback round two: Covers the variant picks for pagination, table headings, charts, row links and the search wait, the copy feedback, the nav spacing, the toggle boxes, the field widths, the Roles Delete bug, and the stylesheet and scripts kept in the browser cache after a deploy. Counts the pasted feedback lists as typed, since Daniel wrote them.
 - Daniel, Admin UI feedback rounds three to six: Covers the row height, header and spacing fixes, the pagination row on empty lists, the Languages field, the menu colors, the Plan & Features heading, the Regenerate button, the Users search that Apple's Passwords extension broke in Brave and the cursor after clearing it, the pagination mockups and the quiet pagination on stock's band, the change notes, and the request to land the branch. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app, and leaves out two pasted console logs and two pasted links. The three sessions overlapped, so Claude's time across them is more than the clock time. Claude's time on the change notes, the timesheet, the tests and landing the branch is not counted.
+- Daniel, Admin UI avatar distortion: Covers the user image squashed in the left nav, the fix for all four avatar images, the entry in the change notes, and the request to commit and merge. Claude's time on the timesheet, the commit and landing the branch is not counted.

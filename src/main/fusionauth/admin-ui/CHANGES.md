@@ -28,6 +28,7 @@ These are in stock 1.72.0 too.
 | Charts show fractional ticks, such as 0.5 logins | Whole-number ticks | `static/js/ui/ChartTheme.js` |
 | Event Log's "No results" row fills one column of three | `colspan=3` | `templates/admin/system/event-log/index.ftl` |
 | Inactive Applications shows the Advanced toggle with one tenant, where it reveals nothing | Show it only with more than one tenant | `templates/admin/application/inactive/index.ftl` |
+| A user image that isn't square is squashed into the round avatar in the left nav, the Users table and the family members list | Crop it to fill the circle, with `object-cover` | `templates/_utils/helpers.ftl` |
 
 ## Bugs in our restyle we fixed
 
