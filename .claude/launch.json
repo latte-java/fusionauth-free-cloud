@@ -14,6 +14,12 @@
       "port": 8080
     },
     {
+      "name": "account-app-no-provisioning",
+      "runtimeExecutable": "env",
+      "runtimeArgs": ["PROVISIONING_ENABLED=false", "latte", "run"],
+      "port": 8080
+    },
+    {
       "name": "admin-ui",
       "runtimeExecutable": ".fusionauth/fusionauth-app/bin/start.sh",
       "port": 9031

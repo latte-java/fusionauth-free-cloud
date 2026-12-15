@@ -37,9 +37,15 @@ services:
     volumes:
       - db_data:/var/lib/postgresql/data
 
-  # This is the main FusionAuth application.
+  # This is the main FusionAuth application. It is the image of the customer instances: stock FusionAuth with the
+  # restyled admin UI of ./admin-ui copied over it. VERSION must match ./admin-ui/VERSION. After a change to the
+  # overlay or the version, run `docker compose up -d --build fusionauth`.
   fusionauth:
-    image: fusionauth/fusionauth-app:1.70.1
+    build:
+      context: ./admin-ui
+      args:
+        VERSION: 1.72.0
+    image: fusionauth-free-cloud/fusionauth-app:local
     depends_on:
       db:
         condition: service_healthy
