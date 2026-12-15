@@ -6658,6 +6658,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .-mt-6 {
     margin-top: calc(var(--spacing) * -6);
   }
+  .-mt-\[calc\(var\(--spacing\)\*3\+1px\)\] {
+    margin-top: calc(calc(var(--spacing) * 3 + 1px) * -1);
+  }
   .-mt-px {
     margin-top: -1px;
   }
@@ -10624,11 +10627,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
       z-index: 10;
     }
   }
-  .focus\:z-20 {
-    &:focus {
-      z-index: 20;
-    }
-  }
   .focus\:border-0 {
     &:focus {
       border-style: var(--tw-border-style);
@@ -10798,11 +10796,6 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .focus\:-outline-offset-2 {
     &:focus {
       outline-offset: calc(2px * -1);
-    }
-  }
-  .focus\:outline-offset-0 {
-    &:focus {
-      outline-offset: 0px;
     }
   }
   .focus\:outline-error {

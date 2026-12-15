@@ -32,6 +32,7 @@ These are in stock 1.72.0 too.
 | Inactive Applications shows the Advanced toggle with one tenant, where it reveals nothing | Show it only with more than one tenant | `templates/admin/application/inactive/index.ftl` |
 | The 2FA QR code is drawn at 256px in a 192px box, so it spills over the fields below | It's scaled to fit the box | `templates/ajax/user/two-factor/_macros.ftl` |
 | A user image that isn't square is squashed into the round avatar in the left nav, the Users table and the family members list | Crop it to fill the circle, with `object-cover` | `templates/_utils/helpers.ftl` |
+| On Manage User > Recent logins, Previous and Next never look disabled, since their `disabled` class has no style, and Next on the last page keeps loading empty "No login data" pages | A link that leads nowhere is a dimmed span that can't be clicked, as on the index pages | `templates/ajax/user/recent-logins.ftl` |
 
 ## Look and feel
 
@@ -41,6 +42,7 @@ Pagination:
 - When there's more than one page, First, Previous, Next and Last are always there, dimmed when they lead nowhere. The window is 7 page links when there are that many pages. So nothing moves from page to page.
 - The controls are quiet until the pointer or keyboard focus is in the row. Only the current page has a shape at rest.
 - The row sits on stock's band, slate-50 across the card, above the table and, when there's more than one page, below it.
+- Manage User > Recent logins has the same row, with the logins shown on the left ("11–20") and Previous and Next on the right. It has no page numbers, since FusionAuth doesn't count a user's logins. Its band is as tall and as far above the table as the index pages', but only as wide as the table, and hangs from the rule under the tab's description. Stock has a bordered button group there.
 
 Tables:
 

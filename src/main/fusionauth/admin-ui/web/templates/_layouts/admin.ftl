@@ -43,7 +43,7 @@
 [#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
      them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
      the hash. --]
-[#local version = version + "-1b3e72598b5e"/]
+[#local version = version + "-a35121456916"/]
 <head>
   <title>[@message.print key="page-title"/] | FusionAuth</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">

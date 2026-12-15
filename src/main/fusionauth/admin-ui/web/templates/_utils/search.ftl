@@ -18,6 +18,14 @@
   All text and rows per page may be overriden by user.
     @see messages/package.properties
 --]
+[#-- The quiet links: First, Previous, Next, Last and the rows per page have no shape at rest, and become white buttons
+     while the pointer or the keyboard focus is in the row, the element with the group/pagination class. The outlines
+     are rings, so nothing moves. The scripts show some links by taking away their hidden class, so a link sets its
+     display only when it is not hidden. The pager of the Manage User page's recent logins uses them too. --]
+[#assign quietClass = "group-hover/pagination:bg-white group-hover/pagination:text-slate-700 group-hover/pagination:ring-1 group-hover/pagination:ring-slate-300 group-focus-within/pagination:bg-white group-focus-within/pagination:text-slate-700 group-focus-within/pagination:ring-1 group-focus-within/pagination:ring-slate-300"/]
+[#assign linkClass = "not-[.hidden]:inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition ${quietClass} hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600"/]
+[#assign disabledClass = "pointer-events-none opacity-40"/]
+
 [#-- A band across the card, as stock has, with a rule above and below. The row under the table ends at the bottom
      edge of the card. --]
 [#macro paginationRow]
@@ -44,15 +52,9 @@
 [/#macro]
 
 [#macro paginationControls]
-  [#-- The controls are quiet: at rest only the current page has a shape. First, Previous, Next, Last and the rows per
-       page become white buttons while the pointer or the keyboard focus is in the row. The outlines are rings, so
-       nothing moves. The scripts show some links by taking away their hidden class, so a link sets
-       its display only when it is not hidden. --]
-  [#local quietClass = "group-hover/pagination:bg-white group-hover/pagination:text-slate-700 group-hover/pagination:ring-1 group-hover/pagination:ring-slate-300 group-focus-within/pagination:bg-white group-focus-within/pagination:text-slate-700 group-focus-within/pagination:ring-1 group-focus-within/pagination:ring-slate-300"/]
-  [#local linkClass = "not-[.hidden]:inline-flex size-8 items-center justify-center rounded-md text-slate-500 transition ${quietClass} hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600"/]
+  [#-- The controls are quiet: at rest only the current page has a shape. The other links use the classes at the top. --]
   [#local pageClass = "not-[.hidden]:inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-medium text-slate-500 transition group-hover/pagination:text-slate-700 group-focus-within/pagination:text-slate-700 hover:bg-slate-200 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600"/]
   [#local currentClass = "inline-flex h-8 min-w-8 items-center justify-center rounded-md px-2 text-sm font-semibold bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600/20 ring-inset cursor-default focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-indigo-600"/]
-  [#local disabledClass = "pointer-events-none opacity-40"/]
   [#-- The count is on the left and the page links on the right, followed by the number of rows per page. First,
        Previous, Next and Last are always there, dimmed when they lead nowhere, so the links keep their places from page
        to page. --]

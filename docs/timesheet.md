@@ -23,8 +23,8 @@ All times are in minutes unless the column says seconds.
 | Person | Minutes |
 |--------|---------|
 | Brian  | 306     |
-| Daniel | 138     |
-| Claude | 772     |
+| Daniel | 141     |
+| Claude | 788     |
 
 ## 2026-12-07
 
@@ -211,9 +211,10 @@ All times are in minutes unless the column says seconds.
 | Brian  | Project slide deck                    | 5        | 602        |                | 3       | 291             | 5               |                   |
 | Brian  | Local FusionAuth overlay              | 4        | 178        |                | 1       | 302             | 5               |                   |
 | Brian  | Admin delete deployments              | 2        | 83         |                | 0       | 114             | 2               |                   |
+| Daniel | Admin UI recent logins pager          | 9        | 678        |                | 3       | 956             | 16              |                   |
 | **Brian total** |                              | 36       | 2731       |                | 14      |                 |                 |                   |
-| **Daniel total** |                             | 77       | 17099      |                | 85      |                 |                 |                   |
-| **Claude total** |                             |          |            |                |         | 16072           | 268             |                   |
+| **Daniel total** |                             | 86       | 17777      |                | 89      |                 |                 |                   |
+| **Claude total** |                             |          |            |                |         | 17028           | 284             |                   |
 
 - Brian, Email relay build: Covers the questions on the SES sandbox, the mail filter and SMTPGrid, and the build: the SES tenant and relay login of each new instance, the mail filter, the Postfix and Dovecot image, the relay's manifest, Terraform and deploy script, the local and SES tests, the deploy to production, and the three email templates and the tenant issuer in the kickstart. Counts three go-aheads as messages with no typed characters, because their text matches a button in the app. The session record was shortened when the session was compacted, so Claude's time is low. Claude's time on the commit and landing the branch is not counted.
 - Brian, Email relay fixes: Covers the 503 error when creating an account, traced to a bug in the Latte HTTP library that is already fixed on its main branch, and the forgot password email that did not arrive: the Postfix bounce service that hid the reason SES gave, the relay's IAM policy that the SES sandbox also checks against the recipient, the deploy of the relay, the Terraform apply, and the check that SES delivered the emails. Counts four go-aheads as messages with no typed characters, because their text matches a button in the app. Claude's time on the commit and landing the branch is not counted.
@@ -228,3 +229,4 @@ All times are in minutes unless the column says seconds.
 - Brian, Project slide deck: Covers the PDF slide deck with the goal, the main features, the total time and the before and after dashboard screenshots, the restyled features slide, the shadows that the macOS PDF viewer drew as boxes, the new screenshots on stock and overlay 1.72.0, and removing the last slide. The session record gives short spans for Claude, so Claude's time is low.
 - Brian, Local FusionAuth overlay: Covers running the local FusionAuth from the overlay image on 1.72.0, the walk-through against it with provisioning off, the launch entry that runs the app that way, and the request to commit and land it. Counts the go-ahead to run the walk-through as a message with no typed characters, because its text matches a button in the app. Claude's time on the timesheet, the commit and landing the branch is not counted.
 - Brian, Admin delete deployments: Covers the Delete button on each row of the admin deployments page, the route and controller method that delete the instance and its organization, the tests, and the request to add this row and commit. Claude's time on the timesheet and the commit is not counted.
+- Daniel, Admin UI recent logins pager: Covers the pager on the Manage User page's Recent logins tab restyled to match the quiet pagination of the index pages with the logins shown and Previous and Next, the fix for stock's Previous and Next that never look disabled and let Next load empty pages, the questions on whether the count is exact, the comparison of no band, a table-width band and a card-width band, also at 2x, and matching the band's height and gap to the index pages. Counts three messages sent while Claude was working, and one go-ahead as a message with no typed characters, because its text matches a button in the app. Leaves out a shell command run from the app, which was not a message to Claude. The task came from another session, whose brief is not counted. Claude's time on the timesheet, the commit and landing the branch is not counted.
