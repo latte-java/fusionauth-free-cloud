@@ -9,7 +9,8 @@
 # Usage: collect.sh
 #
 # It builds the stylesheet first, then replaces the overlay with every file under .fusionauth/fusionauth-app/web that
-# differs from the stock file, or that stock does not have. A file changed back to stock leaves the overlay.
+# differs from the stock file, or that stock does not have. A file changed back to stock leaves the overlay. It also
+# writes a hash of the overlay's static files into admin.ftl, so that browsers fetch a changed stylesheet or script.
 #
 # Needs npm, curl and unzip.
 set -euo pipefail
@@ -17,6 +18,7 @@ source "$(dirname "$0")/lib.sh"
 
 build_stylesheet
 collect_into "$TEMP/collected"
+stamp_asset_hash "$TEMP/collected"
 rm -rf "$OVERLAY"
 mv "$TEMP/collected" "$OVERLAY"
 

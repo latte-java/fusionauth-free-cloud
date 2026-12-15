@@ -40,7 +40,7 @@
             [@properties.row nameKey="runtimeMode" value=message.inline("RuntimeMode." + productInformation.runtimeMode)/]
         [/@properties.table]
 
-        [@controls.tabsPanel id="nodes-tabs" keys=productInformation.nodes?map(node -> "${message.inline('node')} ${productInformation.nodes?seq_index_of(node)}") no_translate=true; key, idx]
+        [@controls.tabsPanel id="nodes-tabs" keys=productInformation.nodes?map(node -> "${message.inline('node')} ${productInformation.nodes?seq_index_of(node) + 1}") no_translate=true; key, idx]
           [#assign node = productInformation.nodes[idx] /]
 
           [@properties.table]

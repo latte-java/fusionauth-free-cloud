@@ -14,8 +14,10 @@ These files under `web` are not FusionAuth's:
 |---------------------------------------------|--------------------------------------------------------|
 | `static/fonts/Inter-*.woff2`                | The Inter Project Authors, SIL Open Font License 1.1   |
 | `static/images/rotating-pattern.svg`        | This project                                           |
+| `static/js/ui/ChartTheme.js`                | This project                                           |
 | `static/js/ui/CopyId.js`                    | This project                                           |
 | `static/js/ui/RowLink.js`                   | This project                                           |
+| `static/js/ui/SlideOpen.js`                 | This project                                           |
 
 `static/css/entrypoints/fusionauth-admin.css` is built from FusionAuth's stylesheet and `src/main/tailwind/admin.css`.
 
@@ -24,6 +26,7 @@ These files under `web` are not FusionAuth's:
 | File          | What it is                                                                    |
 |---------------|-------------------------------------------------------------------------------|
 | `web`         | The overlay. `collect.sh` writes it, so do not edit it by hand                 |
+| `CHANGES.md`  | What the overlay changes and why, with FusionAuth's bugs listed first          |
 | `VERSION`     | The FusionAuth version the overlay is made for                                |
 | `Dockerfile`  | The image: stock FusionAuth of `VERSION`, with `web` copied over it           |
 | `setup.sh`    | Fills `.fusionauth` with stock FusionAuth plus the overlay                    |

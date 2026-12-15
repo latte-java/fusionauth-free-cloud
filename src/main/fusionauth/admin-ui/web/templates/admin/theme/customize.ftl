@@ -319,7 +319,7 @@
                     <ul class="template-list">
                       [#list templates?keys as template]
                         <li class="template-list-item">
-                          <a href="#" class="template-link pr-2 pl-6 group flex gap-x-3 rounded px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 hover:text-indigo-500 " data-template="${template}">
+                          <a href="#" class="template-link pr-2 pl-6 group flex gap-x-3 rounded px-2 py-1 text-sm font-semibold text-slate-700 hover:bg-slate-100 hover:text-indigo-500 " data-template="${template}">
                             [@message.print 'theme.templates.' + template/]
                           </a>
                         </li>

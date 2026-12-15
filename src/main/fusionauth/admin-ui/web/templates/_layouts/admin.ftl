@@ -40,6 +40,10 @@
 [/#macro]
 
 [#macro head]
+[#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
+     them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
+     the hash. --]
+[#local version = version + "-bf52477d58a1"/]
 <head>
   <title>[@message.print key="page-title"/] | FusionAuth</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
@@ -172,6 +176,7 @@
   <script src="${request.contextPath}/js/ui/ExpandableTable.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Listing.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/RowLink.js?version=${version}"></script>
+  <script src="${request.contextPath}/js/ui/SlideOpen.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Main.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Spoiler.js?version=${version}"></script>
 
@@ -179,6 +184,7 @@
   <script src="${request.contextPath}/js/admin/AdminMultipleSelect.js?version=${version}"></script>
 
   <script src="${request.contextPath}/js/entrypoints/admin/main.js?version=${version}" type="module"></script>
+  <script src="${request.contextPath}/js/ui/ChartTheme.js?version=${version}" type="module"></script>
 
   [#nested/]
 </head>
@@ -458,18 +464,19 @@
   [@slideDrawer key="advanced" sliderTarget="advanced-search-controls" toggle=(searchEngineType == 'elasticsearch')/]
 [/#macro]
 
-[#macro pageHeader titleKey="page-title" description="" descKey="" tooltipKey="" includeAdd=false includeBack=false includeCancel=false includeSave=false includeDelete=false nestedFirst=false addURI="add" backURI="" cancelURI="" deleteURI="" saveColor="blue" saveKey="save" saveIcon="save" breadcrumbs={}]
+[#macro pageHeader titleKey="page-title" description="" descKey="" descHref="" tooltipKey="" includeAdd=false includeBack=false includeCancel=false includeSave=false includeDelete=false nestedFirst=false addURI="add" backURI="" cancelURI="" deleteURI="" saveColor="blue" saveKey="save" saveIcon="save" breadcrumbs={}]
   <div class="z-40 top-14 flex flex-col gap-y-4 px-4 sm:px-6 lg:px-8">
     [@button.breadcrumbs breadcrumbs /]
     <header class="flex flex-col lg:flex-row gap-3">
       <div class="flex flex-col grow">
         <h1 class="text-[1.75rem] leading-[1.15] font-semibold tracking-[-0.02em] text-slate-900"><span class="inline-flex items-center gap-2 w-fit">[@message.print key=titleKey/][#if tooltipKey?has_content][@wrappers.tooltipIcon id="${tooltipKey?replace('[^a-zA-Z0-9-]', '-', 'r')}-page-tooltip" tooltipKey=tooltipKey wide=true anchor="bottom"/][/#if]</span></h1>
         [#if (descKey!"")?has_content]
-          <p class="max-w-4xl text-[0.9375rem] leading-[1.6] text-slate-600 font-normal pt-2 [&_strong]:font-semibold [&_strong]:text-slate-900">
+          <p class="max-w-4xl min-h-14 text-[0.9375rem] leading-[1.6] text-slate-600 font-normal pt-2 [&_strong]:font-semibold [&_strong]:text-slate-900">
             [@message.print key=descKey/]
+            [#if descHref?has_content][@button.inlineLink href=descHref target="_blank"][@message.print key="learn-more"/][/@button.inlineLink][/#if]
           </p>
         [#elseif (description!"")?has_content]
-          <p class="max-w-4xl text-[0.9375rem] leading-[1.6] text-slate-600 font-normal pt-2 [&_strong]:font-semibold [&_strong]:text-slate-900">
+          <p class="max-w-4xl min-h-14 text-[0.9375rem] leading-[1.6] text-slate-600 font-normal pt-2 [&_strong]:font-semibold [&_strong]:text-slate-900">
             ${description}
           </p>
         [/#if]
@@ -596,18 +603,18 @@
 
 [#function leafNodeStyle isActive]
   [#if isActive]
-    [#return 'group flex items-center gap-x-3 rounded-r-full bg-slate-200 py-1.5 pl-6 pr-4 text-sm/6 font-medium text-slate-900'/]
+    [#return 'group flex items-center gap-x-3 rounded-r-full bg-slate-200 py-2 pl-6 pr-4 text-sm/6 font-medium text-slate-900'/]
   [#else]
-    [#return 'group flex items-center gap-x-3 rounded-r-full py-1.5 pl-6 pr-4 text-sm/6 font-normal text-slate-700 hover:bg-slate-200 hover:text-slate-900'/]
+    [#return 'group flex items-center gap-x-3 rounded-r-full py-2 pl-6 pr-4 text-sm/6 font-normal text-slate-700 hover:bg-slate-200 hover:text-slate-900'/]
   [/#if]
 [/#function]
 
 [#-- The links inside a folder of the sidebar. --]
 [#function subNodeStyle isActive]
   [#if isActive]
-    [#return 'block rounded-r-full bg-slate-200 py-1 pl-4 pr-2 text-sm/6 font-medium text-slate-900'/]
+    [#return 'block rounded-r-full bg-slate-200 py-1.5 pl-4 pr-2 text-sm/6 font-medium text-slate-900'/]
   [#else]
-    [#return 'block rounded-r-full py-1 pl-4 pr-2 text-sm/6 font-normal text-slate-700 hover:bg-slate-200 hover:text-slate-900'/]
+    [#return 'block rounded-r-full py-1.5 pl-4 pr-2 text-sm/6 font-normal text-slate-700 hover:bg-slate-200 hover:text-slate-900'/]
   [/#if]
 [/#function]
 
@@ -616,7 +623,7 @@
   <nav class="flex flex-1 flex-col">
     <ul role="list" class="treeview flex flex-1 flex-col gap-y-7 [#if showAnnouncement!false]announcement-active[/#if]">
       <li>
-        <ul role="list" class="-ml-6 mr-2 space-y-1.5">
+        <ul role="list" class="-ml-6 mr-2 space-y-1">
 
           [#-- First time setup --]
           [#if !instance.firstTimeSetup.complete]
@@ -769,7 +776,7 @@
 
       <li class="lg:hidden">
           <a href="/admin/logout"
-             class="group -ml-6 mr-2 flex items-center gap-x-3 rounded-r-full py-1.5 pl-6 pr-4 text-sm/6 text-slate-700 hover:bg-slate-200 hover:text-slate-900">
+             class="group -ml-6 mr-2 flex items-center gap-x-3 rounded-r-full py-2 pl-6 pr-4 text-sm/6 text-slate-700 hover:bg-slate-200 hover:text-slate-900">
               <div class="group text-slate-500">
                 [@helpers.icon fileName="sidebar-navigation" path="/assets/icons/" sprite="logout"/]
               </div>
@@ -780,7 +787,7 @@
   </nav>
 
   [#-- Footer Copyright and version --]
-  <div class="flex items-center gap-x-4 py-3 text-sm/6 border-t-1 border-slate-200 -mx-3 px-3 bottom-0 text-center">
+  <div class="flex items-center gap-x-4 py-3 text-sm/6 border-t-1 border-slate-200 -mx-6 px-6 bottom-0 text-center">
     <div class="flex-auto">
       <div class="items-baseline justify-between gap-x-4">
         <p class="text-sm/6 text-slate-500">&copy; FusionAuth <span class="footer-copyright-year">${.now?string["yyyy"]}</span></p>

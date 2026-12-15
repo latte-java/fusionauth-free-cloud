@@ -394,7 +394,7 @@ ${helpers.hashToAttributes(attributes)}><i class="fa fa-${icon}"></i></a>
                 d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z" fill-rule="evenodd"/>
       </svg>
     </button>
-    <el-menu anchor="bottom end" class="w-56 origin-top-right divide-y font-medium text-left divide-slate-100 rounded-md bg-white shadow-lg outline-1 outline-black/5 transition transition-discrete [--anchor-gap:--spacing(2)] data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in" popover>
+    <el-menu anchor="bottom end" class="w-56 origin-top-right divide-y font-medium text-left text-slate-700 divide-slate-100 rounded-md bg-white shadow-lg outline-1 outline-black/5 transition transition-discrete [--anchor-gap:--spacing(2)] data-closed:scale-95 data-closed:transform data-closed:opacity-0 data-enter:duration-100 data-enter:ease-out data-leave:duration-75 data-leave:ease-in" popover>
       [#nested/]
     </el-menu>
   </el-dropdown>

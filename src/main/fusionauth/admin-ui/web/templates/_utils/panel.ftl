@@ -53,10 +53,8 @@
   <div class="px-4 sm:px-6 lg:px-8 content-container">
     [@totalItems displayTotal displayTotalItemsKey/]
     [@card accent=accent bgClass=bgClass padding=padding]
-      <div id="wait-overlay" class="hidden ${'group-has-[#prime-in-progress-overlay]/body:block'?j_string} size-full absolute inset-0 min-h-60 z-50 bg-slate-900/30 justify-center">
-        <div class="relative h-10 top-1/4 mx-auto w-40">
-          <img src="/images/bouncing-balls.gif"  alt=""/>
-        </div>
+      <div id="wait-overlay" class="hidden ${'group-has-[#prime-in-progress-overlay]/body:block'?j_string} absolute inset-0 z-50">
+        <div class="fa-progress absolute inset-x-0 top-0 h-[3px]"></div>
       </div>
       [#nested/]
     [/@card]

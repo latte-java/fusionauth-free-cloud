@@ -78,7 +78,7 @@
                 [/@form.tableRow]
               [#else]
                 [@form.tableRow]
-                  [@form.dataCell cssClasses="" ]<div class="py-4">[@message.print key="no-results"/]</div>[/@form.dataCell]
+                  [@form.dataCell cssClasses="" colspan=7][@message.print key="no-results"/][/@form.dataCell]
                 [/@form.tableRow]
               [/#list]
             [/@form.tableBody]

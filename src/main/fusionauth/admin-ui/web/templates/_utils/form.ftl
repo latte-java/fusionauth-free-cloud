@@ -93,35 +93,48 @@
   [#-- @ftlvariable name="clearHref" type="java.lang.String" --]
   [#-- @ftlvariable name="advancedControls" type="boolean" --]
 
-  [#-- The field and its buttons share a row. The advanced controls open under it. --]
-  <div>
-    [@control.form id=id action=actionPath method=method searchResults=searchResults]
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div class="min-w-0 grow">
-          [@searchInput
-            name="${searchName}"
-            labelKey="${searchLabelKey?has_content?then(searchLabelKey, 'empty')}"
-            autocapitalize="none" autocomplete="on" autocorrect="off" spellcheck="false" autofocus="off"
-            placeholder="${message.inline(searchPlaceHolderKey)}" /]
-        </div>
-        <div class="flex shrink-0 gap-2 [&>*]:min-h-10">
-          [@button.buttonWithText textKey="search" type="submit"/]
-          [#if clearHref?has_content]
-            [@button.linkWithText href=clearHref textKey="reset" style="secondary"/]
-          [#else]
-            [@button.linkWithText name="reset" href="#" type="button" id="clear-search" style="secondary" textKey="reset"/]
+  [#-- One row that is the same on every index page: the field, with its buttons inside it on the right. The clear
+       button shows once the field holds text, and the toggle of the advanced controls shows on the pages that have
+       them, which open under the row. The scripts find the clear button by name="reset" and the toggle by
+       data-expand-open, whose first div is the chevron they turn. The results come after a gap. --]
+  [#local iconButton = "flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
+  <div class="mb-4">
+    [@control.form id=id action=actionPath method=method searchResults=searchResults class="[&:has(.slide-open.open)_[data-expand-open]>div]:rotate-180"]
+      <div class="group/search relative [&_input[type=text]]:pl-3 ${advancedControls?then('[&_input[type=text]]:pr-46', '[&_input[type=text]]:pr-18')}">
+        [@control.text
+          name="${searchName}"
+          labelKey="${searchLabelKey?has_content?then(searchLabelKey, 'empty')}"
+          autocapitalize="none" autocomplete="on" autocorrect="off" spellcheck="false" autofocus="off"
+          placeholder="${message.inline(searchPlaceHolderKey)}" /]
+        <div class="absolute inset-y-0 right-0 flex items-center gap-0.5 pr-1.5">
+          <a href="${clearHref?has_content?then(clearHref, '#')}" name="reset" [#if !clearHref?has_content]id="clear-search" type="button"[/#if] class="${iconButton} group-has-[input:placeholder-shown]/search:hidden" title="[@message.print key="reset"/]" aria-label="[@message.print key="reset"/]">
+            <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#x-mark"></use></svg>
+          </a>
+          [#if advancedControls]
+            <span aria-hidden="true" class="mx-1 h-5 w-px bg-slate-200"></span>
+            <a href="#" class="flex items-center gap-x-1 rounded-md py-1.5 pr-1 pl-2 text-sm font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 [#if searchEngineType == 'elasticsearch']slide-open-toggle[/#if]" data-expand-open="advanced-search-controls" aria-controls="advanced-search-controls">
+              <span>[@message.print key="advanced"/]</span>
+              <div class="transition-all ease-in-out duration-300">
+                <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#chevron-down"></use></svg>
+              </div>
+            </a>
+            <span aria-hidden="true" class="mx-1 h-5 w-px bg-slate-200"></span>
           [/#if]
+          <button type="submit" class="${iconButton}" title="[@message.print key="search"/]" aria-label="[@message.print key="search"/]">
+            <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><use href="/assets/icons/heroicons-mini.svg#magnifying-glass"></use></svg>
+          </button>
         </div>
       </div>
 
       [#if advancedControls]
-
-        [@layout.slideDrawer key="advanced" sliderTarget="advanced-search-controls" toggle=(searchEngineType == 'elasticsearch')]
-          <div class="flex flex-col gap-y-4 gap-x-3 mt-4">
-            [#nested "advancedControls" /]
+        [#-- admin.css animates the drawer's height. See .fa-drawer there. --]
+        <div id="advanced-search-controls" class="fa-drawer slide-open max-h-0 transition-all duration-[500ms] ease-in-out">
+          <div>
+            <div class="flex flex-col gap-y-4 gap-x-3 pt-4">
+              [#nested "advancedControls" /]
+            </div>
           </div>
-        [/@layout.slideDrawer]
-
+        </div>
       [/#if]
 
       <div>
@@ -145,12 +158,13 @@
   [/#if]
 
   [#if _v == 'primary']
-    [#assign leftBtnClass = "inline-flex items-center justify-center gap-x-1.5 rounded-l-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white ring-1 ring-indigo-600 ring-inset hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-500 focus:z-10"]
-    [#assign rightBtnClass = "inline-flex items-center rounded-r-md bg-indigo-600 px-2 py-2 text-slate-200 border-y-1 border-r-1 border-indigo-600 ring-inset hover:bg-indigo-700 focus:z-10"]
+    [#-- Both halves are as tall as every other button: no border adds to their height. --]
+    [#assign leftBtnClass = "inline-flex items-center justify-center gap-x-1.5 whitespace-nowrap rounded-l-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white ring-1 ring-indigo-600 ring-inset hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-indigo-500 focus:z-10"]
+    [#assign rightBtnClass = "inline-flex items-center rounded-r-md bg-indigo-600 px-2 py-2 text-slate-200 shadow-[inset_1px_0_0_var(--color-indigo-500)] hover:bg-indigo-700 focus:z-10"]
     [#assign caretColor = "text-white"]
   [#else]
-    [#assign leftBtnClass = "inline-flex items-center justify-center gap-x-1.5 rounded-l-md bg-white px-3 py-2 text-sm font-medium text-slate-700 inset-ring-1 inset-ring-slate-300 hover:bg-slate-100 focus:z-10 border-r-0"]
-    [#assign rightBtnClass = "inline-flex items-center border-slate-300 border-y-1 border-r-1 rounded-r-md bg-white px-2 py-2 text-slate-400 hover:bg-slate-100 focus:z-10"]
+    [#assign leftBtnClass = "inline-flex items-center justify-center gap-x-1.5 whitespace-nowrap rounded-l-md bg-white px-3 py-2 text-sm font-medium text-slate-700 inset-ring-1 inset-ring-slate-300 hover:bg-slate-100 focus:z-10"]
+    [#assign rightBtnClass = "-ml-px inline-flex items-center rounded-r-md bg-white px-2 py-2 text-slate-400 inset-ring-1 inset-ring-slate-300 hover:bg-slate-100 focus:z-10"]
     [#assign caretColor = "text-slate-400"]
   [/#if]
 
@@ -297,6 +311,8 @@
   [#-- @ftlvariable name="containerClasses" type="java.lang.String" --]
   [#-- @ftlvariable name="tableClasses" type="java.lang.String" --]
 
+  [#-- A pagination row above the table, and one under it when there is more than one page, as stock has. An empty
+       list keeps the top row, so its table sits where a full one does. --]
   [#if includePagination]
     [@search.paginationRow/]
   [/#if]

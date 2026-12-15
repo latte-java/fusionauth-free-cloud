@@ -25,13 +25,9 @@
   [/@layout.head]
   [@layout.body]
     <div id="entity-search-container">
-    [@layout.pageHeader includeAdd=true titleKey="page-title" breadcrumbs={"": "entity-management", "/admin/entity/": "entities"} tooltipKey="{tooltip}page-entities"/]
+    [@layout.pageHeader descKey="{description}page-entity-index" descHref="https://fusionauth.io/docs/concepts/types/entity-management" includeAdd=true titleKey="page-title" breadcrumbs={"": "entity-management", "/admin/entity/": "entities"} tooltipKey="{tooltip}page-entities"/]
       [@layout.main]
         [@panel.contentContainer]
-        <div class="mb-6"><p class="max-w-4xl text-[0.9375rem] leading-[1.6] text-slate-600 font-normal">
-          [@message.print key="{description}page-entity-index"/]
-          [@button.inlineLink href="https://fusionauth.io/docs/concepts/types/entity-management" target="_blank"][@message.print key="learn-more"/][/@button.inlineLink]
-        </p></div>
           [@form.searchForm id="entity-search-form" actionPath="${request.contextPath}/ajax/entity/search" method="GET"
               searchResults="advanced-search-results" searchName="s.queryString" searchPlaceHolderKey="{placeholder}queryString"
               advancedControls=(searchEngineType == "elasticsearch"); section]

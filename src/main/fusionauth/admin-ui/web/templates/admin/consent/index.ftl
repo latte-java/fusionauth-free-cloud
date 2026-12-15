@@ -31,7 +31,7 @@
           [/#if]
         [/@form.searchForm]
 
-          <div id="consent-content" class="mt-4">
+          <div id="consent-content">
           [@form.paginatedTable]
             <thead><tr>
               [@form.sortableHeader property="name" messageKey="name"/]

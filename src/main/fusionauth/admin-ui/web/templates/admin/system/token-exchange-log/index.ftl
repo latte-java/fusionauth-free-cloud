@@ -62,11 +62,12 @@
           [@form.paginatedTable id="token-exchange-log-table" dataType="token-exchange-log" includePagination=true tableClasses=""]
             <thead>
               <tr>
-                [@form.actionHeader cssClasses="w-8"]<span class="sr-only">[@message.print key="toggle-details"/]</span>[/@form.actionHeader]
+                [#-- The toggle is the row's action, so it is the last column, as the action is on every other listing. --]
                 [@form.plainHeader key="tenant"/]
                 [@form.sortableHeader property="insertInstant" messageKey="insertInstant"/]
                 [@form.plainHeader key="outcome"/]
                 [@form.plainHeader key="exchangerClientId"/]
+                [@form.actionHeader]<span class="sr-only">[@message.print key="toggle-details"/]</span>[/@form.actionHeader]
               </tr>
             </thead>
             [@form.tableBody]
@@ -75,11 +76,11 @@
                 [#assign idPrefix = "token-exchange-log-${log?index}"/]
                 [@form.tableRow]
                   [#-- The four data columns share the width evenly, which keeps them together instead of spreading the short ones across the table. --]
-                  [@form.dataCell cssClasses="w-8"][@controls.disclosureButton detailId=detailId/][/@form.dataCell]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap" content=helpers.tenantName(log.tenantId)/]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[#t/][/@form.dataCell]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"][@outcomeBadge log=log id="${idPrefix}-outcome"/][/@form.dataCell]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"]${properties.display(log, "exchangerClientId")}[/@form.dataCell]
+                  [@form.actionCell][@controls.disclosureButton detailId=detailId/][/@form.actionCell]
                 [/@form.tableRow]
                 [@controls.disclosureRow detailId=detailId colspan=5]
                   <div class="space-y-6">
@@ -143,7 +144,7 @@
                 [/@controls.disclosureRow]
               [#else]
                 [@form.tableRow]
-                  [@form.dataCell cssClasses="" colspan=5]<div class="py-4">[@message.print key="no-results"/]</div>[/@form.dataCell]
+                  [@form.dataCell cssClasses="" colspan=5][@message.print key="no-results"/][/@form.dataCell]
                 [/@form.tableRow]
               [/#list]
             [/@form.tableBody]

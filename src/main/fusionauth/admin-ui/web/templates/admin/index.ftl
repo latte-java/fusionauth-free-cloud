@@ -82,15 +82,18 @@
       </div>
     [/#if]
 
+    [#-- The figures, on the brand background like the top of the account home page. During first time setup, whose
+         panel above is on the brand background, they stay on white. --]
+    [#assign onBrand = firstTimeSetup.complete/]
     <div class="px-4 sm:px-6 lg:px-8 content-container">
-      <div class="my-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        [@macros.reportCard value=totalsReport.count titleKey="total-users" includeChange=false color="green" changeValue=totalsReport.change increase=totalsReport.increase
+      <div class="my-6 grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4 [#if onBrand]bg-brand max-md:[--brand-pattern:none] bg-position-[right_-16rem_top_-22rem,0_0,0_0] bg-size-[44rem_auto,auto,auto] rounded p-6 shadow-panel lg:p-8[/#if]">
+        [@macros.reportCard value=totalsReport.count titleKey="total-users" includeChange=false onBrand=onBrand color="green" changeValue=totalsReport.change increase=totalsReport.increase
             iconPath="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z"/]
-        [@macros.reportCard value=loginReport.count titleKey="logins-today" includeChange=true color="green" changeValue=loginReport.change increase=loginReport.increase
+        [@macros.reportCard value=loginReport.count titleKey="logins-today" includeChange=true onBrand=onBrand color="green" changeValue=loginReport.change increase=loginReport.increase
             iconPath="M8.25 9V5.25A2.25 2.25 0 0 1 10.5 3h6a2.25 2.25 0 0 1 2.25 2.25v13.5A2.25 2.25 0 0 1 16.5 21h-6a2.25 2.25 0 0 1-2.25-2.25V15M12 9l3 3m0 0-3 3m3-3H2.25"/]
-        [@macros.reportCard value=registrationReport.count titleKey="registrations-today" includeChange=true color="green" changeValue=registrationReport.change increase=registrationReport.increase
+        [@macros.reportCard value=registrationReport.count titleKey="registrations-today" includeChange=true onBrand=onBrand color="green" changeValue=registrationReport.change increase=registrationReport.increase
             iconPath="M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0ZM3 19.235v-.11a6.375 6.375 0 0 1 12.75 0v.109A12.318 12.318 0 0 1 9.374 21c-2.331 0-4.512-.645-6.374-1.766Z"/]
-        [@macros.reportCard value=dailyActiveUserReport.count titleKey="daily-active-users" includeChange=true color="green" changeValue=dailyActiveUserReport.change increase=dailyActiveUserReport.increase
+        [@macros.reportCard value=dailyActiveUserReport.count titleKey="daily-active-users" includeChange=true onBrand=onBrand color="green" changeValue=dailyActiveUserReport.change increase=dailyActiveUserReport.increase
             iconPath="m3.75 13.5 10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75Z"/]
       </div>
     </div>
@@ -136,7 +139,7 @@
                   [#if reactorStatus.threatDetection == "ACTIVE"]
                     [@form.dataCell hideOnMobile=true]${properties.display(login, "location.displayString")}[/@form.dataCell]
                   [/#if]
-                  [@form.dataCell hideOnMobile=true cssClasses="font-mono text-[0.8125rem]"] ${properties.display(login, "ipAddress")} [/@form.dataCell]
+                  [@form.dataCell hideOnMobile=true] ${properties.display(login, "ipAddress")} [/@form.dataCell]
                 [/@form.tableRow]
               [/#list]
             [/@form.tableBody]

@@ -84,7 +84,7 @@
           </div>
         </div>
         <div class="ml-4">
-            <div class=" text-slate-700">${properties.display(user, 'name')}</div>
+            <div class=" text-slate-900">${properties.display(user, 'name')}</div>
         </div>
         [#if !user.active]<div class="ml-2">[@helpers.badge label="${message.inline('locked')}" type="failed"/]</div>[/#if]
     </div>

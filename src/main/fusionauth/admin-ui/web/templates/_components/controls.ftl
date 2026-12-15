@@ -152,7 +152,7 @@
   </div>
 [/#macro]
 
-[#macro checkboxGroup id="" label="" labelKey="" includeFor=true disabled=false textSize='xs' tooltip='' tooltipKey='' required=false class=""]
+[#macro checkboxGroup id="" label="" labelKey="" includeFor=true disabled=false textSize='sm' tooltip='' tooltipKey='' required=false class=""]
   [#-- @ftlvariable name="id" type="java.lang.String" --]
   [#-- @ftlvariable name="label" type="java.lang.String" --]
   [#-- @ftlvariable name="labelKey" type="java.lang.String" --]

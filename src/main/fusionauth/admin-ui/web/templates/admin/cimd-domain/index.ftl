@@ -32,7 +32,7 @@
 
         [/@form.searchForm]
 
-        <div id="cimd-domain-content" class="mt-4">
+        <div id="cimd-domain-content">
           [@cimdDomainMacros.cimdDomainsTable/]
         </div>
 

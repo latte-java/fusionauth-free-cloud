@@ -17,23 +17,14 @@
     [@layout.pageHeader descKey="{description}page-email-template-index" includeAdd=true  breadcrumbs={"": "customizations", "/admin/email/template/": "email-templates"} tooltipKey="{tooltip}page-email-templates"/]
     [@layout.main]
       [@panel.contentContainer]
-        [@control.form id="email-template-form" action="${request.contextPath}/admin/email/template/" method="GET" class="flex flex-col" searchResults="email-template-content"]
-          [@control.hidden name="s.numberOfResults"/]
-          [@control.hidden name="s.startRow" value="0"/]
-
-          <div class="mb-4">
-            [@form.searchInput name="s.name" autocapitalize="none" autocomplete="on" autocorrect="off" spellcheck="false" autofocus="autofocus"  placeholder="${function.message('{placeholder}s.name')}" /]
-          </div>
-
-          <div class="flex flex-row gap-x-2">
-            <div>
-              [@button.buttonWithText textKey="search" type="submit"/]
-            </div>
-            <div class="self-center text-indigo-500">
-              [@button.linkWithText href="${request.contextPath}/admin/email/template/?clear=true" name="reset" textKey="reset" style="secondary"/]
-            </div>
-          </div>
-        [/@control.form]
+        [@form.searchForm id="email-template-form" actionPath="${request.contextPath}/admin/email/template/" method="GET" searchName="s.name"
+               searchPlaceHolderKey="{placeholder}s.name" searchResults="email-template-content"
+               clearHref="${request.contextPath}/admin/email/template/?clear=true"; section]
+          [#if section == "controls"]
+            [@control.hidden name="s.numberOfResults"/]
+            [@control.hidden name="s.startRow" value="0"/]
+          [/#if]
+        [/@form.searchForm]
 
         <div id="email-template-content">
           [@search.paginationRow/]

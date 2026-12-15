@@ -24,7 +24,7 @@
   <td class="py-3 pr-3 pl-0 align-top @xs:min-w-24 @lg:min-w-56">
     [@propertyLabel key=nameKey /]
   </td>
-  <td class="${classes} p-3 w-full" id="${localId}">
+  <td class="${classes} p-3 w-full align-top" id="${localId}">
     [@propertyValue]
       [#if value?has_content]
         [#if copyable]
@@ -354,7 +354,7 @@
 [/#macro]
 
 [#macro renderedPre key="" classes=""]
-  <div class="border border-slate-200 rounded my-3 max-w-full overflow-x-hidden overflow-y-scroll ${classes}">
+  <div class="border border-slate-200 rounded bg-slate-50 mb-3 max-w-full overflow-x-hidden overflow-y-scroll ${classes}">
     <pre class="preview text-xs text-slate-700 font-medium w-full p-3 m-0 whitespace-pre-wrap break-all">
       [#if key?has_content]
         [@message.print key /]

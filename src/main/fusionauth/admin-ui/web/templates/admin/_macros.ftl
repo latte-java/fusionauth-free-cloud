@@ -133,12 +133,19 @@
   [/#if]
 [/#macro]
 
-[#macro reportCard value titleKey includeChange color changeValue="" increase=true icon="" iconPath="" iconSize="small"]
+[#macro reportCard value titleKey includeChange color changeValue="" increase=true icon="" iconPath="" iconSize="small" onBrand=false]
   [#-- A figure on a card that matches compactCard in integration/_macros.ftl: the icon box, the title, then the
        figure. color only tints the icon: gray, green, red or orange. iconPath is the path of a 24 by 24 outline icon.
        iconSize is "small", for a small icon at the top right on the row of the title, or "large", for the icon box
-       above the title. --]
-  [#if color == "red"]
+       above the title. onBrand is for a card on the dark brand background. --]
+  [#local cardClass = onBrand?then("border-white/12 bg-white/6 backdrop-blur-sm", "border-gray-200 bg-white")/]
+  [#local titleClass = onBrand?then("text-slate-300", "text-slate-700")/]
+  [#local figureClass = onBrand?then("text-white", "text-slate-900")/]
+  [#local upClass = onBrand?then("bg-teal-400/15 text-teal-200", "bg-teal-100 text-teal-700")/]
+  [#local downClass = onBrand?then("bg-red-400/15 text-red-200", "bg-red-50 text-red-700")/]
+  [#if onBrand]
+    [#local chipClass = "bg-white/10 text-highlight"/]
+  [#elseif color == "red"]
     [#local chipClass = "bg-red-50 text-red-600"/]
   [#elseif color == "orange"]
     [#local chipClass = "bg-orange-500/10 text-orange-600"/]
@@ -148,10 +155,10 @@
     [#local chipClass = "bg-sky-100 text-indigo-600"/]
   [/#if]
 
-  <div class="relative flex w-full flex-col rounded-lg border border-gray-200 bg-white p-6 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
+  <div class="relative flex w-full flex-col rounded-lg border ${cardClass} p-6 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
     [#if iconSize == "small"]
       <div class="mb-2 flex items-start justify-between gap-3">
-        <h3 class="pt-1 text-base font-medium text-slate-700">[@message.print key=titleKey/]</h3>
+        <h3 class="pt-1 text-base font-medium ${titleClass}">[@message.print key=titleKey/]</h3>
         [#if iconPath?has_content]
           <span class="flex size-9 shrink-0 items-center justify-center rounded ${chipClass}">
             <svg aria-hidden="true" class="size-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="${iconPath}" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -168,23 +175,23 @@
       [#elseif icon?has_content]
         <div class="mb-4 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ${chipClass}">[@helpers.icon fileName=icon size=6 w=24 h=24/]</div>
       [/#if]
-      <h3 class="mb-2 text-base font-medium text-slate-700">[@message.print key=titleKey/]</h3>
+      <h3 class="mb-2 text-base font-medium ${titleClass}">[@message.print key=titleKey/]</h3>
     [/#if]
 
-    <p id="${titleKey}-count" class="text-[2rem] font-semibold leading-none tracking-[-0.02em] text-slate-900">${value}</p>
+    <p id="${titleKey}-count" class="text-[2rem] font-semibold leading-none tracking-[-0.02em] ${figureClass}">${value}</p>
 
     [#-- The change from the day before. A tile without one keeps the line, so the four tiles are the same height. --]
     <div class="mt-3 flex h-5 items-center gap-1.5 text-sm">
       [#if includeChange]
         [#if changeValue?has_content]
           [#if increase]
-            <span class="inline-flex items-center gap-1 rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-700">
-              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" class="stroke-teal-700"><path fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 10V2M2 6l4-4 4 4"/></svg>
+            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${upClass}">
+              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" class="stroke-current"><path fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 10V2M2 6l4-4 4 4"/></svg>
               ${changeValue}%
             </span>
           [#else]
-            <span class="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
-              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" class="stroke-red-700"><path fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 2v8M2 6l4 4 4-4"/></svg>
+            <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold ${downClass}">
+              <svg aria-hidden="true" width="10" height="10" viewBox="0 0 12 12" class="stroke-current"><path fill="none" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" d="M6 2v8M2 6l4 4 4-4"/></svg>
               ${changeValue}%
             </span>
           [/#if]

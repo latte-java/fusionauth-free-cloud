@@ -195,13 +195,13 @@
           <fa-tooltip popover id="${attributes['id']}-tooltip" anchor="top">
             <div class="tooltip-arrow-top hidden w-0 h-0 border-l-[10px] border-r-[10px] border-b-[9px] border-l-transparent border-r-transparent border-b-slate-800 mx-auto -mb-px" ></div>
             [#if attributes['wideTooltip']??]
-            <div class="bg-slate-800 py-2 px-3 rounded max-w-md">
+            <div class="bg-slate-800 py-2 px-3 rounded max-w-xs">
             [#else]
             <div class="bg-slate-800 py-2 px-3 rounded max-w-48">
             [/#if]
               [#-- TO DO LATER: We have html in the messages for tooltips (thanks, Obama), no we need the no_esc, which is not particularly safe. --]
               [#noautoesc]
-              <p class="text-white text-xs font-normal text-center tooltip-text">[#if attributes['wideTooltip']??]${attributes['wideTooltip']!''}[#elseif attributes['tooltip']??]${attributes['tooltip']!''}[/#if]</p>
+              <p class="text-white text-xs font-normal text-left tooltip-text">[#if attributes['wideTooltip']??]${attributes['wideTooltip']!''}[#elseif attributes['tooltip']??]${attributes['tooltip']!''}[/#if]</p>
               [/#noautoesc]
             </div>
             <div class="tooltip-arrow-bottom w-0 h-0 border-l-[10px] border-r-[10px] border-t-[9px] border-l-transparent border-r-transparent border-t-slate-800 mx-auto -mt-px" ></div>

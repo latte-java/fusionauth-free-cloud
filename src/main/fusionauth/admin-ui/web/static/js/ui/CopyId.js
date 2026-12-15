@@ -79,6 +79,39 @@
     }
   });
 
+  // FusionAuth's script shows a copy only by turning the icon into a check. Say "Copied" to screen readers as well, when
+  // the check appears. This covers every copy icon, not only those in tables.
+  var status = null;
+  document.addEventListener('click', function(event) {
+    var button = event.target.closest ? event.target.closest('[data-widget="copy-button"]') : null;
+    if (button === null) {
+      return;
+    }
+
+    var observer = new MutationObserver(function() {
+      if (!button.classList.contains('fa-check')) {
+        return;
+      }
+
+      observer.disconnect();
+      if (status === null) {
+        status = document.createElement('span');
+        status.className = 'sr-only';
+        status.setAttribute('role', 'status');
+        document.body.appendChild(status);
+      }
+
+      status.textContent = button.getAttribute('data-tooltip-value') || '';
+      setTimeout(function() {
+        status.textContent = '';
+      }, 1000);
+    });
+    observer.observe(button, {attributes: true, attributeFilter: ['class']});
+    setTimeout(function() {
+      observer.disconnect();
+    }, 2000);
+  });
+
   document.addEventListener('DOMContentLoaded', function() {
     scan(document.body);
 

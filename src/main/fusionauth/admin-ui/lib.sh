@@ -133,13 +133,30 @@ build_stylesheet() {
   (cd "$TAILWIND" && npm run --silent build:admin)
 }
 
+# Prints a short hash of the names and contents of the files under the given paths, relative to the current directory.
+hash_files() {
+  find "$@" -type f ! -name .DS_Store | LC_ALL=C sort | while read -r file; do
+    echo "$file"
+    shasum -a 256 < "$file"
+  done | shasum -a 256 | cut -c 1-12
+}
+
 # Prints the tag of the Docker image: the FusionAuth version, then a hash of everything that goes into the image.
 # A changed overlay gives a new tag, which matters because the cluster never pulls a tag it already holds.
 image_tag() {
-  local hash
-  hash="$(cd "$ADMIN_UI" && find Dockerfile web -type f ! -name .DS_Store | LC_ALL=C sort | while read -r file; do
-    echo "$file"
-    shasum -a 256 < "$file"
-  done | shasum -a 256 | cut -c 1-12)"
-  echo "$VERSION-$hash"
+  echo "$VERSION-$(cd "$ADMIN_UI" && hash_files Dockerfile web)"
+}
+
+# Writes a hash of the static files of a collected overlay into its admin.ftl and the working copy's. admin.ftl adds it
+# to the addresses of the stylesheet and scripts, which the browser keeps for a week, so that a changed overlay is not
+# shown with the stylesheet and scripts of the one before it.
+stamp_asset_hash() {
+  local overlay="$1"
+  local hash layout
+  hash="$(cd "$overlay" && hash_files static)"
+  for layout in "$overlay/templates/_layouts/admin.ftl" "$WORK/fusionauth-app/web/templates/_layouts/admin.ftl"; do
+    sed -i.bak "s/^\[#local version = version + \"-[0-9a-f]*\"\/\]$/[#local version = version + \"-$hash\"\/]/" "$layout"
+    rm "$layout.bak"
+    grep -q "^\[#local version = version + \"-$hash\"/\]$" "$layout" || fail "Unable to write the asset hash into [$layout]"
+  done
 }

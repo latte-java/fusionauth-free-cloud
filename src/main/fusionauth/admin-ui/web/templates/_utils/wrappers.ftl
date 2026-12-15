@@ -12,10 +12,10 @@
 
 [#-- forId lets the label target a different element than the tooltip anchor, which is needed when `id` belongs to a
      wrapper element (e.g. the autocomplete container queried by JS) rather than the focusable control itself. --]
-[#macro controlLabel id="" forId="" includeFor=true disabled=false textSize='xs' tooltip='' tooltipKey='' wideTooltip='' wideTooltipKey='' required=false]
+[#macro controlLabel id="" forId="" includeFor=true disabled=false textSize='sm' tooltip='' tooltipKey='' wideTooltip='' wideTooltipKey='' required=false]
     [#local labelFor = forId?has_content?then(forId, id)/]
   [#compress]
-    <div class="flex items-center space-x-2 mb-1">
+    <div class="flex items-center space-x-2 mb-1.5">
       <label [#if includeFor && labelFor?has_content]for="${labelFor}"[/#if] class="text-${textSize} font-medium text-slate-900 ">
         [#nested /]
         [#if required]<span class="required text-rose-700">*</span>[/#if]
@@ -68,7 +68,7 @@
     [#else]
     <div class="bg-slate-800 py-2 px-3 rounded max-w-48">
     [/#if]
-      <p class="text-white text-xs font-medium text-center">
+      <p class="text-white text-xs font-medium text-left">
         [#if text?has_content]
           ${text}
         [#elseif key?has_content]

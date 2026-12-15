@@ -21,7 +21,7 @@
   <script type="module" src="${request.contextPath}/js/entrypoints/admin/entity/type/index.js?version=${version}"></script>
   [/@layout.head]
   [@layout.body]
-    [@layout.pageHeader titleKey="page-title" breadcrumbs={"": "entity-management", "/admin/entity/type/": "page-title"} tooltipKey="{tooltip}page-entity-types"]
+    [@layout.pageHeader descKey="{description}page-entity-type-index" descHref="https://fusionauth.io/docs/concepts/types/entity-management" titleKey="page-title" breadcrumbs={"": "entity-management", "/admin/entity/type/": "page-title"} tooltipKey="{tooltip}page-entity-types"]
 
       [@form.splitButton name="add-entity-type" label=message.inline("add") href="/admin/entity/type/add" icon="plus-circle"]
         [@form.splitButtonLink id="add-ai-agent" href="/admin/entity/type/add/ai-agent" labelKey="add-ai-agent"/]
@@ -34,10 +34,6 @@
     [/@layout.pageHeader]
     [@layout.main]
       [@panel.contentContainer]
-        <div class="mb-6"><p class="max-w-4xl text-[0.9375rem] leading-[1.6] text-slate-600 font-normal">
-          [@message.print key="{description}page-entity-type-index"/]
-          [@button.inlineLink href="https://fusionauth.io/docs/concepts/types/entity-management" target="_blank"][@message.print key="learn-more"/][/@button.inlineLink]
-        </p></div>
         [@panel.full displayTotal=(entityTypes![])?size]
 
           [@form.searchForm id="entity-type-form" method="GET" actionPath="${request.contextPath}/admin/entity/type/" searchName="s.name"
