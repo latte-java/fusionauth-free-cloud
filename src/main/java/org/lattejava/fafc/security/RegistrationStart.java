@@ -29,7 +29,7 @@ public class RegistrationStart implements Middleware {
     OIDCConfig registrationConfig = new OIDCConfig(config.issuer(), config.authorizeEndpoint().resolve(FUSIONAUTH_PATH),
         config.tokenEndpoint(), config.userinfoEndpoint(), config.jwksEndpoint(), config.logoutEndpoint(),
         config.introspectionEndpoint(), config.clientId(), config.clientSecret(), config.scopes(), config.roleExtractor(),
-        config.validateAccessToken(), config.publicClient());
+        config.validateAccessToken(), config.publicClient(), config.accessTokenValidator());
     BrowserSettings registrationBrowser = new BrowserSettings(browser.tokenReader(), browser.tokenWriter(),
         browser.stateCookieName(), browser.returnToCookieName(), PATH, browser.callbackPath(), browser.logoutPath(),
         browser.logoutReturnPath(), browser.postLoginPage(), browser.postLogoutPage(), browser.errorPage(),

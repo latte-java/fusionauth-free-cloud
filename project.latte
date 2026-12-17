@@ -20,7 +20,7 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
   dependencies {
     // Generates the JSON readers for the `@JSON` records at compile time.
     group(name: "compile-processors") {
-      dependency(id: "org.lattejava:json:0.4.3")
+      dependency(id: "org.lattejava:json:0.5.2")
     }
     group(name: "compile") {
       dependency(id: "com.zaxxer:HikariCP:7.0.2")
@@ -29,9 +29,9 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
       dependency(id: "io.r2dbc:r2dbc-spi:1.0.0.RELEASE")
       dependency(id: "org.jooq:jooq:3.21.4")
       dependency(id: "org.lattejava:database:0.1.0")
-      dependency(id: "org.lattejava:http:0.3.0")
-      dependency(id: "org.lattejava:jwt:0.2.0")
-      dependency(id: "org.lattejava:web:0.12.1")
+      dependency(id: "org.lattejava:http:0.4.0")
+      dependency(id: "org.lattejava:jwt:0.3.0")
+      dependency(id: "org.lattejava:web:0.14.0")
       dependency(id: "org.postgresql:postgresql:42.7.11")
       dependency(id: "org.reactivestreams:reactive-streams:1.0.4")
       // HikariCP needs SLF4J 2 and the AWS SDK declares SLF4J 1.7, which Latte treats as incompatible. The SDK runs on 2.
@@ -96,7 +96,7 @@ project(group: "org.lattejava.fafc", name: "fusionauth-free-cloud", version: "0.
 // Plugins
 database = loadPlugin(id: "org.lattejava.plugin:database:0.6.0")
 dependency = loadPlugin(id: "org.lattejava.plugin:dependency:0.6.0")
-file = loadPlugin(id: "org.lattejava.plugin:file:0.6.0")
+file = loadPlugin(id: "org.lattejava.plugin:file:0.6.2")
 idea = loadPlugin(id: "org.lattejava.plugin:idea:0.6.1")
 java = loadPlugin(id: "org.lattejava.plugin:java:0.6.0")
 javaTestNG = loadPlugin(id: "org.lattejava.plugin:java-testng:0.6.0")
