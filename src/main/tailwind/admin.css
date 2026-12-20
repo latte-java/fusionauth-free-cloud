@@ -288,6 +288,11 @@ main .fa-table-flush table :is(th, td):last-child {
   padding-inline-end: 2rem;
 }
 
+/* Match the stock editor size independently of the admin page's root font size. */
+.CodeMirror {
+  font-size: 13px;
+}
+
 /* Keep short fields aligned, including the multiline description on Add and Edit Webhook.
    Editors, certificates and other large text areas can use the available width. */
 main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror, [name="application.baseURL"])),

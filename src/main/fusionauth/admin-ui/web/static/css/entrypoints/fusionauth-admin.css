@@ -11904,6 +11904,9 @@ main .fa-table-flush table :is(th, td):first-child {
 main .fa-table-flush table :is(th, td):last-child {
   padding-inline-end: 2rem;
 }
+.CodeMirror {
+  font-size: 13px;
+}
 main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror, [name="application.baseURL"])), main fieldset .form-row:has(textarea[name="webhook.description"]) {
   max-width: 44rem;
 }

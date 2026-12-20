@@ -48,6 +48,7 @@ and the username autocomplete hint on the default OAuth login form.
 ## Forms and setup
 
 - Standard single-line fields start at 35px. Most field rows are capped at 44rem. On Add and Edit Webhook, the multiline Description field follows the same limit as the URL and timeout rows. Other text areas, including certificates, as well as editors, tables and the application Base URL can use the full width. Labels, input add-ons, multi-value fields, file pickers, checkboxes and radio buttons share updated spacing. Required markers and errors are more prominent. Error and info SVGs use stock's 16px size.
+- CodeMirror editors, including Lambda bodies and email and message templates, use 13px monospace text and matching line numbers.
 - `static/js/ui/SlideOpen.js` measures panels at transition time and animates height over 300ms. It groups standalone switches with adjacent panels using stock switch styling, including SAML and breached password detection. Nested groups use a white background.
 - Application → Identities keeps the responsive grid. Base URL spans the grid and empty desktop template choices reserve the same height as a 35px select. Tenant → Connectors uses an inline “Tell me more” disclosure with a saved state.
 - Password rules start in a neutral color. Theme template links use the form label size. The message template dialog shows the template type.
