@@ -123,8 +123,8 @@
 [#-- @ftlvariable name="pocLink" type="boolean" --]
 <tr class="border-t border-slate-200 first:border-t-0" data-testid="feature-row-${nameKey}">
   [#local _effectiveStatus = effectiveFeatureStatus(statusEnum, tierBadge)/]
-  <td class="top text-sm font-normal py-3.5 px-5 lg:min-w-64 whitespace-nowrap [#if _effectiveStatus == "DISABLED"]text-slate-500[#else]text-slate-700[/#if]">
-    <div class="flex items-center gap-2 h-5">
+  <td class="top text-sm font-normal py-2 px-3 [#if _effectiveStatus == "DISABLED"]text-slate-500[#else]text-slate-700[/#if]">
+    <div class="flex items-center gap-2 flex-wrap">
       [#if _effectiveStatus?has_content][@statusIcon status=_effectiveStatus nameKey=nameKey/][/#if]
       [@message.print key=nameKey/]
       [@wrappers.tooltipIcon id="tip-${nameKey}" tooltipKey=tooltipKey wide=true/]
@@ -134,8 +134,8 @@
       [/#if]
     </div>
   </td>
-  <td class="text-sm text-slate-700 py-3.5 px-5 w-full text-right whitespace-nowrap">
-  <div class="flex items-center justify-end gap-3 h-5">
+  <td class="text-sm text-slate-700 py-2 px-3 w-px text-right whitespace-nowrap">
+  <div class="flex items-center justify-end gap-3">
     [#if configureKey?has_content]
       [#assign _configLink = message.inline(configureKey)?markup_string/]
       [#if _configLink?starts_with("#")]
@@ -170,8 +170,8 @@
 [#-- @ftlvariable name="tierBadge" type="java.lang.String" --]
 <tr class="border-t border-slate-200 first:border-t-0" data-testid="feature-row-${nameKey}">
   [#local _effectiveStatus = effectiveFeatureStatus(statusEnum, tierBadge)/]
-  <td class="top text-sm font-normal py-3.5 px-5 lg:min-w-64 whitespace-nowrap [#if _effectiveStatus == "DISABLED"]text-slate-500[#else]text-slate-700[/#if]">
-    <div class="flex items-center gap-2 h-5">
+  <td class="top text-sm font-normal py-2 px-3 [#if _effectiveStatus == "DISABLED"]text-slate-500[#else]text-slate-700[/#if]">
+    <div class="flex items-center gap-2 flex-wrap">
       [#if _effectiveStatus?has_content][@statusIcon status=_effectiveStatus nameKey=nameKey/][/#if]
       [@message.print key=nameKey/]
       [@wrappers.tooltipIcon id="tip-${nameKey}" tooltipKey=tooltipKey wide=true/]
@@ -179,8 +179,8 @@
       [@_tierBadgeDisplay tierBadge=tierBadge nameKey=nameKey/]
     </div>
   </td>
-  <td class="text-sm text-slate-700 py-3.5 px-5 w-full text-right whitespace-nowrap">
-  <div class="flex items-center justify-end gap-3 h-5">
+  <td class="text-sm text-slate-700 py-2 px-3 w-px text-right whitespace-nowrap">
+  <div class="flex items-center justify-end gap-3">
     [#if configureKey?has_content]
       [#if _effectiveStatus?has_content && (_effectiveStatus == "ACTIVE" || _effectiveStatus == "DISCONNECTED")]
         [@actionLink href="${message.inline(configureKey)}" icon=true][@message.print key="configure"/][/@actionLink]
@@ -237,15 +237,16 @@
   "section-enterprise": '<svg class="shrink-0" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21"/></svg>'
 }/]
 
-[#macro featureSection key openByDefault=true tierBadge=""]
+[#macro featureSection key count tierBadge=""]
 [#-- @ftlvariable name="key" type="java.lang.String" --]
-[#-- @ftlvariable name="openByDefault" type="boolean" --]
+[#-- @ftlvariable name="count" type="int" --]
 [#-- @ftlvariable name="tierBadge" type="java.lang.String" --]
-<details [#if openByDefault]open[/#if] class="group feature-section border-b border-slate-200 last:border-b-0">
+<details class="group feature-section border-b border-slate-200 last:border-b-0">
   <summary class="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center justify-between py-4">
     <h3 class="text-base font-semibold text-slate-600 inline-flex items-center gap-3">
       ${((_SECTION_ICONS[key])!"")?no_esc}
       [@message.print key=key/]
+      <span class="text-sm font-normal text-slate-500">(${count})</span>
       [#if tierBadge == "Community"]
         [@button.badgeWithIcon badge="${message.inline('badge-community')}" type="free"/]
       [#elseif tierBadge == "Enterprise"]
@@ -531,7 +532,7 @@
                            ("ACTIVE" for the always-on sections: Core platform, Help & resources). "link" and "configure"
                            default to the row key (true) or name another key. Rendered by macros.featureRows. --]
 [#assign featureSections = [
-    {"key": "section-core", "openByDefault": false, "tierBadge": "Community", "status": "ACTIVE", "rows": [
+    {"key": "section-core", "tierBadge": "Community", "status": "ACTIVE", "rows": [
       {"key": "oauth-token-mgmt", "link": true, "configure": true},
       {"key": "password-rules", "link": true, "configure": true},
       {"key": "password-hashing", "link": true, "configure": true},
@@ -553,7 +554,7 @@
       {"key": "terraform-provider", "link": "terraform"},
       {"key": "kickstart", "link": true}
     ]},
-    {"key": "section-help-resources", "openByDefault": false, "tierBadge": "Community", "status": "ACTIVE", "rows": [
+    {"key": "section-help-resources", "tierBadge": "Community", "status": "ACTIVE", "rows": [
       {"key": "docs-api", "links": ["docs", "api-reference"]},
       {"key": "quickstarts", "link": true, "linkText": "explore-quickstarts-link"},
       {"key": "sdks-client-libs", "link": "sdks", "linkText": "browse-sdks-link"},
@@ -561,7 +562,7 @@
       {"key": "community-forum", "link": true, "linkText": "ask-question-link"},
       {"key": "bugs-features", "link": "github-issues", "linkText": "github-issue-link"}
     ]},
-    {"key": "section-support-paid", "openByDefault": false, "tierBadge": "Enterprise", "rows": [
+    {"key": "section-support-paid", "tierBadge": "Enterprise", "rows": [
       [#-- No reactor key for this feature (not gated by a license flag); tierBadge is a manual override, not derived from planStatus(). --]
       {"key": "dedicated-onboarding", "poc": true},
       {"key": "support-24-7", "link": true, "poc": true},

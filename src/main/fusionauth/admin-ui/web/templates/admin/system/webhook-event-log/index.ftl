@@ -52,22 +52,22 @@
           [@form.paginatedTable dataType="webhook-event-log" includePagination=true]
             <thead>
               <tr>
-                [@form.sortableHeader property="insertInstant" messageKey="insertInstant"/]
+                [@form.sortableHeader property="insertInstant" messageKey="insertInstant" cssClasses="hidden @xl/listing:table-cell"/]
                 [@form.sortableHeader property="eventType" messageKey="eventType"/]
-                [@form.sortableHeader property="linkedObjectId" messageKey="linkedObjectId"/]
+                [@form.sortableHeader property="linkedObjectId" messageKey="linkedObjectId" cssClasses="hidden @5xl/listing:table-cell"/]
                 [@form.sortableHeader property="eventResult" messageKey="eventResult"/]
-                [@form.sortableHeader property="failedAttempts" messageKey="failedAttempts"/]
+                [@form.sortableHeader property="failedAttempts" messageKey="failedAttempts" cssClasses="hidden @3xl/listing:table-cell"/]
                 [@form.actionHeader/]
               </tr>
             </thead>
             [@form.tableBody]
               [#list results![] as log]
                 [@form.tableRow]
-                  [@form.dataCell]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @xl/listing:table-cell"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[/@form.dataCell]
                   [@form.dataCell]${log.eventType.eventName()}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(log, 'linkedObjectId')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(log, 'linkedObjectId')}[/@form.dataCell]
                   [@form.dataCell]${message.inline(log.eventResult)}[/@form.dataCell]
-                  [@form.dataCell]${properties.displayNumber(log, "failedAttempts", "\x2013", true)}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @3xl/listing:table-cell"]${properties.displayNumber(log, "failedAttempts", "\x2013", true)}[/@form.dataCell]
                   [@form.actionCell]
                     [@button.linkWithText style="" href="/admin/system/webhook-event-log/manage/${log.id}" textKey="manage"/]
                   [/@form.actionCell]

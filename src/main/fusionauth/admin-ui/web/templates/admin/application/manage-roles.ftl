@@ -27,10 +27,10 @@
             <thead>
             <tr>
               [@form.sortableTableHeader columnName="name" sortKey="name" messageKey="name" /]
-              [@form.sortableTableHeader columnName="id" sortKey="id" messageKey="id" /]
+              [@form.sortableTableHeader columnName="id" sortKey="id" messageKey="id" cssClasses="hidden @4xl/listing:table-cell"/]
               [@form.sortableTableHeader columnName="default" sortKey="default" messageKey="default" /]
-              [@form.sortableTableHeader columnName="superRole" sortKey="superRole" messageKey="superRole" /]
-              [@form.sortableTableHeader columnName="description" sortKey="description" messageKey="description" /]
+              [@form.sortableTableHeader columnName="superRole" sortKey="superRole" messageKey="superRole" cssClasses="hidden @lg/listing:table-cell"/]
+              [@form.sortableTableHeader columnName="description" sortKey="description" messageKey="description" cssClasses="hidden @2xl/listing:table-cell"/]
               [@form.actionHeader /]
             </tr>
             </thead>
@@ -38,10 +38,10 @@
               [#list application.roles as role]
                 [@form.tableRow]
                   [@form.dataCell]${properties.display(role, 'name')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(role, 'id')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @4xl/listing:table-cell"]${properties.display(role, 'id')}[/@form.dataCell]
                   [@form.dataCell]${properties.display(role, 'isDefault')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(role, 'isSuperRole')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(role, 'description')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(role, 'isSuperRole')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @2xl/listing:table-cell"]${properties.display(role, 'description')}[/@form.dataCell]
                   [@form.dataCell]
                     [@adminButton.actionMenu]
                       [@adminButton.actionMenuSection]

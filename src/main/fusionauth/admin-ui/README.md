@@ -14,10 +14,10 @@ These files under `web` are not FusionAuth's:
 |---------------------------------------------|--------------------------------------------------------|
 | `static/fonts/Inter-*.woff2`                | The Inter Project Authors, SIL Open Font License 1.1   |
 | `static/images/rotating-pattern.svg`        | This project                                           |
+| `static/js/ui/AdminLayout.js`               | This project                                           |
 | `static/js/ui/ChartTheme.js`                | This project                                           |
-| `static/js/ui/CopyId.js`                    | This project                                           |
-| `static/js/ui/RowLink.js`                   | This project                                           |
 | `static/js/ui/SlideOpen.js`                 | This project                                           |
+| `static/js/ui/TableRows.js`                 | This project                                           |
 
 `static/css/entrypoints/fusionauth-admin.css` is built from FusionAuth's stylesheet and `src/main/tailwind/admin.css`.
 

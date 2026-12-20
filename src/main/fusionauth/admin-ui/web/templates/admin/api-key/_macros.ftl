@@ -57,17 +57,17 @@
       <tr>
           [@form.sortableHeader property="name" messageKey="name"/]
           [@form.plainHeader key="key"/]
-          [@form.plainHeader key="description" hideOnMobile=true/]
-          [@form.sortableHeader property="keyManager" messageKey="keyManager" hideOnMobile=true/]
-          [@form.plainHeader key="tenant" hideOnMobile=true/]
-          [@form.sortableHeader property="expirationInstant" messageKey="expirationInstant" hideOnMobile=true/]
+          [@form.plainHeader key="description" cssClasses="hidden @5xl/listing:table-cell"/]
+          [@form.sortableHeader property="keyManager" messageKey="keyManager" cssClasses="hidden @3xl/listing:table-cell"/]
+          [@form.plainHeader key="tenant" cssClasses="hidden @lg/listing:table-cell"/]
+          [@form.sortableHeader property="expirationInstant" messageKey="expirationInstant" cssClasses="hidden @2xl/listing:table-cell"/]
           [@form.actionHeader/]
       </tr>
       </thead>
         [@form.tableBody]
             [#list results![] as apiKey]
                 [@form.tableRow]
-                    [@form.dataCell][@helpers.truncate (apiKey.name)!'', 30/][/@form.dataCell]
+                    [@form.dataCell cssClasses="wrap-anywhere"][@helpers.truncate (apiKey.name)!'', 30/][/@form.dataCell]
                     [@form.dataCell]
                         [#if apiKey.key?has_content]
                           <span data-secure-reveal="${apiKey.id}" class="block w-fit">
@@ -86,16 +86,18 @@
                           &ndash;
                         [/#if]
                     [/@form.dataCell]
-                    [@form.dataCell hideOnMobile=true][@helpers.truncate (apiKey.metaData.attributes['description'])!'', 80/][/@form.dataCell]
-                    [@form.dataCell content=properties.displayBoolean(apiKey, "keyManager") hideOnMobile=true/]
-                    [@form.dataCell hideOnMobile=true]
+                    [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]
+                      <div class="line-clamp-2 wrap-anywhere">[@helpers.truncate (apiKey.metaData.attributes['description'])!'', 80/]</div>
+                    [/@form.dataCell]
+                    [@form.dataCell content=properties.displayBoolean(apiKey, "keyManager") cssClasses="hidden @3xl/listing:table-cell"/]
+                    [@form.dataCell cssClasses="hidden @lg/listing:table-cell wrap-anywhere"]
                         [#if apiKey.tenantId?has_content]
                             ${helpers.tenantName(apiKey.tenantId)}
                         [#else]
                             [@message.print key="all-tenants"/]
                         [/#if]
                     [/@form.dataCell]
-                    [@form.dataCell content=properties.displayZonedDateTime(apiKey, "expirationInstant", "date-time-format", true) hideOnMobile=true/]
+                    [@form.dataCell content=properties.displayZonedDateTime(apiKey, "expirationInstant", "date-time-format", true) cssClasses="hidden @2xl/listing:table-cell"/]
                     [@form.actionCell]
                         [@button.actionMenu]
                             [@button.actionMenuSection]

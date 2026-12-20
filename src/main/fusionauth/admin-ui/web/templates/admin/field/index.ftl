@@ -24,10 +24,10 @@
             <thead>
               <tr>
                 [@form.sortableTableHeader columnName="name" sortKey="name" messageKey="name"/]
-                [@form.sortableTableHeader columnName="id" sortKey="id" messageKey="id"/]
-                [@form.sortableTableHeader columnName="key" sortKey="key" messageKey="key"/]
-                [@form.sortableTableHeader columnName="control" sortKey="control" messageKey="control"/]
-                [@form.sortableTableHeader columnName="type" sortKey="type" messageKey="type"/]
+                [@form.sortableTableHeader columnName="id" sortKey="id" messageKey="id" cssClasses="hidden @5xl/listing:table-cell"/]
+                [@form.sortableTableHeader columnName="key" sortKey="key" messageKey="key" cssClasses="hidden @2xl/listing:table-cell"/]
+                [@form.sortableTableHeader columnName="control" sortKey="control" messageKey="control" cssClasses="hidden @lg/listing:table-cell"/]
+                [@form.sortableTableHeader columnName="type" sortKey="type" messageKey="type" cssClasses="hidden @sm/listing:table-cell"/]
                 [@form.plainHeader key="action" /]
               </tr>
             </thead>
@@ -35,10 +35,10 @@
               [#list fields![] as field]
                 [@form.tableRow]
                   [@form.dataCell]${properties.display(field, 'name')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(field, 'id')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(field, 'key')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(field, 'control')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(field, 'type')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(field, 'id')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @2xl/listing:table-cell"]${properties.display(field, 'key')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(field, 'control')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @sm/listing:table-cell"]${properties.display(field, 'type')}[/@form.dataCell]
                   [@form.actionCell]
                       [@button.actionMenu]
                         [@button.actionMenuSection]

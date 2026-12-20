@@ -63,10 +63,10 @@
             <thead>
               <tr>
                 [#-- The toggle is the row's action, so it is the last column, as the action is on every other listing. --]
-                [@form.plainHeader key="tenant"/]
+                [@form.plainHeader key="tenant" cssClasses="hidden @lg/listing:table-cell"/]
                 [@form.sortableHeader property="insertInstant" messageKey="insertInstant"/]
                 [@form.plainHeader key="outcome"/]
-                [@form.plainHeader key="exchangerClientId"/]
+                [@form.plainHeader key="exchangerClientId" cssClasses="hidden @4xl/listing:table-cell"/]
                 [@form.actionHeader]<span class="sr-only">[@message.print key="toggle-details"/]</span>[/@form.actionHeader]
               </tr>
             </thead>
@@ -76,10 +76,10 @@
                 [#assign idPrefix = "token-exchange-log-${log?index}"/]
                 [@form.tableRow]
                   [#-- The four data columns share the width evenly, which keeps them together instead of spreading the short ones across the table. --]
-                  [@form.dataCell cssClasses="w-1/4 whitespace-nowrap" content=helpers.tenantName(log.tenantId)/]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell w-1/4 whitespace-nowrap" content=helpers.tenantName(log.tenantId)/]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[#t/][/@form.dataCell]
                   [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"][@outcomeBadge log=log id="${idPrefix}-outcome"/][/@form.dataCell]
-                  [@form.dataCell cssClasses="w-1/4 whitespace-nowrap"]${properties.display(log, "exchangerClientId")}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @4xl/listing:table-cell w-1/4 whitespace-nowrap"]${properties.display(log, "exchangerClientId")}[/@form.dataCell]
                   [@form.actionCell][@controls.disclosureButton detailId=detailId/][/@form.actionCell]
                 [/@form.tableRow]
                 [@controls.disclosureRow detailId=detailId colspan=5]

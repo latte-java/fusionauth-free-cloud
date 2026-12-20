@@ -43,22 +43,3 @@ FusionAuth.UI.Colors = {
     return 'rgba(' + color + ',' + alpha.toString() + ')';
   }
 };
-
-// The charts use the account app's font and grays. Chart.js is loaded before this file.
-if (typeof Chart !== 'undefined') {
-  Chart.defaults.global.defaultFontFamily = 'Inter, -apple-system, system-ui, sans-serif';
-  Chart.defaults.global.defaultFontColor = '#64748b';
-  Chart.defaults.global.defaultFontSize = 12;
-  Chart.defaults.global.legend.display = false;
-  Chart.defaults.global.tooltips.backgroundColor = '#0f172a';
-  Chart.defaults.global.tooltips.cornerRadius = 4;
-  Chart.defaults.global.tooltips.xPadding = 10;
-  Chart.defaults.global.tooltips.yPadding = 8;
-  Chart.defaults.global.elements.line.tension = 0.3;
-  Chart.defaults.global.elements.point.radius = 2;
-  Chart.defaults.global.elements.point.hoverRadius = 5;
-  Chart.defaults.scale.gridLines.color = '#f1f5f9';
-  Chart.defaults.scale.gridLines.zeroLineColor = '#e2e8f0';
-  Chart.defaults.scale.gridLines.drawTicks = false;
-  Chart.defaults.scale.ticks.padding = 10;
-}

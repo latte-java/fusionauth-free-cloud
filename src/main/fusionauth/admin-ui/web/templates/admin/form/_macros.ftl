@@ -98,13 +98,13 @@
                 <table class="listing w-full divide-y divide-slate-300" data-template="form-field-row-template" data-delete-button=".field-delete">
                    <thead class="bg-slate-100">
                      <tr>
-                       <th class="tight group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon rounded-t"></th>
-                       <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="name"/]</th>
-                       <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="key"/]</th>
-                       <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="control"/]</th>
-                       <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="type"/]</th>
-                       <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="required"/]</th>
-                       <th class="action px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase action sortable rounded-t">[@message.print key="action"/]</th>
+                       <th class="tight group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon rounded-t"></th>
+                       <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="name"/]</th>
+                       <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="key"/]</th>
+                       <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="control"/]</th>
+                       <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="type"/]</th>
+                       <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="required"/]</th>
+                       <th class="action px-2 py-3.5 text-left text-sm font-semibold text-slate-900 action sortable rounded-t">[@message.print key="action"/]</th>
                      </tr>
                    </thead>
                    <tbody class="divide-y divide-slate-200">
@@ -188,13 +188,13 @@
                 <table class="listing w-full divide-y divide-slate-300" data-template="form-field-row-template" data-delete-button=".field-delete">
                   <thead class="bg-slate-100">
                    <tr>
-                     <th class="tight group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon rounded-t"></th>
-                     <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="name"/]</th>
-                     <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="key"/]</th>
-                     <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="control"/]</th>
-                     <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="type"/]</th>
-                     <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon">[@message.print key="required"/]</th>
-                     <th class="action px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase action sortable rounded-t">[@message.print key="action"/]</th>
+                     <th class="tight group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon rounded-t"></th>
+                     <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="name"/]</th>
+                     <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="key"/]</th>
+                     <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="control"/]</th>
+                     <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="type"/]</th>
+                     <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon">[@message.print key="required"/]</th>
+                     <th class="action px-2 py-3.5 text-left text-sm font-semibold text-slate-900 action sortable rounded-t">[@message.print key="action"/]</th>
                    </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200"> </tbody>

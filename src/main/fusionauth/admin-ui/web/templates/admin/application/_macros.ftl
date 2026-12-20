@@ -133,7 +133,7 @@
     [/@form.inputFieldSet]
 
     [#assign templateNames = fusionAuth.statics['io.fusionauth.api.service.application.ApplicationService'].PhoneTemplateIdFieldNames/]
-    [@form.inputFieldSet cols=3]
+    [@form.inputFieldSet cols=3 gap="2" class="items-center lg:auto-rows-[minmax(2.5rem,auto)] lg:gap-x-4 lg:gap-y-3"]
       <span class="config-label w-1/3 text-xs font-medium mb-1 hidden lg:block">&nbsp;</span>
       <div class="hidden lg:block ">
         [@form.paragraph weight="semibold"][@message.print key="email"/][/@form.paragraph]
@@ -151,7 +151,7 @@
         [#else]
           [#assign emailTemplateName = templateName?replace("TemplateId", "EmailTemplateId")/]
         [/#if]
-          <div class="not-nth-of-type-[3]:mt-6 nth-of-type-[3]:mt-3  lg:mt-auto">
+          <div class="mt-3 lg:mt-0 [&>div]:mb-0">
             [@wrappers.controlLabel id="application-identityConfiguration-${templateName}" tooltipKey="{tooltip}application.identityConfiguration.${templateName}"]
               [@message.print key="application.identityConfiguration.${templateName}"/]
             [/@wrappers.controlLabel]
@@ -166,7 +166,7 @@
           [#else]
             <div class="config-field w-full">
               [@control.hidden name="application.emailConfiguration.${emailTemplateName}"/]
-              <em class="config-control text-xs">[@message.print key="no-email-templates"/]</em>
+              <span class="config-control text-sm text-slate-600">[@message.print key="no-email-templates"/]</span>
             </div>
           [/#if]
 
@@ -180,7 +180,7 @@
           [#else]
             <div class="config-field w-full">
               [@control.hidden name="application.phoneConfiguration.${templateName}"/]
-              <em class="config-control text-xs">[@message.print key="no-message-templates"/]</em>
+              <span class="config-control text-sm text-slate-600">[@message.print key="no-message-templates"/]</span>
             </div>
           [/#if]
       [/#list]

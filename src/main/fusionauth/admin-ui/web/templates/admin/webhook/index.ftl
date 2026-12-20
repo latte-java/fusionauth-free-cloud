@@ -47,9 +47,9 @@
             <thead>
               <tr>
                 [@form.sortableHeader property="url" messageKey="url"/]
-                [@form.sortableHeader property="id" messageKey="id" hideOnMobile=true/]
-                [@form.plainHeader key="tenants" hideOnMobile=true/]
-                [@form.sortableHeader property="description" messageKey="description" hideOnMobile=true/]
+                [@form.sortableHeader property="id" messageKey="id" cssClasses="hidden @5xl/listing:table-cell"/]
+                [@form.plainHeader key="tenants" cssClasses="hidden @lg/listing:table-cell"/]
+                [@form.sortableHeader property="description" messageKey="description" cssClasses="hidden @3xl/listing:table-cell"/]
                 [@form.actionHeader/]
               </tr>
             </thead>
@@ -57,8 +57,8 @@
               [#list results![] as webhook]
                 [@form.tableRow]
                   [@form.dataCell cssClasses="break-word"]${webhook.url}[/@form.dataCell]
-                  [@form.dataCell content=properties.display(webhook, "id") hideOnMobile=true/]
-                  [@form.dataCell hideOnMobile=true]
+                  [@form.dataCell content=properties.display(webhook, "id") cssClasses="hidden @5xl/listing:table-cell"/]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]
                     [#if webhook.global]
                       [@message.print key="all-tenants"/]
                     [#elseif webhook.tenantIds?size > 0]
@@ -72,7 +72,7 @@
                       ${"\x2013"}
                     [/#if]
                   [/@form.dataCell]
-                  [@form.dataCell hideOnMobile=true][@properties.truncate webhook, "description", 80/][/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @3xl/listing:table-cell"][@properties.truncate webhook, "description", 80/][/@form.dataCell]
                   [@form.actionCell]
                     [@button.actionMenu]
                       [@button.actionMenuSection]

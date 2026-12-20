@@ -113,9 +113,17 @@
 [#macro connectorConfiguration]
     [#assign desc]
         [@form.paragraph][@message.print key="{description}connector-settings"/][/@form.paragraph]
-        [@layout.slideDrawer key="{tell-me-more}connector-settings" sliderTarget="connector-settings-long-description" spoiler=true spoilerStorageKey="io.fusionauth.tenant.connectorDescription"]
-            [@form.paragraph][@message.print key="{description}connector-settings-long"/][/@form.paragraph]
-        [/@layout.slideDrawer]
+        <div>
+          <a href="#" data-spoiler="connector-settings-long-description" data-spoiler-storage-key="io.fusionauth.tenant.connectorDescription"
+             aria-controls="connector-settings-long-description"
+             class="inline-flex items-center gap-1 text-sm font-medium text-indigo-600 hover:text-indigo-800 [&:has(+.open)_svg]:rotate-180 [&_svg]:transition-transform">
+            ${message.inline("{tell-me-more}connector-settings")?markup_string?lower_case?cap_first}
+            [@helpers.heroicon type="mini" sprite="chevron-down"/]
+          </a>
+          <div id="connector-settings-long-description" class="slide-open h-0">
+            [@form.paragraph class="mt-2 rounded-md bg-indigo-50 px-4 py-3 leading-relaxed"][@message.print key="{description}connector-settings-long"/][/@form.paragraph]
+          </div>
+        </div>
     [/#assign]
     [@form.inputFieldSet legendKey="connector-settings" description=desc tooltipKey="{tooltip}connector-settings"]
 
@@ -647,7 +655,7 @@
               [@form.inputFieldSet ]
                   [@control.text name="tenant.familyConfiguration.maximumChildAge" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.maximumChildAge')/]
                   [@control.text name="tenant.familyConfiguration.minimumOwnerAge" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.minimumOwnerAge')/]
-                  [@control.checkbox name="tenant.familyConfiguration.allowChildRegistrations" value="true" uncheckedValue="false" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.allowChildRegistrations') data_slide_open="child-regsitration" data_slide_closed="no-child-registration"/]
+                  [@control.checkbox name="tenant.familyConfiguration.allowChildRegistrations" value="true" uncheckedValue="false" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.allowChildRegistrations') data_slide_open="child-registration" data_slide_closed="no-child-registration"/]
                 <div id="no-child-registration" class="slide-open [#if !tenant.familyConfiguration.allowChildRegistrations]open[#else]hidden[/#if]">
                     [@control.select name="tenant.familyConfiguration.familyRequestEmailTemplateId" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-email-template-disabled" tooltip=function.message('{tooltip}tenant.familyConfiguration.familyRequestEmailTemplateId')/]
                 </div>

@@ -156,27 +156,23 @@
   [/#if]
 
   <div class="relative flex w-full flex-col rounded-lg border ${cardClass} p-6 transition duration-200 ease-out hover:-translate-y-1 hover:shadow-lg motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-    [#if iconSize == "small"]
-      <div class="mb-2 flex items-start justify-between gap-3">
-        <h3 class="pt-1 text-base font-medium ${titleClass}">[@message.print key=titleKey/]</h3>
-        [#if iconPath?has_content]
-          <span class="flex size-9 shrink-0 items-center justify-center rounded ${chipClass}">
-            <svg aria-hidden="true" class="size-5" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="${iconPath}" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </span>
-        [#elseif icon?has_content]
-          <span class="flex size-9 shrink-0 items-center justify-center rounded ${chipClass}">[@helpers.icon fileName=icon size=5 w=20 h=20/]</span>
-        [/#if]
-      </div>
-    [#else]
-      [#if iconPath?has_content]
-        <div class="mb-4 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ${chipClass}">
-          <svg aria-hidden="true" class="size-6" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="${iconPath}" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </div>
-      [#elseif icon?has_content]
-        <div class="mb-4 flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg ${chipClass}">[@helpers.icon fileName=icon size=6 w=24 h=24/]</div>
+    [#local small = iconSize == "small"/]
+    [#local size = small?then(5, 6)/]
+    [#local iconBox = small?then("size-9 rounded", "mb-4 size-12 overflow-hidden rounded-lg")/]
+    <div class="mb-2 flex items-start ${small?then('justify-between gap-3', 'flex-col-reverse')}">
+      <h3 class="text-base font-medium ${titleClass} [#if small]pt-1[/#if]">[@message.print key=titleKey/]</h3>
+      [#if iconPath?has_content || icon?has_content]
+        <span class="flex shrink-0 items-center justify-center ${iconBox} ${chipClass}">
+          [#if iconPath?has_content]
+            <svg aria-hidden="true" class="${small?then('size-5', 'size-6')}" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+              <path d="${iconPath}" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          [#else]
+            [@helpers.icon fileName=icon size=size w=(size * 4) h=(size * 4)/]
+          [/#if]
+        </span>
       [/#if]
-      <h3 class="mb-2 text-base font-medium ${titleClass}">[@message.print key=titleKey/]</h3>
-    [/#if]
+    </div>
 
     <p id="${titleKey}-count" class="text-[2rem] font-semibold leading-none tracking-[-0.02em] ${figureClass}">${value}</p>
 

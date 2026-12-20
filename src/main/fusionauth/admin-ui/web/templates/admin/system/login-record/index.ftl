@@ -53,28 +53,43 @@
             <thead>
               [@form.tableRow]
                 [@form.plainHeader key="loginId"/]
-                [@form.plainHeader key="userId"/]
-                [@form.plainHeader key="application"/]
-                [@form.plainHeader key="applicationId"/]
+                [@form.plainHeader key="userId" cssClasses="hidden @5xl/listing:table-cell"/]
+                [@form.plainHeader key="application" cssClasses="hidden @lg/listing:table-cell"/]
+                [@form.plainHeader key="applicationId" cssClasses="hidden @5xl/listing:table-cell"/]
                 [@form.plainHeader key="time"/]
                 [#if reactorStatus.threatDetection == "ACTIVE"]
-                  [@form.plainHeader key="location"/]
+                  [@form.plainHeader key="location" cssClasses="hidden @3xl/listing:table-cell"/]
                 [/#if]
-                [@form.plainHeader key="ip-address"/]
+                [@form.plainHeader key="ip-address" cssClasses="hidden @xl/listing:table-cell"/]
               [/@form.tableRow]
             </thead>
             [@form.tableBody]
               [#list results![] as record]
                 [@form.tableRow]
-                  [@form.dataCell]${properties.display(record, 'loginId')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(record, 'userId')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(record, 'applicationName')}[/@form.dataCell]
-                  [@form.dataCell]${properties.display(record, 'applicationId')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="@max-lg/listing:w-1/2 wrap-anywhere"]
+                    [#-- Login records have no View action. Keep hidden values available in the first cell. --]
+                    <span class="hidden @5xl/listing:inline">${properties.display(record, 'loginId')}</span>
+                    <details class="@5xl/listing:hidden">
+                      <summary class="cursor-pointer">${properties.display(record, 'loginId')}</summary>
+                      <dl class="mt-2 space-y-2">
+                        [@recordDetail "userId" properties.display(record, 'userId')/]
+                        [@recordDetail "application" properties.display(record, 'applicationName') "@lg/listing:hidden"/]
+                        [@recordDetail "applicationId" properties.display(record, 'applicationId')/]
+                        [#if reactorStatus.threatDetection == "ACTIVE"]
+                          [@recordDetail "location" properties.display(record, 'location.displayString') "@3xl/listing:hidden"/]
+                        [/#if]
+                        [@recordDetail "ip-address" properties.display(record, 'ipAddress') "@xl/listing:hidden"/]
+                      </dl>
+                    </details>
+                  [/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(record, 'userId')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(record, 'applicationName')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(record, 'applicationId')}[/@form.dataCell]
                   [@form.dataCell]${properties.display(record, 'instant')}[/@form.dataCell]
                   [#if reactorStatus.threatDetection == "ACTIVE"]
-                    [@form.dataCell]${properties.display(record, 'location.displayString')}[/@form.dataCell]
+                    [@form.dataCell cssClasses="hidden @3xl/listing:table-cell"]${properties.display(record, 'location.displayString')}[/@form.dataCell]
                   [/#if]
-                  [@form.dataCell]${properties.display(record, 'ipAddress')}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @xl/listing:table-cell"]${properties.display(record, 'ipAddress')}[/@form.dataCell]
                 [/@form.tableRow]
               [#else]
                 [@form.tableRow]
@@ -88,3 +103,10 @@
     [/@layout.main]
   [/@layout.body]
 [/@layout.html]
+
+[#macro recordDetail key value cssClasses=""]
+  <div class="${cssClasses}">
+    <dt class="font-medium">[@message.print key=key/]</dt>
+    <dd>${value}</dd>
+  </div>
+[/#macro]

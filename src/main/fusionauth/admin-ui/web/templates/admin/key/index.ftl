@@ -62,11 +62,11 @@
           [@form.paginatedTable id="keys-table" dataType="user" includePagination=true]
             <thead>
               <tr>
-                [@form.sortableHeader property="id" messageKey="id" hideOnMobile=true/]
+                [@form.sortableHeader property="id" messageKey="id" cssClasses="hidden @5xl/listing:table-cell"/]
                 [@form.sortableHeader property="name" messageKey="name"/]
-                [@form.sortableHeader property="type" messageKey="type" hideOnMobile=true/]
-                [@form.sortableHeader property="algorithm" messageKey="algorithm"/]
-                [@form.sortableHeader property="expiration" messageKey="expiration" hideOnMobile=true/]
+                [@form.sortableHeader property="type" messageKey="type" cssClasses="hidden @3xl/listing:table-cell"/]
+                [@form.sortableHeader property="algorithm" messageKey="algorithm" cssClasses="hidden @lg/listing:table-cell"/]
+                [@form.sortableHeader property="expiration" messageKey="expiration" cssClasses="hidden @2xl/listing:table-cell"/]
                 [@form.actionHeader/]
               </tr>
             </thead>
@@ -74,11 +74,11 @@
               [#list results![] as key]
                 [#assign shadowKey = fusionAuth.statics['io.fusionauth.api.service.system.KeyService'].ClientSecretShadowKeys.contains(key.id)/]
                 [@form.tableRow]
-                  [@form.dataCell hideOnMobile=true]${properties.display(key, "id")}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(key, "id")}[/@form.dataCell]
                   [@form.dataCell cssClasses="break-word"]${properties.display(key, "name")}[/@form.dataCell]
-                  [@form.dataCell hideOnMobile=true][@message.print key=key.type.name()/][/@form.dataCell]
-                  [@form.dataCell]${properties.display(key, "algorithm")}[/@form.dataCell]
-                  [@form.dataCell hideOnMobile=true]${properties.displayZonedDateTime(key, "expirationInstant", "date-format", true)}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @3xl/listing:table-cell"][@message.print key=key.type.name()/][/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(key, "algorithm")}[/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @2xl/listing:table-cell"]${properties.displayZonedDateTime(key, "expirationInstant", "date-format", true)}[/@form.dataCell]
                   [@form.actionCell]
                     [@button.actionMenu]
                       [@button.actionMenuSection]

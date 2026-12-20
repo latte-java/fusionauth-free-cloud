@@ -210,7 +210,7 @@
   [#-- @ftlvariable name="cssClasses" type="java.lang.String" --]
   [#-- @ftlvariable name="sortColumn" type="java.lang.String" --]
   [#-- @ftlvariable name="hideOnMobile" type="boolean" --]
-  <th class="group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if] ${sortColumn(columnName)!''}" data-key="${messageKey}" data-sort="${sortKey}" data-sortable="${dataSortable?string}">
+  <th class="group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if] ${sortColumn(columnName)!''}" data-key="${messageKey}" data-sort="${sortKey}" data-sortable="${dataSortable?string}">
     [#if dataSortable==true]
     <a href="#" class="flex gap-x-1 items-center cursor-pointer">
       [@message.print key=messageKey/]
@@ -236,7 +236,7 @@
   [#if (s.orderBy!"")?contains(property)]
   [#local direction = (s.orderBy!"")?contains(" desc")?then('sort-down', 'sort-up') /]
   [/#if]
-  <th class="sortable ${direction!''} group/th px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase sortable icon not-only:last-of-type:w-0 ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if] ${sortColumn(property)!''}" data-key="${messageKey}">
+  <th class="sortable ${direction!''} group/th px-2 py-3.5 text-left text-sm font-semibold text-slate-900 sortable icon not-only:last-of-type:w-0 ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if] ${sortColumn(property)!''}" data-key="${messageKey}">
     <a href="?s.orderBy=${property}[#if (s.orderBy!"")?contains(property + " desc")]+asc[#else]+desc[/#if]" class="flex gap-x-1 items-center cursor-pointer" data-sort-type="string">
       [@message.print key=messageKey/]
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" data-slot="icon" aria-hidden="true" class="size-6 text-slate-300 shrink-0 hidden group-[.sort-down]/th:block group-[.sort-up]/th:block group-[.sort-down]/th:rotate-180">
@@ -260,7 +260,7 @@
 
 [#-- Generic action header for data tables --]
 [#macro actionHeader cssClasses='']
-  <th class="px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase action not-only:last-of-type:w-0 ${cssClasses}" data-sortable="false">
+  <th class="px-2 py-3.5 text-left text-sm font-semibold text-slate-900 action not-only:last-of-type:w-0 ${cssClasses}" data-sortable="false">
     [#local nestedContent][#nested][/#local]
     [#if nestedContent?has_content]
       ${nestedContent}
@@ -270,8 +270,8 @@
   </th>
 [/#macro]
 
-[#macro plainHeader key hideOnMobile=false]
-  <th class="px-2 py-3 text-left text-xs font-semibold text-slate-500 tracking-wider uppercase lg:text-nowrap action not-only:last-of-type:w-0 [#if hideOnMobile]hidden sm:table-cell[/#if]" data-sortable="false" data-key="${key}">[@message.print key=key/]</th>
+[#macro plainHeader key hideOnMobile=false cssClasses=""]
+  <th class="px-2 py-3.5 text-left text-sm font-semibold text-slate-900 lg:text-nowrap action not-only:last-of-type:w-0 ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if]" data-sortable="false" data-key="${key}">[@message.print key=key/]</th>
 [/#macro]
 
 [#macro dataCell content='' cssClasses='' hideOnMobile=false colspan=1 rowspan=1]
@@ -298,7 +298,8 @@
   [#-- @ftlvariable name="dataType" type="java.lang.String" --]
   [#-- @ftlvariable name="sortable" type="boolean" --]
   [#-- @ftlvariable name="includePagination" type="boolean" --]
-  <div class="block w-full overflow-x-auto [#if roundedBorders] rounded-md [/#if] [#if flush] fa-table-flush [/#if]">
+  [#-- Base optional column visibility on the space left after the sidebar and panel padding. --]
+  <div class="@container/listing block w-full overflow-x-auto [#if roundedBorders] rounded-md [/#if] [#if flush] fa-table-flush [/#if]">
     [#-- group/table - used by children to apply classes based in the table state --]
     <table [#if id?has_content]id="${id}"[/#if] class="[#if includeListingClass]listing [/#if] group/table table-auto w-full ${tableClasses}" data-${dataType}-table data-sortable="${sortable?c}" ${functions.dataAttributes(dataAttributes)}>
       [#nested/]
@@ -327,7 +328,7 @@
 [/#macro]
 
 [#macro staticHeader key="" cssClasses="" dataAttributes={} hideOnMobile=false]
-  <th class="px-2 py-3.5 bg-slate-50 text-left text-sm font-semibold text-slate-900 not-only:last-of-type:w-0 ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if]" ${functions.dataAttributes(dataAttributes)}>
+  <th class="px-2 py-3.5 bg-slate-50 text-left text-sm font-semibold text-slate-900 [#if key == "action"]action [/#if]not-only:last-of-type:w-0 ${cssClasses} [#if hideOnMobile]hidden sm:table-cell[/#if]" ${functions.dataAttributes(dataAttributes)}>
     <div class="flex items-center gap-2 min-w-max">
       [#if key?has_content][@message.print key=key/][/#if]
       [#nested/]

@@ -206,7 +206,7 @@
                     [#-- Features & support (sibling card) --]
                     [@components.featuresCard]
                       [#list components.getFeatureSections() as section]
-                        [@components.featureSection key=section.key openByDefault=(section.openByDefault)!true tierBadge=(section.tierBadge)!""]
+                        [@components.featureSection key=section.key count=section.rows?filter(row -> (row.visible)!true)?size tierBadge=(section.tierBadge)!""]
                           [@components.featureRows rows=section.rows defaultStatus=(section.status)!""/]
                         [/@components.featureSection]
                       [/#list]

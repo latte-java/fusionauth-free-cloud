@@ -8,9 +8,9 @@
 const Chart = window.Chart;
 
 if (Chart) {
-  const indigo = '79, 70, 229';
+  const indigo = FusionAuth.UI.Colors.brand;
   const global = Chart.defaults.global;
-  const number = value => new Intl.NumberFormat(window.FusionAuth && FusionAuth.LanguageTag || undefined).format(value);
+  const number = new Intl.NumberFormat(FusionAuth.LanguageTag || undefined).format;
 
   global.defaultFontFamily = getComputedStyle(document.body).fontFamily;
   global.defaultFontColor = '#64748b';
@@ -27,8 +27,10 @@ if (Chart) {
   Object.assign(global.tooltips, {
     mode: 'index',
     intersect: false,
-    backgroundColor: '#1e293b',
-    titleFontStyle: '600',
+    backgroundColor: '#334155',
+    titleFontSize: 14,
+    bodyFontSize: 13,
+    titleFontStyle: '500',
     bodyFontStyle: 'normal',
     xPadding: 10,
     yPadding: 8,
@@ -36,7 +38,11 @@ if (Chart) {
     caretSize: 5,
     displayColors: false
   });
-  global.tooltips.callbacks.label = (item, data) => `${data.datasets[item.datasetIndex].label}: ${number(item.yLabel)}`;
+  global.tooltips.callbacks.title = ([item], data) => data.labels[item.index];
+  global.tooltips.callbacks.label = (item, data) => {
+    const dataset = data.datasets[item.datasetIndex];
+    return `${dataset.label}: ${number(dataset.data[item.index])}`;
+  };
 
   // Monotone curves do not swing past the points, and the points show only under the pointer
   global.elements.line.cubicInterpolationMode = 'monotone';
@@ -69,7 +75,9 @@ if (Chart) {
       if (chart.options.maintainAspectRatio) {
         const top = chart.canvas.getBoundingClientRect().top + window.scrollY;
         const room = Math.max(window.innerHeight - top - 76, 200);
-        chart.aspectRatio = Math.max(chart.aspectRatio, Chart.helpers.getMaximumWidth(chart.canvas) / room);
+        const width = Chart.helpers.getMaximumWidth(chart.canvas);
+        const height = Math.min(room, Math.max(200, width / chart.aspectRatio));
+        chart.aspectRatio = width / height;
       }
     },
 

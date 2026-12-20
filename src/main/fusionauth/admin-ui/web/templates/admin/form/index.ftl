@@ -21,8 +21,8 @@
           <thead>
           <tr>
             [@formContent.sortableTableHeader columnName="name" sortKey="name" messageKey="name" /]
-            [@formContent.sortableTableHeader columnName="id" sortKey="id" messageKey="id" /]
-            [@formContent.sortableTableHeader columnName="type" sortKey="type" messageKey="type" /]
+            [@formContent.sortableTableHeader columnName="id" sortKey="id" messageKey="id" cssClasses="hidden @3xl/listing:table-cell"/]
+            [@formContent.sortableTableHeader columnName="type" sortKey="type" messageKey="type" cssClasses="hidden @lg/listing:table-cell"/]
             [@formContent.plainHeader key="action" /]
           </tr>
           </thead>
@@ -30,8 +30,8 @@
             [#list forms![] as form]
               [@formContent.tableRow]
                 [@formContent.dataCell]${properties.display(form, 'name')}[/@formContent.dataCell]
-                [@formContent.dataCell]${properties.display(form, 'id')}[/@formContent.dataCell]
-                [@formContent.dataCell]${properties.display(form, 'type')}[/@formContent.dataCell]
+                [@formContent.dataCell cssClasses="hidden @3xl/listing:table-cell"]${properties.display(form, 'id')}[/@formContent.dataCell]
+                [@formContent.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(form, 'type')}[/@formContent.dataCell]
                 [@formContent.actionCell]
                     [@button.actionMenu]
                       [@button.actionMenuSection]

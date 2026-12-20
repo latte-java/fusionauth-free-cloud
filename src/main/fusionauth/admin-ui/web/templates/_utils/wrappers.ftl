@@ -61,14 +61,9 @@
   [#-- @ftlvariable name="text" type="java.lang.String" --]
   [#-- @ftlvariable name="key" type="java.lang.String" --]
 
-  <fa-tooltip popover id="${id}" anchor="${anchor}">
-    <div class="tooltip-arrow-top hidden w-0 h-0 border-l-[10px] border-r-[10px] border-b-[9px] border-l-transparent border-r-transparent border-b-slate-800 mx-auto -mb-px" ></div>
-    [#if wide]
-    <div class="bg-slate-800 py-2 px-3 rounded max-w-md">
-    [#else]
-    <div class="bg-slate-800 py-2 px-3 rounded max-w-48">
-    [/#if]
-      <p class="text-white text-xs font-medium text-left">
+  <fa-tooltip popover id="${id}" anchor="${anchor}" anchor-strategy="fixed">
+    <div class="rounded-md bg-slate-900 px-3 py-2 ${wide?then('max-w-md', 'max-w-64')}">
+      <p class="text-white text-sm font-medium text-left">
         [#if text?has_content]
           ${text}
         [#elseif key?has_content]
@@ -76,9 +71,6 @@
         [/#if]
       </p>
     </div>
-    <div class="tooltip-arrow-bottom w-0 h-0 border-l-[10px] border-r-[10px] border-t-[9px] border-l-transparent border-r-transparent border-t-slate-800 mx-auto -mt-px" ></div>
-    <div class="tooltip-arrow-left hidden w-0 h-0 border-t-[10px] border-b-[10px] border-r-[9px] border-t-transparent border-b-transparent border-r-slate-800" ></div>
-    <div class="tooltip-arrow-right hidden w-0 h-0 border-t-[10px] border-b-[10px] border-l-[9px] border-t-transparent border-b-transparent border-l-slate-800" ></div>
   </fa-tooltip>
 [/#macro]
 

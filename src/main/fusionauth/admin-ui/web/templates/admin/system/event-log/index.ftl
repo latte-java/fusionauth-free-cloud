@@ -74,16 +74,15 @@
             <thead>
               <tr>
                 [@form.sortableHeader property="message" messageKey="message" cssClasses=""/]
-                [@form.sortableHeader property="insertInstant" messageKey="insertInstant" cssClasses="hidden sm:table-cell w-[200px]"/]
+                [@form.sortableHeader property="insertInstant" messageKey="insertInstant" cssClasses="hidden @xl/listing:table-cell w-[200px]"/]
                 [@form.actionHeader cssClasses="w-[100px]"/]
               </tr>
             </thead>
             [@form.tableBody]
               [#list results![] as log]
                 [@form.tableRow]
-                  [@form.dataCell cssClasses="pr-4 overflow-hidden"]
-                    [#-- I am sure that there is a better way, but... --]
-                    <div class="flex items-center gap-1 w-[calc(100dvw-200px)] md:w-[calc(100dvw-400px)] lg:w-[calc(100dvw-730px)]">
+                  [@form.dataCell cssClasses="w-full max-w-0 pr-4"]
+                    <div class="flex items-center gap-1">
                       <div popovertarget="log-${log?index}-tooltip">
                         [@typeIcon log.type/]
                       </div>
@@ -93,7 +92,7 @@
                       [@wrappers.tooltip id="log-${log?index}-tooltip" key="${log.type}"/]
                     </div>
                   [/@form.dataCell]
-                  [@form.dataCell cssClasses="text-ellipsis-on-mobile tight pr-4 text-ellipsis whitespace-nowrap overflow-hidden hidden sm:table-cell"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[/@form.dataCell]
+                  [@form.dataCell cssClasses="text-ellipsis-on-mobile tight pr-4 text-ellipsis whitespace-nowrap overflow-hidden hidden @xl/listing:table-cell"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[/@form.dataCell]
                   [@form.actionCell]
                     [@button.linkWithText href="/ajax/system/event-log/view/${log.id}" icon="search" textKey="view" ajaxView=true ajaxWideDialog=true resizeDialog=true style="secondary"/]
                   [/@form.actionCell]

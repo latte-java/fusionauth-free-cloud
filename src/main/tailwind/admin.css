@@ -168,9 +168,6 @@
   /* The account app sets a smaller root size, so every rem is 14px. */
   html {
     font-size: 14px;
-    /* A dialog stops the page scrolling, which takes the scroll bar away. Its room is kept, so the page does not
-       shift under the dialog. */
-    scrollbar-gutter: stable;
   }
 
   /* Fields are as tall as the account app's. A height class on a field still wins, because this is the base layer. */
@@ -183,6 +180,57 @@
 /* ---------- FusionAuth's own markup ----------
    The rules from here on are outside the layers, so they win over the utility classes in the templates. They are for
    markup that is written in many templates without a macro, or by FusionAuth's Java and JavaScript. */
+
+/* Stock group tables and previews force a scrollbar even when all rows fit. */
+.overflow-y-scroll {
+  overflow-y: auto;
+}
+
+/* Keep the detail pane's padding inside the scrolling area, with the track at the dialog edge. */
+.prime-dialog main.overflow-auto {
+  margin-inline: -1.5rem;
+  padding-inline: 1.5rem;
+}
+
+/* Confirmation forms align children to the start. Give property values the remaining width. */
+.prime-dialog form.items-start > fieldset:has(table.properties) {
+  width: 100%;
+  min-width: 0;
+}
+
+.prime-dialog:not(.wide) form.items-start table.properties td:first-child {
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.prime-dialog form.items-start table.properties td:last-child {
+  overflow-wrap: anywhere;
+}
+
+/* staticHeader shrinks the last column even when it holds data, e.g. tenant durations. */
+.prime-dialog table.listing th:last-child:not(.action) {
+  width: auto;
+}
+
+label > span.required {
+  margin-inline-start: 0.2em;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 0;
+}
+
+span.error.inline-flex {
+  font-size: 13px;
+  gap: 0.375rem;
+}
+
+/* Match stock's size-4 at its original 16px root size. */
+span.error.inline-flex > svg,
+svg.tooltip-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
 
 /* Column headings: small gray capitals over a line, with no band behind them. Most templates write their own <th>, and
    some give it or its <thead> a background, so this is a rule and not a class. */
@@ -205,23 +253,13 @@ main table:not(.properties) thead,
   background-color: transparent;
 }
 
-main table:not(.properties) thead th:first-child,
-.prime-dialog table:not(.properties) thead th:first-child {
+main table:not(.properties) :is(thead th, tbody td):first-child,
+.prime-dialog table:not(.properties) :is(thead th, tbody td):first-child {
   padding-inline-start: 0.875rem;
 }
 
-main table:not(.properties) thead th:last-child,
-.prime-dialog table:not(.properties) thead th:last-child {
-  padding-inline-end: 0.875rem;
-}
-
-main table:not(.properties) tbody td:first-child,
-.prime-dialog table:not(.properties) tbody td:first-child {
-  padding-inline-start: 0.875rem;
-}
-
-main table:not(.properties) tbody td:last-child,
-.prime-dialog table:not(.properties) tbody td:last-child {
+main table:not(.properties) :is(thead th, tbody td):last-child,
+.prime-dialog table:not(.properties) :is(thead th, tbody td):last-child {
   padding-inline-end: 0.875rem;
 }
 
@@ -250,15 +288,23 @@ main .fa-table-flush table :is(th, td):last-child {
   padding-inline-end: 2rem;
 }
 
-/* Forms. A field is no wider than a comfortable line, unless it holds a text area, an editor or a table, and the
-   rows have room between them. The fields that a switch reveals sit one level down, in its slide-open box, and are
-   held to the same width. */
-main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror)) {
+/* Keep short fields aligned, including the multiline description on Add and Edit Webhook.
+   Editors, certificates and other large text areas can use the available width. */
+main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror, [name="application.baseURL"])),
+main fieldset .form-row:has(textarea[name="webhook.description"]) {
   max-width: 44rem;
 }
 
 main fieldset.grid.gap-3 {
   row-gap: 1.25rem;
+}
+
+.switch-group > .slide-open {
+  margin-block: 1rem 0;
+}
+
+.switch-group .switch-group {
+  background-color: white;
 }
 
 /* A field that holds several values, such as an application's redirect URLs (Prime.Widgets.MultipleSelect). The text
@@ -281,7 +327,7 @@ main fieldset.grid.gap-3 {
   display: none;
 }
 
-/* An id cell in a table: the value and its copy icon (see static/js/ui/CopyId.js). */
+/* An id cell in a table: the value and its copy icon (see static/js/ui/TableRows.js). */
 .fa-copy-id {
   align-items: center;
   display: inline-flex;
@@ -296,12 +342,41 @@ main table.group\/table > tbody > tr > td {
   padding-block: 0.5rem;
 }
 
-/* A row's only action, such as View on the Audit Log, is a white button. It takes the width, weight and color of the
-   Select button of a row menu (actionMenu in admin-button.ftl), so the action column looks the same on every page. */
+/* Keep standalone View buttons aligned with the row menus. */
 main table.group\/table > tbody > tr > td.action > a.bg-white {
   color: var(--color-slate-700);
   font-weight: 500;
   min-width: 5.5rem;
+}
+
+/* Keep the masked value and lock together in the list and the detail dialog. */
+[data-secure-reveal] > a {
+  align-items: center;
+  white-space: nowrap;
+}
+
+[data-secure-reveal] > a svg {
+  flex-shrink: 0;
+}
+
+/* Shared by the application, tenant, entity type and identity provider verification key tables. */
+td > button.link-button {
+  min-width: 5rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 0.375rem;
+  background-color: var(--color-indigo-50);
+  color: var(--color-indigo-700);
+  font-weight: 500;
+}
+
+td > button.link-button.delete-button {
+  background-color: var(--color-rose-50);
+  color: var(--color-rose-700);
+}
+
+td > button.link-button:hover {
+  box-shadow: inset 0 0 0 1px currentColor;
+  text-decoration: none;
 }
 
 /* The line between rows is a shadow rather than the rows' borders, which a table shares between two rows and so adds
@@ -320,7 +395,7 @@ main table.group\/table > tbody > tr:hover > td {
   background-color: var(--color-slate-50);
 }
 
-/* The link in a row's name cell (static/js/ui/RowLink.js, or the template's own) is dark text of the row's weight, so
+/* The link in a row's name cell (static/js/ui/TableRows.js, or the template's own) is dark text of the row's weight, so
    it does not shout down the rest of the row. It turns indigo when the pointer is over the row. Links that are drawn as
    buttons or badges have rounded corners and keep their own look. */
 main table tbody td a:is(.fa-row-link, [class*="text-indigo"]):not([class*="rounded"]) {
@@ -443,7 +518,7 @@ tr:hover .fa-copy-id [data-widget="copy-button"],
 }
 
 /* After a copy, FusionAuth's script turns the icon into a check for a second. The check is green, and the word from the
-   icon's data-tooltip-value ("Copied") shows above it, so the icon and its color are not the only sign. CopyId.js
+   icon's data-tooltip-value ("Copied") shows above it, so the icon and its color are not the only sign. TableRows.js
    also announces the word to screen readers. */
 [data-widget="copy-button"].fa-check {
   color: var(--color-emerald-600);
@@ -469,10 +544,114 @@ tr:hover .fa-copy-id [data-widget="copy-button"],
   white-space: nowrap;
 }
 
-/* The bar and line switch of a chart (report.typeToggle) is one segmented control, with the chosen type raised.
-   FusionAuth draws each type twice, as an "on" (primary) and an "off" link, and static/js/ui/Chart.js hides one of each
-   pair. Here the "off" links are always shown and the "current" class marks the chosen one, so the primary links go.
-   static/js/ui/ChartTheme.js restyles the charts themselves. */
+/* The content follows the blocking sidebar script. Keep the menu measurable but out of sight until
+   the parser gets there, even on a cold cache. A failed script still lets the menu appear. */
+body:not(:has(> .app-content)) > div > .app-sidebar {
+  visibility: hidden;
+}
+
+/* Let the popover position itself against the viewport, including in scrolled panels. */
+fa-tooltip[popover] {
+  --anchor-gap: 8px;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  user-select: text;
+  overflow: visible;
+}
+
+fa-tooltip > div:first-child {
+  position: relative;
+  margin-inline: 0.5rem;
+  max-width: 44ch;
+  background-color: var(--color-slate-700);
+  box-shadow: 0 3px 10px rgb(15 23 42 / 0.14);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+fa-tooltip > div.max-w-md {
+  max-width: 56ch;
+}
+
+fa-tooltip > div:first-child::before {
+  content: "";
+  position: absolute;
+  left: var(--arrow-x, 50%);
+  top: var(--arrow-y, 100%);
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+fa-tooltip > .w-0 {
+  display: none;
+}
+
+fa-tooltip[popover] p {
+  color: var(--color-slate-100);
+  -webkit-font-smoothing: antialiased;
+  font-size: inherit;
+  font-weight: inherit;
+  max-height: 40vh;
+  overflow-y: auto;
+  text-wrap: pretty;
+  line-height: 1.5;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+/* Keep short report filters together and let them wrap as the card narrows. */
+.report-filters fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 1rem;
+}
+
+.report-filters fieldset > * {
+  flex: 1 1 14rem;
+  min-width: 0;
+  max-width: 20rem;
+}
+
+.report-filters #interval-form-row {
+  flex-basis: 9rem;
+  max-width: 12rem;
+}
+
+@media (max-width: 40rem) {
+  .report-filters fieldset > *,
+  .report-filters #interval-form-row {
+    flex-basis: 100%;
+    max-width: 100%;
+  }
+
+  .features-card-toggle :is(tr, td) {
+    display: block;
+    width: auto;
+  }
+
+  .features-card-toggle td:last-child > div {
+    justify-content: start;
+    flex-wrap: wrap;
+  }
+}
+
+.report-controls {
+  align-items: center;
+  min-height: 2.5rem;
+  gap: 0.5rem;
+}
+
+.report-controls span {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .chart-toggle {
   background-color: var(--color-slate-100);
   border-radius: 0.375rem;
@@ -480,11 +659,14 @@ tr:hover .fa-copy-id [data-widget="copy-button"],
   padding: 0.125rem;
 }
 
-.chart-toggle a.primary {
-  display: none;
+/* Reserve the space so revealing the switch doesn't move the plot under the pointer. */
+@media (hover: hover) and (pointer: fine) {
+  :is(#hourly-logins, .report-chart):not(:hover, :focus-within) .chart-toggle {
+    opacity: 0;
+  }
 }
 
-.chart-toggle a:not(.primary) {
+.chart-toggle a {
   background-color: transparent;
   border-radius: 0.25rem;
   box-shadow: none;
@@ -493,11 +675,11 @@ tr:hover .fa-copy-id [data-widget="copy-button"],
   padding: 0.25rem 0.5rem;
 }
 
-.chart-toggle a:not(.primary):hover {
+.chart-toggle a:hover {
   color: var(--color-slate-900);
 }
 
-.chart-toggle a:not(.primary).current {
+.chart-toggle a.current {
   background-color: var(--color-white);
   box-shadow: 0 1px 2px rgb(15 23 42 / 0.08), 0 0 0 1px rgb(15 23 42 / 0.06);
   color: var(--color-indigo-600);
@@ -506,4 +688,59 @@ tr:hover .fa-copy-id [data-widget="copy-button"],
 .chart-toggle svg {
   height: 1.25rem;
   width: 1.25rem;
+}
+
+/* Help pages share the stock card grid. Keep their links and optional sections intact. */
+.help-page {
+  --accent: #5346cb;
+  --tint: #eeecff;
+}
+
+.help-page .content-container:nth-child(even) {
+  --accent: #036c88;
+  --tint: #e0f5fa;
+}
+
+.help-page .grid > .border:nth-child(even) {
+  --accent: #a3460d;
+  --tint: #fff0de;
+}
+
+.help-page .panel {
+  background: transparent;
+  box-shadow: none;
+  padding: 0;
+  overflow: visible;
+}
+
+.help-page .panel > .font-semibold {
+  font-size: 1.25rem;
+  color: var(--color-slate-900);
+}
+
+.help-page :is(.grid > .border, .content-container > .bg-white) {
+  border: 1px solid var(--color-slate-200);
+  border-radius: 0.75rem;
+  box-shadow: 0 2px 4px rgb(15 23 42 / 0.04);
+}
+
+.help-page .w-10.h-10 {
+  background: var(--tint);
+}
+
+.help-page .w-10.h-10 svg {
+  color: var(--accent);
+  width: 1.5rem;
+  height: 1.5rem;
+  stroke-width: 1.6;
+}
+
+.help-page p {
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.help-page .mt-auto {
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
 }

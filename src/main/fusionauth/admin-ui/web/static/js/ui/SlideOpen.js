@@ -13,6 +13,38 @@
   var DURATION = 300;
   var SlideOpen = Prime.Effects.SlideOpen;
 
+  // Some templates render a switch and its panel separately. Match the stock switchGroup markup
+  // before Prime and the custom elements initialize. Leave unrelated fields and checkbox lists alone.
+  document.addEventListener('readystatechange', function() {
+    if (document.readyState !== 'interactive') {
+      return;
+    }
+
+    for (const toggle of document.querySelectorAll('.form-row > .toggle > input[data-slide-open]')) {
+      const row = toggle.closest('.form-row');
+      const panel = document.getElementById(toggle.dataset.slideOpen);
+      if (!panel || row.parentElement.classList.contains('switch-group')) {
+        continue;
+      }
+
+      // A few sections (e.g. tenant WebAuthn) end the fieldset immediately after the switch.
+      const next = row.nextElementSibling || (row.parentElement.matches('fieldset') && row.parentElement.nextElementSibling);
+      const alternate = next && next.id === toggle.dataset.slideClosed ? next : null;
+      if ((alternate ? alternate.nextElementSibling : next) !== panel) {
+        continue;
+      }
+
+      const group = document.createElement('div');
+      group.className = 'switch-group bg-slate-50 border border-slate-200 rounded py-3 px-4';
+      row.before(group);
+      group.append(row);
+      if (alternate) {
+        group.append(alternate);
+      }
+      group.append(panel);
+    }
+  });
+
   function animate(element, from, to, done) {
     var style = element.style;
     style.overflow = 'hidden';
@@ -36,6 +68,8 @@
 
     var element = this.element.domElement;
     this.isTransitioning = true;
+    // Main.js unhides the primary panel, but not the alternate panel of a two-way switch.
+    element.classList.remove('hidden');
     animate(element, 0, element.scrollHeight, function() {
       element.style.height = 'auto';
       this.element.addClass('open');

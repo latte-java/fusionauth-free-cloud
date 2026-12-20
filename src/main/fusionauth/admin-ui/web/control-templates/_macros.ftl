@@ -192,21 +192,13 @@
                     fill-rule="nonzero"/>
           </svg>
 
-          <fa-tooltip popover id="${attributes['id']}-tooltip" anchor="top">
-            <div class="tooltip-arrow-top hidden w-0 h-0 border-l-[10px] border-r-[10px] border-b-[9px] border-l-transparent border-r-transparent border-b-slate-800 mx-auto -mb-px" ></div>
-            [#if attributes['wideTooltip']??]
-            <div class="bg-slate-800 py-2 px-3 rounded max-w-xs">
-            [#else]
-            <div class="bg-slate-800 py-2 px-3 rounded max-w-48">
-            [/#if]
+          <fa-tooltip popover id="${attributes['id']}-tooltip" anchor="top" anchor-strategy="fixed">
+            <div class="rounded-md bg-slate-900 px-3 py-2 ${(attributes['wideTooltip']??)?then('max-w-md', 'max-w-64')}">
               [#-- TO DO LATER: We have html in the messages for tooltips (thanks, Obama), no we need the no_esc, which is not particularly safe. --]
               [#noautoesc]
               <p class="text-white text-xs font-normal text-left tooltip-text">[#if attributes['wideTooltip']??]${attributes['wideTooltip']!''}[#elseif attributes['tooltip']??]${attributes['tooltip']!''}[/#if]</p>
               [/#noautoesc]
             </div>
-            <div class="tooltip-arrow-bottom w-0 h-0 border-l-[10px] border-r-[10px] border-t-[9px] border-l-transparent border-r-transparent border-t-slate-800 mx-auto -mt-px" ></div>
-            <div class="tooltip-arrow-left hidden w-0 h-0 border-t-[10px] border-b-[10px] border-r-[9px] border-t-transparent border-b-transparent border-r-slate-800" ></div>
-            <div class="tooltip-arrow-right hidden w-0 h-0 border-t-[10px] border-b-[10px] border-l-[9px] border-t-transparent border-b-transparent border-l-slate-800" ></div>
           </fa-tooltip>
         [/#if]
       </div>

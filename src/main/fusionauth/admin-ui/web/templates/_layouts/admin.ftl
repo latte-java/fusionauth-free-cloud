@@ -43,8 +43,10 @@
 [#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
      them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
      the hash. --]
-[#local version = version + "-e67d2d9e2ac1"/]
+[#local version = version + "-2d2fb9cb445a"/]
+[#assign layoutScript = request.contextPath + "/js/ui/AdminLayout.js?version=" + version/]
 <head>
+  <link rel="preload" as="script" href="${layoutScript}">
   <title>[@message.print key="page-title"/] | FusionAuth</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
@@ -171,11 +173,10 @@
   <script src="${request.contextPath}/js/ui/Chart.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Colors.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/CopyToClipboard-0.1.0.js"></script>
-  <script src="${request.contextPath}/js/ui/CopyId.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Errors.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/ExpandableTable.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Listing.js?version=${version}"></script>
-  <script src="${request.contextPath}/js/ui/RowLink.js?version=${version}"></script>
+  <script src="${request.contextPath}/js/ui/TableRows.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/SlideOpen.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Main.js?version=${version}"></script>
   <script src="${request.contextPath}/js/ui/Spoiler.js?version=${version}"></script>
@@ -247,10 +248,11 @@
     </div>
   [/#if]
 
-  <div class="lg:pl-[270px]">
+  <script src="${layoutScript}"></script>
+  <div class="app-content lg:pl-[270px]">
 
     [#-- Fixed app header --]
-    <header class="sticky top-0 z-100 flex h-14 shrink-0 items-center gap-x-3 bg-brand [--brand-pattern:none] px-4 shadow-md sm:px-6 lg:px-12">
+    <header class="sticky top-0 z-100 flex h-14 shrink-0 items-center gap-x-6 bg-brand [--brand-pattern:none] px-4 shadow-md sm:px-6 lg:px-12">
       [#if ftlCurrentUser?? && zoneId??]
         <button type="button" command="show-modal" commandfor="sidebar"
                 class="-m-2.5 p-2.5 text-white/80 hover:text-white lg:hidden" aria-expanded="false">
@@ -263,10 +265,7 @@
         </button>
       [/#if]
 
-      <!-- Separator -->
-      <div aria-hidden="true" class="h-6 w-px bg-white/20 lg:hidden"></div>
-
-      <div class="w-full lg:gap-x-6 md:flex">
+      <div class="w-full md:flex md:gap-x-3 lg:gap-x-6">
 
         [#if ftlCurrentUser?? && zoneId??]
 
@@ -286,6 +285,7 @@
         <div class="flex-none hidden md:block">
           <nav>
             <ul class="flex items-center gap-x-3">
+              [#local actionClass = "group/action relative flex size-10 items-center justify-center rounded-md text-white/90 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white"/]
              [#if version.isPreRelease()]
               <li class="runtime-mode-notice hidden">
                <a href="/admin/system/about" class="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-4 py-1.5 text-white text-xs font-semibold tracking-wider uppercase focus:z-10 text-nowrap hover:bg-white/20"> Early Access ${version}  </a>
@@ -297,29 +297,36 @@
               </li>
               <li class="runtime-mode-notice hidden">
                 [@wrappers.tooltip id="pause-runtime-notice-tooltip"
-                                   text="Temporarily hide the runtime mode, copyright year, and version number so you can take screenshots or something else pretty cool"/]
+                                   text="Hide the runtime mode, copyright year and version for one hour"/]
                 <a id="pause-runtime-notice"
                    popovertarget="pause-runtime-notice-tooltip"
                    href="#"
-                   class="relative inline-flex items-center rounded px-1.5 py-1.5 text-white/70 hover:bg-white/10 hover:text-white focus:z-10">
-                  [@helpers.heroicon type="solid" sprite="pause-circle"/]
+                   aria-label="Hide runtime information for one hour"
+                   class="${actionClass}">
+                  <svg class="size-6" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                    <rect x="5" y="4" width="5" height="16" rx="1"/>
+                    <rect x="14" y="4" width="5" height="16" rx="1"/>
+                  </svg>
                 </a>
               </li>
              [/#if]
-              <div class="flex">
+              [#local labelClass = "absolute top-full mt-1 hidden rounded-md bg-slate-700 px-3 py-2 text-[13px] font-normal text-slate-100 group-hover/action:block group-focus-visible/action:block pointer-events-none"/]
               <li class="help">
-                <a target="_blank" href="https://fusionauth.io/docs/deploy/troubleshoot/technical-support?utm_source=adminui&utm_medium=app&utm_campaign=14725651-AppExperience" class="relative inline-flex items-center rounded px-1.5 py-1.5 text-white/70 hover:bg-white/10 hover:text-white focus:z-10">
+                <a target="_blank" href="https://fusionauth.io/docs/deploy/troubleshoot/technical-support?utm_source=adminui&utm_medium=app&utm_campaign=14725651-AppExperience"
+                   aria-label="${function.message('help')}" class="${actionClass}">
                   [@helpers.heroicon type="outline" sprite="question-mark-circle"/]
+                  <span class="${labelClass}">[@message.print key="help"/]</span>
                 </a>
               </li>
               [#if ftlCurrentUser??]
               <li>
-                <a href="${request.contextPath}/admin/logout" class="relative inline-flex items-center rounded px-1.5 py-1.5 text-white/70 hover:bg-white/10 hover:text-white focus:z-10">
+                <a href="${request.contextPath}/admin/logout"
+                   aria-label="${function.message('logout')}" class="${actionClass}">
                   [@helpers.heroicon type="outline" sprite="arrow-right-start-on-rectangle"/]
+                  <span class="${labelClass}">[@message.print key="logout"/]</span>
                 </a>
               </li>
               [/#if]
-              </div>
             </ul>
           </nav>
         </div>
@@ -341,8 +348,7 @@
   </main>
   </div>
 
-  [#-- The link that RowLink.js copies for the name cell of each listing row. --]
-  [#-- The copy icon that CopyId.js adds to each id cell in a table. --]
+  [#-- TableRows.js uses the same controls for initial and AJAX-loaded rows. --]
   <template id="copy-icon-template">[@details.copyIcon source=""/]</template>
   <template id="row-link-template">[@form.link href="#"][/@form.link]</template>
 
@@ -398,7 +404,7 @@
 [/#macro]
 
 [#macro main containerType="container-fluid"]
-  <main class="page-body ${containerType}">
+  <main class="page-body ${containerType}[#if request.path?starts_with('/admin/help/')] help-page[/#if]">
     [#nested/]
   </main>
 [/#macro]
@@ -792,9 +798,9 @@
   [#-- Footer Copyright and version --]
   <div class="flex items-center gap-x-4 py-3 text-sm/6 border-t-1 border-slate-200 -mx-6 px-6 bottom-0">
     <div class="flex-auto">
-      <div class="items-baseline justify-between gap-x-4">
+      <div class="flex flex-col gap-1">
         <p class="text-sm/6 text-slate-500">&copy; FusionAuth <span class="footer-copyright-year">${.now?string["yyyy"]}</span></p>
-        <p class="flex-none text-xs text-slate-400 footer-version">FusionAuth version [#if version.isPreRelease()]${version.toString()?substring(0, version.toString()?index_of("-"))}[#else]${version}[/#if]</p>
+        <p class="text-sm/6 text-slate-500 footer-version">Version [#if version.isPreRelease()]${version.toString()?substring(0, version.toString()?index_of("-"))}[#else]${version}[/#if]</p>
       </div>
     </div>
   </div>

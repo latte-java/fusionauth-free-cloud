@@ -64,19 +64,21 @@
             <thead>
               <tr>
                 [@form.sortableHeader property="message" messageKey="message"/]
-                [@form.sortableHeader property="insertUser" messageKey="insertUser" hideOnMobile=true/]
-                [@form.sortableHeader property="tenant" messageKey="tenant" hideOnMobile=true/]
-                [@form.sortableHeader property="insertInstant" messageKey="insertInstant"/]
+                [@form.sortableHeader property="insertUser" messageKey="insertUser" cssClasses="hidden @3xl/listing:table-cell"/]
+                [@form.sortableHeader property="tenant" messageKey="tenant" cssClasses="hidden @4xl/listing:table-cell"/]
+                [@form.sortableHeader property="insertInstant" messageKey="insertInstant" cssClasses="hidden @lg/listing:table-cell"/]
                 [@form.actionHeader/]
               </tr>
             </thead>
             [@form.tableBody]
               [#list results![] as log]
                 [@form.tableRow]
-                  [@form.dataCell]${propeties.display(log, "message")}[/@form.dataCell]
-                  [@form.dataCell hideOnMobile=true]${propeties.display(log, "insertUser")}[/@form.dataCell]
-                  [@form.dataCell hideOnMobile=true content=(log.tenantId?has_content?then(helpers.tenantName(log.tenantId), "\x2013"))/]
-                  [@form.dataCell]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[#t/][/@form.dataCell]
+                  [@form.dataCell]
+                    <div class="line-clamp-2 wrap-anywhere">${propeties.display(log, "message")}</div>
+                  [/@form.dataCell]
+                  [@form.dataCell cssClasses="hidden @3xl/listing:table-cell"]${propeties.display(log, "insertUser")}[/@form.dataCell]
+                  [@form.dataCell content=(log.tenantId?has_content?then(helpers.tenantName(log.tenantId), "\x2013")) cssClasses="hidden @4xl/listing:table-cell"/]
+                  [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${function.format_zoned_date_time(log.insertInstant, function.message('date-time-seconds-format'), zoneId)}[#t/][/@form.dataCell]
                   [@form.actionCell]
                     [@button.linkWithText style="secondary" href="/ajax/system/audit-log/view/${log.id}" textKey="view" ajaxView=true ajaxWideDialog=true resizeDialog=true/]
                   [/@form.actionCell]

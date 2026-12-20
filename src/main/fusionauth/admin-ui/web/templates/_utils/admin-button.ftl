@@ -386,7 +386,7 @@ ${helpers.hashToAttributes(attributes)}><i class="fa fa-${icon}"></i></a>
   [#-- Also, deletes go into their own section to separate them visually from other actions. --]
   [#-- @ftlvariable name="title" type="java.lang.String" --]
   <el-dropdown class="inline-block">
-    <button class="inline-flex w-full justify-center gap-x-1.5 rounded-md bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-xs inset-ring-1 inset-ring-slate-300 hover:bg-slate-50">
+    <button class="inline-flex items-center justify-center gap-x-1.5 rounded-md px-3 py-2 text-sm font-medium text-slate-600 inset-ring-1 inset-ring-slate-200 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-indigo-600">
       ${title}
       <svg aria-hidden="true" class="-mr-1 size-5 text-slate-400" data-slot="icon"
            fill="currentColor" viewBox="0 0 20 20">

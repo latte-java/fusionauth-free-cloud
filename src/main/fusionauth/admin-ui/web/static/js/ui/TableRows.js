@@ -1,9 +1,6 @@
 /*
- * FusionAuth Free Cloud: adds a copy icon to every id cell in a table.
- *
- * A cell is an id cell when it sits under a heading whose data-key is "id" (or ends in ".id"), or when its whole text
- * is a UUID. The icon comes from the details.copyIcon macro (see the copy-icon-template in admin.ftl) and the copy
- * itself is done by CopyToClipboard.js.
+ * Add copy controls to ID cells and link names to enabled Edit actions.
+ * Both use the templates in admin.ftl and apply to rows loaded by AJAX.
  */
 (function() {
   'use strict';
@@ -12,9 +9,13 @@
   var CONTROLS = 'a, button, input, select, textarea, label, el-dropdown, [data-widget="copy-button"]';
   var counter = 0;
 
+  function headers(element) {
+    var table = element.closest('table');
+    return table ? table.querySelectorAll('thead tr:last-child > th') : [];
+  }
+
   function inIdColumn(cell) {
-    var table = cell.closest('table');
-    var heads = table ? table.querySelectorAll('thead tr:last-child > th') : [];
+    var heads = headers(cell);
     if (heads.length !== cell.parentNode.children.length) {
       return false;
     }
@@ -23,7 +24,7 @@
     return key === 'id' || /\.id$/.test(key);
   }
 
-  function decorate(cell) {
+  function addCopyButton(cell) {
     if (cell.hasAttribute('data-copy-id')) {
       return;
     }
@@ -59,16 +60,55 @@
     cell.appendChild(wrapper);
   }
 
-  function scan(root) {
-    if (root.nodeType !== 1) {
+  function nameCell(row, edit) {
+    var cells = Array.prototype.slice.call(row.children);
+    var heads = headers(row);
+    if (heads.length === cells.length) {
+      for (var i = 0; i < heads.length; i++) {
+        if (heads[i].getAttribute('data-key') === 'name' && !cells[i].contains(edit)) {
+          return cells[i];
+        }
+      }
+    }
+
+    for (var j = 0; j < cells.length; j++) {
+      if (!cells[j].contains(edit) && cells[j].querySelector(CONTROLS) === null && cells[j].textContent.trim() !== '' && !UUID.test(cells[j].textContent.trim())) {
+        return cells[j];
+      }
+    }
+
+    return null;
+  }
+
+  function addEditLink(edit) {
+    var row = edit.closest('tr');
+    if (row === null || row.hasAttribute('data-row-linked')) {
       return;
     }
 
-    if (root.matches('tbody td')) {
-      decorate(root);
+    row.setAttribute('data-row-linked', 'true');
+    var cell = nameCell(row, edit);
+    if (cell === null || cell.querySelector(CONTROLS) !== null) {
+      return;
     }
 
-    root.querySelectorAll('tbody td').forEach(decorate);
+    // The link comes from the form.link macro, so it looks like every other link.
+    var template = document.getElementById('row-link-template');
+    var a = template ? template.content.querySelector('a').cloneNode(false) : document.createElement('a');
+    a.href = edit.getAttribute('href');
+    a.classList.add('fa-row-link');
+    while (cell.firstChild) {
+      a.appendChild(cell.firstChild);
+    }
+    cell.appendChild(a);
+
+    // Edit actions that open a dialog are handled by the menu item, so pass the click on to it.
+    if (edit.hasAttribute('data-ajax-form') || edit.hasAttribute('data-ajax-view')) {
+      a.addEventListener('click', function(event) {
+        event.preventDefault();
+        edit.click();
+      });
+    }
   }
 
   // The copy icon is not a real button, so make Enter and Space work on it.
@@ -112,10 +152,23 @@
     }, 2000);
   });
 
+  function visit(root, selector, callback) {
+    if (root.matches(selector)) {
+      callback(root);
+    }
+    root.querySelectorAll(selector).forEach(callback);
+  }
+
+  function scan(root) {
+    if (root.nodeType === Node.ELEMENT_NODE) {
+      // Add copy controls first so a fallback Edit link never wraps one.
+      visit(root, 'tbody td', addCopyButton);
+      visit(root, 'td a[data-row-edit]', addEditLink);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function() {
     scan(document.body);
-
-    // Search results and dialogs add rows after the page loads.
     new MutationObserver(function(mutations) {
       mutations.forEach(function(mutation) {
         mutation.addedNodes.forEach(scan);

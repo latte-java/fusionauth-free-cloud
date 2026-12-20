@@ -46,20 +46,20 @@
             [@form.paginatedTable]
               <thead>
                 <tr>
-                  [@form.sortableHeader property="id" messageKey="id" hideOnMobile=true/]
+                  [@form.sortableHeader property="id" messageKey="id" cssClasses="hidden @4xl/listing:table-cell"/]
                   [@form.sortableHeader property="name" messageKey="name" /]
                   [@form.sortableHeader property="entityTypePermissionsCount" messageKey="permissions"/]
-                  [@form.sortableHeader property="insertInstant" messageKey="insertInstant" hideOnMobile=true /]
+                  [@form.sortableHeader property="insertInstant" messageKey="insertInstant" cssClasses="hidden @lg/listing:table-cell"/]
                   [@form.plainHeader key="action" /]
                 </tr>
                 </thead>
                 [@form.tableBody]
                 [#list results![] as result]
                   [@form.tableRow]
-                    [@form.dataCell]${properties.display(result, 'id')}[/@form.dataCell]
+                    [@form.dataCell cssClasses="hidden @4xl/listing:table-cell"]${properties.display(result, 'id')}[/@form.dataCell]
                     [@form.dataCell]${properties.display(result, "name")}[/@form.dataCell]
                     [@form.dataCell]${properties.displayNumber(result, "permissions")}[/@form.dataCell]
-                    [@form.dataCell]${properties.display(result, 'insertInstant')}[/@form.dataCell]
+                    [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(result, 'insertInstant')}[/@form.dataCell]
                     [@form.actionCell]
                       [@button.actionMenu]
                         [@button.actionMenuSection]

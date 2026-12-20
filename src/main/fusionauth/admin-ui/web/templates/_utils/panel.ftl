@@ -29,7 +29,7 @@
   [#if accent == "red"]
     [#assign class = "bg-rose-400" /]
   [/#if]
-  <div class="card overflow-hidden rounded ${bgClass} shadow-panel panel relative ${padding} flex flex-col card my-6">
+  <div class="card overflow-hidden rounded ${bgClass} shadow-panel panel relative ${padding} flex flex-col my-6">
     [#if accent?has_content]<div class="absolute h-2 top-0 left-0 right-0 w-full ${class}"></div>[/#if]
     [#nested/]
   </div>
