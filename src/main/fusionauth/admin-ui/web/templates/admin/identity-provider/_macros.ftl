@@ -289,23 +289,23 @@
               [@form.dataCell]
               [#if showOverride]
                 <a href="#" class="slide-open-toggle text-indigo-600 font-normal text-sm " data-expand-open="${id}-advanced">
-                  <div class="flex"><div class="chevron">[@helpers.heroicon sprite="chevron-down" type="mini"/]</div>[@message.print key="overrides"/]</div>
+                  <div class="flex items-center gap-1"><div class="chevron" aria-hidden="true"><i class="fa fa-angle-right"></i></div>[@message.print key="overrides"/]</div>
                 </a>
               [/#if]
               [/@form.dataCell]
             [/@form.tableRow]
 
-            [@form.tableRow dataAttributes={"class": "advanced"} disableHover=true]
-             [#if showOverride]
-              <td colspan="5">
+            [#if showOverride]
+              [@form.tableRow class="override-row" disableHover=true]
+              <td colspan="${(tenants?size > 1)?then(5, 4)}">
                 <div id="${id}-advanced" class="slide-open h-0">
                   <div class="px-3 py-6">
                   [#nested id application.state == "Active"/]
                   </div>
                 </div>
               </td>
-             [/#if]
-            [/@form.tableRow]
+              [/@form.tableRow]
+            [/#if]
           [#else]
             [@control.hidden name="identityProvider.applicationConfiguration[${id}].enabled" /]
             [@control.hidden name="identityProvider.applicationConfiguration[${id}].createRegistration" /]

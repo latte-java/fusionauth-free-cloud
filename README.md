@@ -220,6 +220,9 @@ The admin UI of FusionAuth is restyled to look like the app. The work is done in
 `.fusionauth`, which is not committed. The files that differ from the ones FusionAuth ships are committed as an
 overlay, and the image of the customer instances copies the overlay over FusionAuth's files.
 
+See the [mobile review checklist](src/main/fusionauth/admin-ui/README.md#mobile-review) for phone testing and the
+Playwright checks for dialogs, field sizes and overflow.
+
 | Part                            | Where                                                                          |
 |---------------------------------|--------------------------------------------------------------------------------|
 | The overlay                     | `src/main/fusionauth/admin-ui/web`. `collect.sh` writes it. Do not edit it     |

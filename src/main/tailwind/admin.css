@@ -186,6 +186,72 @@
   overflow-y: auto;
 }
 
+/* Keep mobile Safari from zooming on focus. Preserve browser zoom and the editor's visible code size. */
+@media (pointer: coarse) {
+  :is(.app-content, .prime-dialog) :is(input:not([type="checkbox"], [type="radio"]), select:not(.pagination select), textarea) {
+    font-size: 16px;
+  }
+}
+
+@media (width < 64rem) {
+  /* Let fieldsets shrink around scrollable tables and long URL inputs. */
+  main form fieldset {
+    min-width: 0;
+  }
+
+  .prime-multiple-select .option-list > li,
+  .prime-multiple-select input[type="text"] {
+    max-width: 100%;
+  }
+
+  /* Prime writes inline coordinates when opening and dragging. Center the dialog in
+     the available space and constrain the body as the mobile browser bars change. */
+  .prime-dialog {
+    inset: 0 !important;
+    margin: auto;
+    width: calc(100% - 24px);
+    max-width: 32rem;
+    height: fit-content;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .prime-dialog.wide {
+    max-width: 56rem;
+  }
+
+  .prime-dialog > .flex {
+    height: auto;
+    max-height: inherit;
+    gap: 1rem;
+  }
+
+  .prime-dialog main {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Leave room for the focus ring on confirmation buttons inside the scroll area. */
+  .prime-dialog main.overflow-visible {
+    margin: -0.5rem;
+    padding: 0.5rem;
+  }
+
+  .prime-dialog header > button[data-dialog-role="close-button"] {
+    padding: 12px;
+    margin: -12px;
+  }
+
+  .prime-dialog table.properties td:last-child {
+    overflow-wrap: anywhere;
+    padding-inline-end: 0;
+  }
+
+  .prime-dialog main.overflow-auto table.properties td:first-child {
+    min-width: 0;
+    width: 35%;
+  }
+}
+
 /* Keep the detail pane's padding inside the scrolling area, with the track at the dialog edge. */
 .prime-dialog main.overflow-auto {
   margin-inline: -1.5rem;
@@ -230,6 +296,16 @@ svg.tooltip-icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
+}
+
+/* Enlarge the tap target without moving the label or scaling the icon. */
+@media (pointer: coarse) {
+  svg.tooltip-icon[popovertarget] {
+    box-sizing: content-box;
+    padding: 5px;
+    margin: -5px;
+    cursor: pointer;
+  }
 }
 
 /* Column headings: small gray capitals over a line, with no band behind them. Most templates write their own <th>, and
@@ -291,6 +367,11 @@ main .fa-table-flush table :is(th, td):last-child {
 /* Match the stock editor size independently of the admin page's root font size. */
 .CodeMirror {
   font-size: 13px;
+}
+
+/* Leave space for JSON lint markers without doubling the line-number padding. */
+#scim-server-config .CodeMirror-linenumber {
+  padding-inline: 3px;
 }
 
 /* Keep short fields aligned, including the multiline description on Add and Edit Webhook.
@@ -412,6 +493,14 @@ main table tbody tr:hover td a:is(.fa-row-link, [class*="text-indigo"]):not([cla
   color: var(--color-indigo-600);
 }
 
+/* Keep the shared table and report icons quiet until hover. */
+@media (hover: hover) {
+  .search-icon-button:hover {
+    background-color: var(--color-slate-200);
+    color: var(--color-slate-700);
+  }
+}
+
 /* The drawer that a search's advanced controls open into (form.searchForm). The scripts switch it between max-h-0 and
    max-h-[1000px], which opens and closes at different speeds because the content is far shorter than 1000px. This
    animates the content's own height instead, the same way and at the same speed as static/js/ui/SlideOpen.js. The
@@ -435,9 +524,32 @@ main table tbody tr:hover td a:is(.fa-row-link, [class*="text-indigo"]):not([cla
   overflow: hidden;
 }
 
-/* The chevron of the Overrides toggle on an identity provider turns at the same speed as the other disclosures. */
-[data-expand-open] .chevron {
-  transition: transform 300ms ease-in-out;
+/* Only the sliding panel should give an override row height. */
+main table.group\/table > tbody > tr.override-row > td {
+  height: auto;
+  padding: 0;
+}
+
+/* IdentityProviderForm toggles .open and a legacy 3D flip. Use a quarter turn instead. */
+[data-expand-open] .chevron,
+#login-record-content [data-icon] {
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  transform: none;
+}
+
+[data-expand-open] .chevron.open,
+#login-record-content [aria-expanded="true"] [data-icon] {
+  rotate: 90deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-expand-open] .chevron,
+  #login-record-content [data-icon] {
+    transition: rotate 200ms ease-in-out;
+  }
 }
 
 /* A date field's picker icon sits as far from the right edge as the text does from the left. */
@@ -621,6 +733,11 @@ fa-tooltip[popover] p {
   flex: 1 1 14rem;
   min-width: 0;
   max-width: 20rem;
+}
+
+.report-filters .report-user-search {
+  flex-basis: 100%;
+  max-width: none;
 }
 
 .report-filters #interval-form-row {

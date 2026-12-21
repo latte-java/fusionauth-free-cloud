@@ -27,14 +27,14 @@
     [@form.inputFieldSet cols=2]
       [@control.select items=applications name="applicationId" textExpr="name" valueExpr="id" headerL10n="all-applications" headerValue=""/]
       [@control.select items=intervals name="interval"/]
+      [@date_control/]
       [#if name == "login"]
-        <div class="flex flex-col gap-1 h-full">
-          [@form.searchInput name="q" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder=message.inline("{placeholder}q") search=true leftAddon="magnifying-glass"/]
+        <div class="report-user-search">
+          [@form.searchInput name="q" clearable=true autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" placeholder=message.inline("{placeholder}q")/]
           [@control.hidden name="userId"/]
         </div>
 
       [/#if]
-      [@date_control/]
     [/@form.inputFieldSet]
 
   [/@control.form]

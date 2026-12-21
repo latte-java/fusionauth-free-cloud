@@ -22,8 +22,18 @@ FusionAuth.Admin.LoginRecordSearch = function(element) {
     new Prime.Widgets.DateTimePicker(e).initialize();
   });
 
-  // Pagination - rows per page changes.
   var loginRecordSection = Prime.Document.queryById('login-record-content');
+  // Match Token Exchange Log's row disclosure for columns hidden on narrow screens.
+  loginRecordSection.domElement.addEventListener('click', function(event) {
+    var button = event.target.closest('[data-widget="row-disclosure"]');
+    if (button) {
+      var row = document.getElementById(button.getAttribute('aria-controls'));
+      row.hidden = !row.hidden;
+      button.setAttribute('aria-expanded', String(!row.hidden));
+    }
+  });
+
+  // Pagination - rows per page changes.
   loginRecordSection.query('.pagination').each(function(element) {
     element.queryFirst('select').addEventListener('change', this._handlePaginationChange);
   }.bind(this));

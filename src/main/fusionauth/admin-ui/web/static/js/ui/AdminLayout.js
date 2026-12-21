@@ -21,6 +21,29 @@
     });
   }
 
+  // A tap can synthesize mouseenter and then dismiss the popover before click.
+  // Remember the initial state, but only toggle on a completed tap, never a scroll.
+  let tap;
+  document.addEventListener('pointerdown', event => {
+    tap = null;
+    if (event.pointerType !== 'touch' && event.pointerType !== 'pen') {
+      return;
+    }
+
+    const trigger = event.target.closest('svg.tooltip-icon[popovertarget]');
+    const tip = trigger && document.getElementById(trigger.getAttribute('popovertarget'));
+    if (tip?.matches('fa-tooltip')) {
+      tap = {trigger, tip, open: !tip.matches(':popover-open')};
+    }
+  }, true);
+
+  document.addEventListener('click', event => {
+    if (tap && tap.trigger.contains(event.target)) {
+      tap.tip.togglePopover(tap.open);
+    }
+    tap = null;
+  }, true);
+
   // The popover can flip or shift at a viewport edge. Aim the arrow at the trigger after
   // FusionAuth positions it, and again whenever the position changes while it is open.
   document.addEventListener('toggle', event => {
@@ -29,7 +52,8 @@
       return;
     }
 
-    const trigger = document.querySelector(`[popovertarget="${CSS.escape(tip.id)}"]:hover`);
+    const selector = `[popovertarget="${CSS.escape(tip.id)}"]`;
+    const trigger = document.querySelector(selector + ':hover') || document.querySelector(selector);
     if (!trigger) {
       return;
     }

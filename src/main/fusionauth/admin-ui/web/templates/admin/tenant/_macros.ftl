@@ -567,62 +567,60 @@
 [#assign templateNames = fusionAuth.statics['io.fusionauth.api.service.system.TenantService'].PhoneTemplateIdFieldNames/]
 [#assign disablesFeature = ["forgotPasswordTemplateId", "setPasswordTemplateId"]/]
 
-[@form.inputFieldSet cols=2]
-[@form.paragraph]
-    [@message.print key="email"/]
-    [#if !emailTemplates?has_content]
-        [@wrappers.tooltipIcon id="no-email-templates" tooltip="${message.inline('{tooltip}no-email-templates')}" /]
-    [/#if]
-[/@form.paragraph]
-[@form.paragraph]
-    [@message.print key="phone"/]
-    [#if !emailTemplates?has_content][@wrappers.tooltipIcon id="no-message-templates" tooltip="${message.inline('{tooltip}no-message-templates')}" /][/#if]
-[/@form.paragraph]
-
-[#list templateNames?filter(t -> t != "verificationTemplateId" && t != "verificationCompleteTemplateId") as templateName]
-[#if templateName == "identityUpdateTemplateId"]
-    [#assign emailTemplateName = "emailUpdateEmailTemplateId"/]
-[#else]
-    [#assign emailTemplateName = templateName?replace("TemplateId", "EmailTemplateId")/]
-[/#if]
-[#assign noneSelected = disablesFeature?seq_contains(templateName)?then("none-selected-email-template-disabled", "none-selected-template")/]
-
-[#if emailTemplates?? && emailTemplates?size gt 0]
-  <div class="w-full">
-      [@control.select name="tenant.emailConfiguration.${emailTemplateName}" tooltip="${function.message('{tooltip}tenant.identityConfiguration.${templateName}')}" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n=noneSelected labelKey="tenant.identityConfiguration.${templateName}" includeFormRow=false/]
+[#assign hasEmail = emailTemplates?has_content/]
+[#assign hasPhone = smsMessageTemplates?has_content/]
+[#if !hasEmail]
+  <div class="flex items-center gap-2 text-sm text-slate-600">
+    [@message.print key="no-email-templates"/]
+    [@wrappers.tooltipIcon id="no-email-templates" tooltip=message.inline('{tooltip}no-email-templates')/]
   </div>
-[#else]
-  <div class="w-full">
+[/#if]
+[#if !hasPhone]
+  <div class="flex items-center gap-2 text-sm text-slate-600">
+    [@message.print key="no-message-templates"/]
+    [@wrappers.tooltipIcon id="no-message-templates" tooltip=message.inline('{tooltip}no-message-templates')/]
+  </div>
+[/#if]
+
+[@form.inputFieldSet cols=(hasEmail && hasPhone)?then(3, 2) gap="2" class="items-center lg:gap-x-4 lg:gap-y-3"]
+  [#if hasEmail || hasPhone]
+    <span class="hidden lg:block"></span>
+    [#if hasEmail]<span class="hidden lg:block text-sm font-semibold">[@message.print key="email"/]</span>[/#if]
+    [#if hasPhone]<span class="hidden lg:block text-sm font-semibold">[@message.print key="phone"/]</span>[/#if]
+  [/#if]
+  [#list templateNames?filter(t -> t != "verificationTemplateId" && t != "verificationCompleteTemplateId") as templateName]
+    [#assign emailTemplateName = (templateName == "identityUpdateTemplateId")?then("emailUpdateEmailTemplateId", templateName?replace("TemplateId", "EmailTemplateId"))/]
+    [#assign noneSelected = disablesFeature?seq_contains(templateName)?then("none-selected-email-template-disabled", "none-selected-template")/]
+    [#if hasEmail || hasPhone]
+      <div class="mt-3 lg:mt-0 [&>div]:mb-0">
+        [@wrappers.controlLabel id="tenant-identityConfiguration-${templateName}" tooltipKey="{tooltip}tenant.identityConfiguration.${templateName}"]
+          [@message.print key="tenant.identityConfiguration.${templateName}"/]
+        [/@wrappers.controlLabel]
+      </div>
+    [/#if]
+    [#if hasEmail]
+      <div class="min-w-0">
+        <span class="lg:hidden text-sm font-medium">[@message.print key="email"/]</span>
+        [@control.select name="tenant.emailConfiguration.${emailTemplateName}" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n=noneSelected labelKey="empty" includeFormRow=false/]
+      </div>
+    [#else]
       [@control.hidden name="tenant.emailConfiguration.${emailTemplateName}"/]
-      [@form.paragraph class="self-center"][@message.print key="no-email-templates"/][/@form.paragraph]
-  </div>
-[/#if]
-
-[#if smsMessageTemplates?? && smsMessageTemplates?size gt 0]
-<div class="w-full">
-    [@control.select name="tenant.phoneConfiguration.${templateName}" items=smsMessageTemplates valueExpr="id" textExpr="name" tooltip="${function.message('{tooltip}tenant.identityConfiguration.${templateName}')}" headerValue="" headerL10n=noneSelected labelKey="tenant.identityConfiguration.${templateName}" includeFormRow=false includeFor=false/]
-</div>
-[#else]
-<div class="w-full">
-    [@control.hidden name="tenant.phoneConfiguration.${templateName}"/]
-    [@form.paragraph][@message.print key="no-message-templates"/][/@form.paragraph]
     [/#if]
-    [/#list]
-    [/@form.inputFieldSet]
-    [/@form.inputFieldSet]
+    [#if hasPhone]
+      <div class="min-w-0">
+        <span class="lg:hidden text-sm font-medium">[@message.print key="phone"/]</span>
+        [@control.select name="tenant.phoneConfiguration.${templateName}" items=smsMessageTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n=noneSelected labelKey="empty" includeFormRow=false includeFor=false/]
+      </div>
+    [#else]
+      [@control.hidden name="tenant.phoneConfiguration.${templateName}"/]
+    [/#if]
+  [/#list]
+[/@form.inputFieldSet]
+[/@form.inputFieldSet]
     [/#macro]
 
     [#macro emailConfiguration action includeAdvancedOptions=true includeVerification=true includeTemplates=true]
-        [#assign descripton]
-          <div class="flex justify-between">
-              [@form.paragraph][@message.print key="{description}smtp-settings"/][/@form.paragraph]
-            <div class="shrink-0">
-                [@button.iconLinkWithText href="/ajax/tenant/smtp/test?tenantId=${(tenant.id)!''}" id="send-test-email" textKey="send-test-email" style="secondary" useIcon="false" ajaxForm=true /]
-            </div>
-          </div>
-        [/#assign]
-        [@form.inputFieldSet legendKey="smtp-settings" description=descripton tooltipKey="{tooltip}smtp-settings"]
-
+        [@form.inputFieldSet legendKey="smtp-settings" descKey="{description}smtp-settings" tooltipKey="{tooltip}smtp-settings"]
             [@control.text name="tenant.emailConfiguration.host" /]
             [@control.text name="tenant.emailConfiguration.port" /]
             [@control.text name="tenant.emailConfiguration.username" autocomplete="username"/]
@@ -643,6 +641,7 @@
                 [@control.textarea name="additionalEmailHeaders" tooltip=function.message("{tooltip}additionalEmailHeaders")/]
                 [@control.checkbox name="tenant.emailConfiguration.debug" value="true" uncheckedValue="false" tooltip=function.message("{tooltip}tenant.emailConfiguration.debug")/]
             [/#if]
+            [@button.linkWithText href="/ajax/tenant/smtp/test?tenantId=${(tenant.id)!''}" id="send-test-email" textKey="send-test-email" class="justify-self-start"/]
         [/@form.inputFieldSet]
     [/#macro]
 

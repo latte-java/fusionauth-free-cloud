@@ -63,24 +63,18 @@
                 [@form.plainHeader key="ip-address" cssClasses="hidden @xl/listing:table-cell"/]
               [/@form.tableRow]
             </thead>
+            [#assign columnCount = (reactorStatus.threatDetection == "ACTIVE")?then(7, 6)/]
             [@form.tableBody]
               [#list results![] as record]
+                [#assign detailId = "login-record-detail-${record?index}"/]
                 [@form.tableRow]
-                  [@form.dataCell cssClasses="@max-lg/listing:w-1/2 wrap-anywhere"]
-                    [#-- Login records have no View action. Keep hidden values available in the first cell. --]
+                  [@form.dataCell cssClasses="@max-lg/listing:w-[54%] wrap-anywhere"]
                     <span class="hidden @5xl/listing:inline">${properties.display(record, 'loginId')}</span>
-                    <details class="@5xl/listing:hidden">
-                      <summary class="cursor-pointer">${properties.display(record, 'loginId')}</summary>
-                      <dl class="mt-2 space-y-2">
-                        [@recordDetail "userId" properties.display(record, 'userId')/]
-                        [@recordDetail "application" properties.display(record, 'applicationName') "@lg/listing:hidden"/]
-                        [@recordDetail "applicationId" properties.display(record, 'applicationId')/]
-                        [#if reactorStatus.threatDetection == "ACTIVE"]
-                          [@recordDetail "location" properties.display(record, 'location.displayString') "@3xl/listing:hidden"/]
-                        [/#if]
-                        [@recordDetail "ip-address" properties.display(record, 'ipAddress') "@xl/listing:hidden"/]
-                      </dl>
-                    </details>
+                    <button type="button" class="flex items-center gap-2 cursor-pointer text-left @5xl/listing:hidden"
+                            data-widget="row-disclosure" aria-controls="${detailId}" aria-expanded="false">
+                      <i class="fa fa-angle-right text-slate-500" data-icon aria-hidden="true"></i>
+                      ${properties.display(record, 'loginId')}
+                    </button>
                   [/@form.dataCell]
                   [@form.dataCell cssClasses="hidden @5xl/listing:table-cell"]${properties.display(record, 'userId')}[/@form.dataCell]
                   [@form.dataCell cssClasses="hidden @lg/listing:table-cell"]${properties.display(record, 'applicationName')}[/@form.dataCell]
@@ -91,9 +85,28 @@
                   [/#if]
                   [@form.dataCell cssClasses="hidden @xl/listing:table-cell"]${properties.display(record, 'ipAddress')}[/@form.dataCell]
                 [/@form.tableRow]
+                <tr id="${detailId}" class="bg-slate-50 @5xl/listing:hidden" hidden>
+                  [#-- Align IDs under the two names when both columns are visible. --]
+                  <td class="hidden @lg/listing:table-cell max-w-0 align-top wrap-anywhere px-2 text-sm font-normal text-slate-700">
+                    <dl class="pl-[1.375rem]">
+                      [@recordDetail "userId" properties.display(record, 'userId')/]
+                    </dl>
+                  </td>
+                  <td colspan="${columnCount - 1}" class="px-2 align-top text-sm font-normal text-slate-700">
+                    <dl class="grid gap-x-6 gap-y-3 wrap-anywhere text-left">
+                      [@recordDetail "userId" properties.display(record, 'userId') "@lg/listing:hidden"/]
+                      [@recordDetail "application" properties.display(record, 'applicationName') "@lg/listing:hidden"/]
+                      [@recordDetail "applicationId" properties.display(record, 'applicationId')/]
+                      [#if reactorStatus.threatDetection == "ACTIVE"]
+                        [@recordDetail "location" properties.display(record, 'location.displayString') "@3xl/listing:hidden"/]
+                      [/#if]
+                      [@recordDetail "ip-address" properties.display(record, 'ipAddress') "@xl/listing:hidden"/]
+                    </dl>
+                  </td>
+                </tr>
               [#else]
                 [@form.tableRow]
-                  [@form.dataCell cssClasses="" colspan=7][@message.print key="no-results"/][/@form.dataCell]
+                  [@form.dataCell cssClasses="" colspan=columnCount][@message.print key="no-results"/][/@form.dataCell]
                 [/@form.tableRow]
               [/#list]
             [/@form.tableBody]
@@ -106,7 +119,7 @@
 
 [#macro recordDetail key value cssClasses=""]
   <div class="${cssClasses}">
-    <dt class="font-medium">[@message.print key=key/]</dt>
+    <dt class="text-slate-500">[@message.print key=key/]</dt>
     <dd>${value}</dd>
   </div>
 [/#macro]

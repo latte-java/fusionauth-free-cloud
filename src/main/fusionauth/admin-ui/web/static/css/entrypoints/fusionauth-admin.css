@@ -6470,6 +6470,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   .right-0 {
     right: 0;
   }
+  .right-1\.5 {
+    right: calc(var(--spacing) * 1.5);
+  }
   .right-2 {
     right: calc(var(--spacing) * 2);
   }
@@ -6487,6 +6490,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   }
   .bottom-0 {
     bottom: 0;
+  }
+  .bottom-1 {
+    bottom: var(--spacing);
   }
   .bottom-2 {
     bottom: calc(var(--spacing) * 2);
@@ -8602,6 +8608,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
   }
   .pl-10 {
     padding-left: calc(var(--spacing) * 10);
+  }
+  .pl-\[1\.375rem\] {
+    padding-left: 1.375rem;
   }
   .text-center {
     text-align: center;
@@ -11588,9 +11597,9 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
       display: table-cell;
     }
   }
-  .\@max-lg\/listing\:w-1\/2 {
+  .\@max-lg\/listing\:w-\[54\%\] {
     @container listing (width < 32rem) {
-      width: calc(1 / 2 * 100%);
+      width: 54%;
     }
   }
   .\@xs\:min-w-24 {
@@ -11835,6 +11844,55 @@ body[data-menu-font-color] .app-sidebar header p, body[data-menu-font-color] .ap
 .overflow-y-scroll {
   overflow-y: auto;
 }
+@media (pointer: coarse) {
+  :is(.app-content, .prime-dialog) :is(input:not([type="checkbox"], [type="radio"]), select:not(.pagination select), textarea) {
+    font-size: 16px;
+  }
+}
+@media (width < 64rem) {
+  main form fieldset {
+    min-width: 0;
+  }
+  .prime-multiple-select .option-list > li, .prime-multiple-select input[type="text"] {
+    max-width: 100%;
+  }
+  .prime-dialog {
+    inset: 0 !important;
+    margin: auto;
+    width: calc(100% - 24px);
+    max-width: 32rem;
+    height: fit-content;
+    max-height: calc(100dvh - 24px);
+  }
+  .prime-dialog.wide {
+    max-width: 56rem;
+  }
+  .prime-dialog > .flex {
+    height: auto;
+    max-height: inherit;
+    gap: 1rem;
+  }
+  .prime-dialog main {
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .prime-dialog main.overflow-visible {
+    margin: -0.5rem;
+    padding: 0.5rem;
+  }
+  .prime-dialog header > button[data-dialog-role="close-button"] {
+    padding: 12px;
+    margin: -12px;
+  }
+  .prime-dialog table.properties td:last-child {
+    overflow-wrap: anywhere;
+    padding-inline-end: 0;
+  }
+  .prime-dialog main.overflow-auto table.properties td:first-child {
+    min-width: 0;
+    width: 35%;
+  }
+}
 .prime-dialog main.overflow-auto {
   margin-inline: -1.5rem;
   padding-inline: 1.5rem;
@@ -11867,6 +11925,14 @@ span.error.inline-flex > svg, svg.tooltip-icon {
   width: 16px;
   height: 16px;
   flex-shrink: 0;
+}
+@media (pointer: coarse) {
+  svg.tooltip-icon[popovertarget] {
+    box-sizing: content-box;
+    padding: 5px;
+    margin: -5px;
+    cursor: pointer;
+  }
 }
 main table:not(.properties) thead th, .prime-dialog table:not(.properties) thead th {
   background-color: transparent;
@@ -11906,6 +11972,9 @@ main .fa-table-flush table :is(th, td):last-child {
 }
 .CodeMirror {
   font-size: 13px;
+}
+#scim-server-config .CodeMirror-linenumber {
+  padding-inline: 3px;
 }
 main fieldset .form-row:not(:has(textarea, table, pre, .CodeMirror, [name="application.baseURL"])), main fieldset .form-row:has(textarea[name="webhook.description"]) {
   max-width: 44rem;
@@ -11982,6 +12051,12 @@ main table tbody td a:is(.fa-row-link, [class*="text-indigo"]):not([class*="roun
 main table tbody tr:hover td a:is(.fa-row-link, [class*="text-indigo"]):not([class*="rounded"]) {
   color: var(--color-indigo-600);
 }
+@media (hover: hover) {
+  .search-icon-button:hover {
+    background-color: var(--color-slate-200);
+    color: var(--color-slate-700);
+  }
+}
 .fa-drawer {
   display: grid;
   grid-template-rows: 1fr;
@@ -11997,8 +12072,24 @@ main table tbody tr:hover td a:is(.fa-row-link, [class*="text-indigo"]):not([cla
   min-height: 0;
   overflow: hidden;
 }
-[data-expand-open] .chevron {
-  transition: transform 300ms ease-in-out;
+main table.group\/table > tbody > tr.override-row > td {
+  height: auto;
+  padding: 0;
+}
+[data-expand-open] .chevron, #login-record-content [data-icon] {
+  display: inline-grid;
+  place-items: center;
+  width: 1em;
+  height: 1em;
+  transform: none;
+}
+[data-expand-open] .chevron.open, #login-record-content [aria-expanded="true"] [data-icon] {
+  rotate: 90deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-expand-open] .chevron, #login-record-content [data-icon] {
+    transition: rotate 200ms ease-in-out;
+  }
 }
 main input:is([type="date"], [type="datetime-local"]) {
   padding-inline-end: 0.75rem;
@@ -12144,6 +12235,10 @@ fa-tooltip[popover] p {
   flex: 1 1 14rem;
   min-width: 0;
   max-width: 20rem;
+}
+.report-filters .report-user-search {
+  flex-basis: 100%;
+  max-width: none;
 }
 .report-filters #interval-form-row {
   flex-basis: 9rem;

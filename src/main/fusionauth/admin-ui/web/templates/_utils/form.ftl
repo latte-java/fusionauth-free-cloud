@@ -76,10 +76,18 @@
   </a>
 [/#macro]
 
-[#macro searchInput args...]
+[#assign iconButton = "search-icon-button flex items-center justify-center rounded-md p-1.5 text-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
+
+[#macro searchInput clearable=false args...]
   [#-- Autocompletes, tied to search, position much better with relative positioning --]
-  <div class="relative">
+  <div class="relative [#if clearable]group/search max-w-[44rem] [&_input[type=text]]:pr-10[/#if]">
     [@control.text?with_args(args) leftAddon="magnifying-glass" search=true /]
+    [#if clearable]
+      <button type="button" data-clear-input="${args.name}" aria-label="${message.inline('reset')}"
+              class="${iconButton} absolute bottom-1 right-1.5 group-has-[input:placeholder-shown]/search:hidden">
+        [@helpers.heroicon type="mini" sprite="x-mark"/]
+      </button>
+    [/#if]
   </div>
 [/#macro]
 
@@ -98,7 +106,6 @@
        text, and the toggle of the advanced controls shows on the pages that have them, which open under the row. The
        scripts find the clear button by name="reset" and the toggle by data-expand-open, whose first div is the chevron
        they turn. The results come after a gap. --]
-  [#local iconButton = "flex items-center justify-center rounded-md p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-700 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
   <div class="mb-4">
     [@control.form id=id action=actionPath method=method searchResults=searchResults class="[&:has(.slide-open.open)_[data-expand-open]>div]:rotate-180"]
       <div class="group/search relative [&_input[type=text]]:pl-10 ${advancedControls?then('[&_input[type=text]]:pr-36', '[&_input[type=text]]:pr-10')}">
