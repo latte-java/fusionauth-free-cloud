@@ -29,8 +29,13 @@
     }, DURATION);
   }
 
+  // UserActionForm can set the panel state before the effect runs. Main.js still needs
+  // the completion callback to unlock the switch, even when there's nothing to animate.
   SlideOpen.prototype.open = function() {
     if (this.isOpen()) {
+      if (!this.isTransitioning && this.options.openCallback !== null) {
+        this.options.openCallback();
+      }
       return;
     }
 
@@ -50,6 +55,9 @@
 
   SlideOpen.prototype.close = function() {
     if (!this.isOpen()) {
+      if (!this.isTransitioning && this.options.closeCallback !== null) {
+        this.options.closeCallback();
+      }
       return;
     }
 

@@ -230,6 +230,17 @@ try {
   await page.locator('#upper-details-container [data-copy-source="managed-user-id"]').tap();
   assert.equal(await page.evaluate(() => window.copiedUserId), id);
 
+  await page.goto('user-action/add');
+  const temporal = page.locator('#userAction_temporal');
+  const optionsPanel = page.locator('#time-based-options');
+  for (const enabled of [true, false, true, false]) {
+    await temporal.tap();
+    assert.equal(await temporal.isChecked(), enabled);
+    await optionsPanel.waitFor({ state: enabled ? 'visible' : 'hidden' });
+    assert.equal(await page.locator('#userAction_preventLogin').isEnabled(), enabled);
+    assert.equal(await page.locator('#userAction_sendEndEvent').isEnabled(), enabled);
+  }
+
   await page.goto('form/add');
   await page.locator('#form-step-table .empty-row td').waitFor();
   await page.goto('application/add');
