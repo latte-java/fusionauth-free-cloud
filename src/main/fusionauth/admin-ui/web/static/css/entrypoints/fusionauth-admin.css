@@ -11955,6 +11955,35 @@ main table:not(.properties) :is(thead th, tbody td):first-child, .prime-dialog t
 main table:not(.properties) :is(thead th, tbody td):last-child, .prime-dialog table:not(.properties) :is(thead th, tbody td):last-child {
   padding-inline-end: 0.875rem;
 }
+main .card.p-8:has(form[data-search-results], > div > table.group\/table, > main > div > table.group\/table) {
+  --cell-inset: 0.5rem;
+  & div:has(> table.group\/table) {
+    margin-inline: calc(-1 * var(--cell-inset));
+    width: auto;
+  }
+  & table.group\/table > :is(thead, tbody) > tr {
+    & > :first-child {
+      padding-inline-start: var(--cell-inset);
+    }
+    & > :last-child {
+      padding-inline-end: var(--cell-inset);
+    }
+    & > td.min-w-max {
+      min-width: 0;
+    }
+  }
+  @media (width < 40rem) {
+    padding: 1rem;
+    & div:has(> .pagination) {
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+      margin-bottom: 1rem;
+    }
+    & div:has(> .pagination):last-child {
+      margin-bottom: -1rem;
+    }
+  }
+}
 main table thead th.sortable svg {
   margin-block: -0.25rem;
 }

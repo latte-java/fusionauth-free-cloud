@@ -339,6 +339,47 @@ main table:not(.properties) :is(thead th, tbody td):last-child,
   padding-inline-end: 0.875rem;
 }
 
+/* The first visible column can change with the listing width. Offset the cell
+   padding at the scroll container so the content aligns with the card inset
+   and keyboard focus rings still fit. Leave form and dialog tables alone. */
+main .card.p-8:has(form[data-search-results], > div > table.group\/table, > main > div > table.group\/table) {
+  --cell-inset: 0.5rem;
+
+  & div:has(> table.group\/table) {
+    margin-inline: calc(-1 * var(--cell-inset));
+    width: auto;
+  }
+
+  & table.group\/table > :is(thead, tbody) > tr {
+    & > :first-child {
+      padding-inline-start: var(--cell-inset);
+    }
+
+    & > :last-child {
+      padding-inline-end: var(--cell-inset);
+    }
+
+    /* WebKit otherwise sizes log messages to the entire unwrapped string. */
+    & > td.min-w-max {
+      min-width: 0;
+    }
+  }
+
+  @media (width < 40rem) {
+    padding: 1rem;
+
+    & div:has(> .pagination) {
+      margin-inline: -1rem;
+      padding-inline: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    & div:has(> .pagination):last-child {
+      margin-bottom: -1rem;
+    }
+  }
+}
+
 /* The sort arrows of a heading are taller than its text. They reach into its padding rather than make the row taller,
    so a table that sorts has headings of the same height as one that does not. */
 main table thead th.sortable svg {

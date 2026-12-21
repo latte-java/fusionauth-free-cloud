@@ -59,6 +59,8 @@ node e2e/admin-ui-mobile.mjs webkit
 The [standalone check](../../../../e2e/admin-ui-mobile.mjs) signs in with the local kickstart admin. It opens
 Application and Tenant views, changes the viewport while each is open, scrolls to the end and taps Close.
 It also checks Applications, Users, Add Webhook and the Login report for overflow and small input text.
+It checks first-column alignment and table overflow in Applications, Audit Log and Keys at 320, 390 and
+1360px, including when the first column is hidden.
 It taps a field tooltip to open and dismiss it. At 320, 390 and 844px it expands a Login Records row,
 checks the summary height and text styles, and counts detail fields against hidden columns. It checks pagination
 and ID alignment at 844px and hides duplicate details at 1440px. The test needs one login record.

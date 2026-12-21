@@ -70,6 +70,34 @@ try {
       }
     }
   }
+  // The card supplies the gutter. Check the first visible column, including when Keys hides its ID.
+  for (const path of ['application/', 'system/audit-log/', 'key/']) {
+    await page.goto(path);
+    const table = page.locator('main table.listing').first();
+    await table.waitFor();
+    for (const width of [320, 390, 1360]) {
+      await page.setViewportSize({ width, height: 664 });
+      const label = engine + ' ' + path + ' at ' + width;
+      const edges = await table.evaluate(el => {
+        const card = el.closest('.card');
+        const field = card.querySelector('form input[type=text]').getBoundingClientRect();
+        const heading = [...el.tHead.rows[0].cells].find(cell => cell.offsetWidth);
+        const row = el.tBodies[0].rows[0];
+        const first = [...row.cells].find(cell => cell.offsetWidth);
+        const start = cell => cell.getBoundingClientRect().left + parseFloat(getComputedStyle(cell).paddingLeft);
+        return {
+          inset: field.left - card.getBoundingClientRect().left,
+          offsets: [start(heading), start(first), card.querySelector('.pagination').getBoundingClientRect().left]
+            .map(x => x - field.left),
+        };
+      });
+      assert(edges.offsets.every(dx => Math.abs(dx) <= 1), label + ' misaligned search, table or pagination');
+      assert(width >= 640 || edges.inset <= 16, label + ' excessive card padding');
+      await checkWidth(table.locator('..'), label + ' table');
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 664 });
+
   await page.goto('webhook/add');
   const icon = page.locator('svg.tooltip-icon:visible').first();
   const tip = page.locator('fa-tooltip:popover-open');

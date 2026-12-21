@@ -41,6 +41,7 @@ the stock distribution. The sections that follow describe the overlay’s design
 
 ## Listings and search
 
+- Listing cards align the first visible column with search and pagination at all widths. The table extends 7px into the card padding on each side to leave room for focus rings. Below 640px the card padding drops from 28px to 14px. Long log messages can shrink to keep actions visible in WebKit.
 - Main listing rows start at 49px and grow when needed. Headings use small gray capitals. Row hover highlights the background and name link. Select has a light outline, standalone View uses a white button, and verification key tables have compact Add and Delete controls.
 - `static/js/ui/TableRows.js` adds copy controls to eligible ID cells and links names or fallback text cells to enabled Edit actions. One observer handles new rows in search results and dialogs. The copy control appears on hover or focus, accepts Enter and Space, and announces the copied state.
 - Dense listings use the width of the named `listing` container, accounting for the sidebar and card padding. Matching header and cell classes progressively hide secondary columns on API Keys, Keys, application roles, fields, forms, entities, entity types, identity providers, CIMD domains, lambdas, messengers, webhooks and system logs.
@@ -76,7 +77,7 @@ the stock distribution. The sections that follow describe the overlay’s design
 ## Regression checks
 
 The [admin UI browser checks](../../../../e2e/admin-ui-mobile.mjs) exercise dialog sizing and scrolling,
-form overflow, input sizes, touch tooltips, Login Records disclosures, pagination, report search and reset,
+form overflow, input sizes, touch tooltips, listing alignment, Login Records disclosures, pagination, report search and reset,
 the Add Form empty row, tenant template notices and the SMTP dialog. The checks open and cancel the
 dialog without sending email. See the [test commands and phone checklist](README.md#mobile-review)
 for local setup and the checks that need a physical phone.
