@@ -78,6 +78,12 @@
 
 [#assign iconButton = "search-icon-button flex items-center justify-center rounded-md p-1.5 text-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-500 cursor-pointer"/]
 
+[#-- Each identity template grid has one event per row and one channel per column. --]
+[#macro identityTemplateSelect name items eventKey channelKey headerKey]
+  [@control.select name=name items=items valueExpr="id" textExpr="name" headerValue="" headerL10n=headerKey
+                   labelKey="empty" includeFormRow=false aria_label="${function.message(eventKey)}, ${function.message(channelKey)}"/]
+[/#macro]
+
 [#macro searchInput clearable=false args...]
   [#-- Autocompletes, tied to search, position much better with relative positioning --]
   <div class="relative [#if clearable]group/search max-w-[44rem] [&_input[type=text]]:pr-10[/#if]">

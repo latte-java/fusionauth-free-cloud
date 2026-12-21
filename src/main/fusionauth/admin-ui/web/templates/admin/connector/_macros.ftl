@@ -1,0 +1,188 @@
+[#ftl/]
+
+[#-- @ftlvariable name="connectors" type="java.util.List<io.fusionauth.domain.connector.BaseConnectorConfiguration>" --]
+[#-- @ftlvariable name="editPasswordOption" type="io.fusionauth.app.action.admin.connector.BaseFormAction.EditPasswordOption" --]
+[#-- @ftlvariable name="ldapSecurityMethods" type="io.fusionauth.domain.connector.LDAPConnectorConfiguration.LDAPSecurityMethod[]" --]
+[#-- @ftlvariable name="type" type="io.fusionauth.domain.connector.ConnectorType" --]
+
+[#import "../../_components/layout.ftl" as componentLayout/]
+[#import "../../_utils/admin-button.ftl" as button/]
+[#import "../../_utils/message.ftl" as message/]
+[#import "../../_utils/form.ftl" as form /]
+[#import "../../_utils/properties.ftl" as properties/]
+[#import "../../_components/controls.ftl" as controls/]
+
+[#macro connectorsTable]
+  [@form.dataTable dataType="connector" sortable=true]
+    [#-- Headers --]
+    [@form.sortableTableHeader columnName="name" sortKey="name" messageKey="name"/]
+    [@form.sortableTableHeader columnName="id" sortKey="id" messageKey="id" class="hide-on-mobile"/]
+    [@form.sortableTableHeader columnName="type" sortKey="type" messageKey="type"/]
+    [@form.sortableTableHeader columnName="debug" sortKey="debug" messageKey="debug" class="hide-on-mobile"/]
+    [@form.actionHeader/]
+
+    [#-- Body --]
+    [@form.tableBody]
+      [#list connectors as connector]
+        [@form.tableRow]
+          [@form.dataCell]${properties.display(connector, "name")}[/@form.dataCell]
+          [@form.dataCell class="hide-on-mobile"]${properties.display(connector, "id")}[/@form.dataCell]
+          [@form.dataCell][@message.print "${connector.getType()}"/][/@form.dataCell]
+          [@form.dataCell class="hide-on-mobile"]${properties.display(connector, "debug")}[/@form.dataCell]
+          [@form.actionCell]
+            [@button.actionMenu]
+              [@button.actionMenuSection]
+                [@button.actionMenuItem href="/admin/connector/edit/${connector.type}/${connector.id}" icon="edit" textKey="edit"/]
+                [@button.actionMenuItem href="/ajax/connector/view/${connector.id}" icon="search" textKey="view" ajaxView=true ajaxWideDialog=true resizeDialog=true/]
+              [/@button.actionMenuSection]
+              [#if connector.id != fusionAuth.statics['io.fusionauth.domain.connector.BaseConnectorConfiguration'].FUSIONAUTH_CONNECTOR_ID]
+                [@button.actionMenuSection]
+                  [@button.actionMenuItem href="/admin/connector/delete/${connector.id}" icon="trash" textKey="delete"/]
+                [/@button.actionMenuSection]
+              [/#if]
+            [/@button.actionMenu]
+          [/@form.actionCell]
+        [/@form.tableRow]
+      [#else]
+        [@form.emptyRow colspan=5 messageKey="no-connectors"/]
+      [/#list]
+    [/@form.tableBody]
+  [/@form.dataTable]
+[/#macro]
+
+[#macro connectorFields action]
+  [@control.hidden name="type"/]
+
+  [#switch type!""]
+    [#case "LDAP"]
+      [@ldapFields action=action/]
+      [#break]
+    [#case "Generic"]
+      [@genericFields action=action/]
+      [#break]
+    [#default]
+      [@form.inputFieldSet]
+        [@control.hidden name="connectorId"/]
+        [@control.text name="connectorId" disabled=true autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}readOnly')/]
+        [@control.text name="connector.name" autocapitalize="none" autofocus="autofocus" required=true tooltip=function.message('{tooltip}displayOnly')/]
+      [/@form.inputFieldSet]
+  [/#switch]
+
+[/#macro]
+
+[#macro genericFields action]
+  [@form.inputFieldSet]
+    [#if action=="add"]
+      [@control.text name="connectorId" autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}id')/]
+    [#else]
+      [@control.hidden name="connectorId"/]
+      [@control.text name="connectorId" id="connector_id_disabled" disabled=true autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}readOnly')/]
+    [/#if]
+    [@control.text name="connector.name" autocapitalize="none" autofocus="autofocus" required=true tooltip=function.message('{tooltip}displayOnly')/]
+    [@control.text name="connector.authenticationURL" labelKey="generic.authenticationURL" autocapitalize="none" autocomplete="on" autocorrect="off" placeholder=function.message('{placeholder}generic.authenticationURL') required=true tooltip=function.message('{tooltip}generic.authenticationURL')/]
+    [@control.text name="connector.connectTimeout" rightAddonText="${function.message('MILLISECONDS')}" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.connectTimeout')/]
+    [@control.text name="connector.readTimeout" rightAddonText="${function.message('MILLISECONDS')}" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.readTimeout')/]
+    [@control.checkbox name="connector.debug" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}connector.debug')/]
+  [/@form.inputFieldSet]
+
+  <fieldset class="">
+    [@controls.tabsPanel id="generic-connector" keys=["security", "headers"] ; key]
+      [#if key == "security"]
+        <div class="mt-6">
+        [@form.inputFieldSet]
+          [@control.text name="connector.httpAuthenticationUsername" autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}connector.httpAuthenticationUsername')/]
+          [@control.text name="connector.httpAuthenticationPassword" autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}connector.httpAuthenticationPassword')/]
+          [@control.select name="connector.sslCertificateKeyId" items=sslKeys![] required=false valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-client-certificate-key"  tooltip=function.message('{tooltip}connector.sslCertificateKeyId')/]
+        [/@form.inputFieldSet]
+        </div>
+      [#elseif key == "headers"]
+        <div class="mt-6">
+        [@httpHeaders/]
+        </div>
+      [/#if]
+    [/@controls.tabsPanel]
+  </fieldset>
+[/#macro]
+
+[#macro ldapFields action]
+  [@form.inputFieldSet]
+    [#if action=="add"]
+      [@control.text name="connectorId" autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}id')/]
+    [#else]
+      [@control.hidden name="connectorId"/]
+      [@control.text name="connectorId" id="connector_id_disabled" disabled=true autocapitalize="none" autocomplete="off" autocorrect="off" tooltip=function.message('{tooltip}readOnly')/]
+    [/#if]
+    [@control.text name="connector.name" autocapitalize="none" autofocus="autofocus" required=true tooltip=function.message('{tooltip}displayOnly')/]
+    [@control.text name="connector.authenticationURL" labelKey="ldap.authenticationURL" autocapitalize="none" autocomplete="on" autocorrect="off" autofocus="autofocus" required=true placeholder=function.message('{placeholder}ldap.authenticationURL') tooltip=function.message('{tooltip}ldap.authenticationURL')/]
+    [@control.select name="connector.securityMethod" items=ldapSecurityMethods wideTooltip=function.message('{tooltip}connector.securityMethod')/]
+    [@control.text name="connector.connectTimeout" rightAddonText="${function.message('MILLISECONDS')}" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.connectTimeout')/]
+    [@control.text name="connector.readTimeout" rightAddonText="${function.message('MILLISECONDS')}" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.readTimeout')/]
+    [@control.select name="connector.lambdaConfiguration.reconcileId" items=ldapLambdas![] valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required"  required=true tooltip=function.message('{tooltip}connector.lambdaConfiguration.reconcileId')/]
+    [@control.checkbox name="connector.debug" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}connector.debug')/]
+  [/@form.inputFieldSet]
+
+  <fieldset class="">
+    [@controls.tabsPanel id="ldap-connector" keys=["directory-configuration"] ; key]
+      [#if key == "directory-configuration"]
+        [@form.inputFieldSet]
+          [@control.text name="connector.baseStructure" autocapitalize="none" autocomplete="off" autocorrect="off" required=true placeholder=function.message('{placeholder}connector.baseStructure') tooltip=function.message('{tooltip}connector.baseStructure')/]
+          [@control.text name="connector.systemAccountDN" autocapitalize="none" autocomplete="on" autocorrect="off" required=true placeholder=function.message('{placeholder}connector.systemAccountDN') tooltip=function.message('{tooltip}connector.systemAccountDN')/]
+          [#if action == "edit"]
+            [@componentLayout.switchPanel]
+              [@control.checkbox name="editPasswordOption" value="update" uncheckedValue="useExisting" data_slide_open="password-fields" tooltip=message.inline("{tooltip}editPasswordOption")/]
+              <div id="password-fields" class="slide-open [#if editPasswordOption == "update"]open[#else]hidden[/#if]">
+              [@control.password name="connector.systemAccountPassword" value="" autocomplete="new-password" required=true tooltip=function.message('{tooltip}connector.systemAccountPassword')/]
+              </div>
+            [/@componentLayout.switchPanel]
+          [#else]
+            [#-- Add - just show the password field --]
+            [@control.password name="connector.systemAccountPassword" value="" autocomplete="new-password" required=true tooltip=function.message('{tooltip}connector.systemAccountPassword')/]
+          [/#if]
+          [@control.text name="connector.loginIdAttribute" defaultValue="mail" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.loginIdAttribute')/]
+          [@control.text name="connector.identifyingAttribute" defaultValue="uid" autocapitalize="none" autocomplete="off" autocorrect="off" required=true tooltip=function.message('{tooltip}connector.identifyingAttribute')/]
+          [@control.select id="requestedAttributes" items=connector.requestedAttributes multiple=true name="connector.requestedAttributes" class="select no-wrap" labelKey="connector.requestedAttributes" required=true placeholder=function.message('{placeholder}connector.requestedAttributes') tooltip=function.message('{tooltip}connector.requestedAttributes')/]
+        [/@form.inputFieldSet]
+      [/#if]
+    [/@controls.tabsPanel]
+  </fieldset>
+[/#macro]
+
+
+
+[#macro httpHeaders]
+  <div id="headers">
+    <fieldset>
+      [@form.dataTable id="header-table" dataAttributes={"template":"header-row-template", "add-button":"header-add-button"}]
+        <thead>
+        <tr>
+          [@form.plainHeader key="name"/]
+          [@form.plainHeader key="value"/]
+          [@form.actionHeader/]
+        </tr>
+        </thead>
+        [@form.tableBody]
+        [@form.tableRow class="empty-row"]
+          [@form.dataCell colspan=3][@message.print key="no-headers"/][/@form.dataCell]
+        [/@form.tableRow]
+          [#list connector.headers?keys as name]
+            [@form.tableRow]
+              [@form.dataCell][@controls.text name="headerNames[${name_index}]" placeholder="${function.message('name')}" value="${name}"/][/@form.dataCell]
+              [@form.dataCell][@controls.text name="headerValues[${name_index}]" placeholder="${function.message('value')}" value="${connector.headers[name]}"/][/@form.dataCell]
+              [@form.dataCell][@button.linkWithText href="#" color="red" icon="trash" textKey="delete" class="delete-button py-2" style="warning"/][/@form.dataCell]
+            [/@form.tableRow]
+          [/#list]
+        [/@form.tableBody]
+      [/@form.dataTable]
+      <script type="text/x-template" id="header-row-template">
+        [@form.tableRow]
+          [@form.dataCell][@controls.text name="headerNames[{{index}}]" placeholder="${message.inline('name')}"/][/@form.dataCell]
+          [@form.dataCell][@controls.text name="headerValues[{{index}}]" placeholder="${message.inline('value')}"/][/@form.dataCell]
+          [@form.dataCell][@button.linkWithText href="#" color="red" icon="trash" textKey="delete" class="delete-button py-2" style="warning"/][/@form.dataCell]
+        [/@form.tableRow]
+      </script>
+      <div class="mt-6">
+        [@button.linkWithText href="#" textKey="add-header" id="header-add-button"/]
+      </div>
+    </fieldset>
+  </div>
+[/#macro]

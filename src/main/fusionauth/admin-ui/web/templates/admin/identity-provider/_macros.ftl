@@ -18,6 +18,7 @@
 [#-- @ftlvariable name="externalJwtVerificationKeys" type="java.util.List<io.fusionauth.domain.Key>" --]
 [#-- @ftlvariable name="samlv2VerificationKeys" type="java.util.List<io.fusionauth.domain.Key>" --]
 
+[#import "../../_components/layout.ftl" as componentLayout/]
 [#import "../../_utils/admin-button.ftl" as button/]
 [#import "../../_utils/message.ftl" as message/]
 [#import "../../_utils/dialog.ftl" as dialog/]
@@ -833,10 +834,12 @@
       </div>
 
       [#assign useOpenIdDiscovery = identityProvider.oauth2.issuer?has_content/]
-      [@control.checkbox name="useOpenIdDiscovery" value="true" uncheckedValue="false" checked=useOpenIdDiscovery labelKey="discover-endpoints" data_slide_open="issuer-configuration" data_slide_closed="issuer-endpoint-configuration" tooltip=message.inline('{tooltip}useOpenIdDiscovery')/]
-      <div id="issuer-configuration" class="slide-open [#if useOpenIdDiscovery]open[#else]hidden[/#if]">
+      [@componentLayout.switchPanel]
+        [@control.checkbox name="useOpenIdDiscovery" value="true" uncheckedValue="false" checked=useOpenIdDiscovery labelKey="discover-endpoints" data_slide_open="issuer-configuration" data_slide_closed="issuer-endpoint-configuration" tooltip=message.inline('{tooltip}useOpenIdDiscovery')/]
+        <div id="issuer-configuration" class="slide-open [#if useOpenIdDiscovery]open[#else]hidden[/#if]">
         [@control.text name="identityProvider.oauth2.issuer" autocapitalize="off" autocomplete="off" autocorrect="off" required=true spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.oauth2.issuer')/]
-      </div>
+        </div>
+      [/@componentLayout.switchPanel]
 
     [/@form.inputFieldSet]
     <div id="issuer-endpoint-configuration" class="slide-open [#if !useOpenIdDiscovery]open[#else]hidden[/#if] my-3">
@@ -979,14 +982,14 @@
       [@control.text name="identityProvider.buttonText" autocapitalize="on" autocomplete="on" autocorrect="on" placeholder=message.inline('{placeholder}openIdButtonText') tooltip=message.inline('{tooltip}identityProvider.buttonText')/]
       [@control.text name="identityProvider.buttonImageURL" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.buttonImageURL')/]
 
-      [@control.checkbox name="identityProvider.idpInitiatedConfiguration.enabled" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.idpInitiatedConfiguration.enabled') data_slide_open="saml-idp-initiated-support"/]
-      <div id="saml-idp-initiated-support" class="slide-open [#if identityProvider.idpInitiatedConfiguration.enabled]open[#else]hidden[/#if]">
+      [@componentLayout.switchGroup name="identityProvider.idpInitiatedConfiguration.enabled" dataSlideOpen="saml-idp-initiated-support"
+          open=(identityProvider.idpInitiatedConfiguration.enabled) tooltip=message.inline('{tooltip}identityProvider.idpInitiatedConfiguration.enabled')]
         [@form.paragraph][@message.print key="{description}samlv2-idp-initiated"/][/@form.paragraph]
         [@layout.slideDrawer key="{tell-me-more}samlv2-idp-initiated" sliderTarget="samlv2-idp-initiated-long-description" spoiler=true spoilerStorageKey="io.fusionauth.idp.samlv2IdPInitiatedWarning"]
           [@form.paragraph class="mt-3"][@message.print key="{description}samlv2-idp-initiated-long"/][/@form.paragraph]
         [/@layout.slideDrawer]
         [@control.text name="identityProvider.idpInitiatedConfiguration.issuer" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" required=true tooltip=message.inline('{tooltip}identityProvider.expectedIssuer')/]
-      </div>
+      [/@componentLayout.switchGroup]
 
       [@control.select name="identityProvider.linkingStrategy" items=linkingStrategies wideTooltip=function.message('{tooltip}identityProvider.linkingStrategy') disabled=(action=="edit" && identityProvider.enabled)/]
       [@control.select items=lambdas![] valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-lambda-disabled" name="identityProvider.lambdaConfiguration.reconcileId" tooltip=message.inline('{tooltip}identityProvider.lambdaConfiguration.reconcileId')/]
@@ -1011,33 +1014,35 @@
       [#elseif key == "options"]
       [@form.inputFieldSet]
        [@control.text name="identityProvider.uniqueIdClaim" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.uniqueIdClaim')/]
-       [@control.checkbox name="identityProvider.useNameIdForEmail" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.useNameIdForEmail') data_slide_open="saml-email-claim" /]
-       <div id="saml-email-claim" class="slide-open [#if !identityProvider.useNameIdForEmail]open[#else]hidden[/#if]">
+       [@componentLayout.switchGroup name="identityProvider.useNameIdForEmail" dataSlideOpen="saml-email-claim"
+           open=(!identityProvider.useNameIdForEmail) tooltip=message.inline('{tooltip}identityProvider.useNameIdForEmail')]
          [@control.text name="identityProvider.emailClaim" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.emailClaim')/]
-       </div>
+       [/@componentLayout.switchGroup]
        [@control.text name="identityProvider.usernameClaim" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.usernameClaim')/]
 
         [#-- POST handling --]
         [@control.checkbox name="identityProvider.postRequest" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.postRequest') data_slide_open="saml-request-signing-canonicalization" data_slide_closed="saml-http-redirect-bindings"/]
 
         [#-- Signed requests --]
-        [@control.checkbox name="identityProvider.signRequest" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.signRequest') data_slide_open="saml-request-signing-key"/]
-        <div id="saml-request-signing-key" class="slide-open [#if identityProvider.signRequest]open[#else]hidden[/#if]">
+        [@componentLayout.switchGroup name="identityProvider.signRequest" dataSlideOpen="saml-request-signing-key"
+            open=(identityProvider.signRequest) tooltip=message.inline('{tooltip}identityProvider.signRequest')]
           [@control.select items=requestSigningKeys name="identityProvider.requestSigningKeyId" textExpr="name" valueExpr="id" headerValue="" headerL10n="select-samlv2-request-signing-key" required=true tooltip=message.inline('{tooltip}identityProvider.requestSigningKeyId')/]
 
           [#-- This will slide open if the signing div is open. Otherwise, it should remain hidden --]
           <div id="saml-request-signing-canonicalization" class="slide-open [#if identityProvider.postRequest]open[#else]hidden[/#if]">
             [@control.select items=c14nMethods name="identityProvider.xmlSignatureC14nMethod" tooltip=message.inline('{tooltip}identityProvider.xmlSignatureC14nMethod')/]
           </div>
-        </div>
+        [/@componentLayout.switchGroup]
 
         [#-- Hint configuration. These only apply to HTTP redirect bindings --]
         <div id="saml-http-redirect-bindings" class="slide-open [#if !identityProvider.postRequest]open[#else]hidden[/#if]">
           [@form.inputFieldSet]
-          [@control.checkbox name="identityProvider.loginHintConfiguration.enabled" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.loginHintConfiguration.enabled') data_slide_open="saml-login-hint-config"/]
-          <div id="saml-login-hint-config" class="slide-open [#if identityProvider.loginHintConfiguration.enabled]open[/#if]">
+          [@componentLayout.switchPanel]
+            [@control.checkbox name="identityProvider.loginHintConfiguration.enabled" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.loginHintConfiguration.enabled') data_slide_open="saml-login-hint-config"/]
+            <div id="saml-login-hint-config" class="slide-open [#if identityProvider.loginHintConfiguration.enabled]open[/#if]">
             [@control.text name="identityProvider.loginHintConfiguration.parameterName" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.loginHintConfiguration.parameterName')/]
-          </div>
+            </div>
+          [/@componentLayout.switchPanel]
           [/@form.inputFieldSet]
         </div>
         [@control.select id="destinationAssertionPolicies" data_slide_open="saml-alternate-destination-assertion-config" data_slide_open_value="AllowAlternates" class="select no-wrap" name="identityProvider.assertionConfiguration.destination.policy" items=destinationAssertionPolicies wideTooltip=message.inline('{tooltip}identityProvider.assertionConfiguration.destination.policy') /]
@@ -1046,11 +1051,10 @@
         </div>
 
         [#-- Assertion encryption --]
-        [@control.checkbox name="identityProvider.assertionDecryptionConfiguration.enabled" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.enabled') data_slide_open="saml-assertion-decryption"/]
-
-        <div id="saml-assertion-decryption" class="slide-open [#if identityProvider.assertionDecryptionConfiguration.enabled]open[#else]hidden[/#if]" >
+        [@componentLayout.switchGroup name="identityProvider.assertionDecryptionConfiguration.enabled" dataSlideOpen="saml-assertion-decryption"
+            open=(identityProvider.assertionDecryptionConfiguration.enabled) tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.enabled')]
           [@control.select items=decryptionKeys![] name="identityProvider.assertionDecryptionConfiguration.keyTransportDecryptionKeyId" valueExpr="id" textExpr="name" headerValue="" headerL10n="select-samlv2-decryption-key" required=true tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.keyTransportDecryptionKeyId')/]
-        </div>
+        [/@componentLayout.switchGroup]
       [/@form.inputFieldSet]
       [#elseif key == "managed-domains"]
         <div class="mb-6">
@@ -1158,10 +1162,10 @@
           [@control.text name="identityProvider.emailClaim" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.emailClaim')/]
           [@control.text name="identityProvider.usernameClaim" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" tooltip=message.inline('{tooltip}identityProvider.usernameClaim')/]
 
-          [@control.checkbox name="identityProvider.assertionDecryptionConfiguration.enabled" value="true" uncheckedValue="false" tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.enabled') data_slide_open="saml-assertion-decryption"/]
-          <div id="saml-assertion-decryption" class="slide-open [#if identityProvider.assertionDecryptionConfiguration.enabled]open[#else]hidden[/#if]" >
+          [@componentLayout.switchGroup name="identityProvider.assertionDecryptionConfiguration.enabled" dataSlideOpen="saml-assertion-decryption"
+              open=(identityProvider.assertionDecryptionConfiguration.enabled) tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.enabled')]
             [@control.select items=decryptionKeys![] name="identityProvider.assertionDecryptionConfiguration.keyTransportDecryptionKeyId" valueExpr="id" textExpr="name" headerValue="" headerL10n="select-samlv2-decryption-key" required=true tooltip=message.inline('{tooltip}identityProvider.assertionDecryptionConfiguration.keyTransportDecryptionKeyId')/]
-          </div>
+          [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
       [/#if]
     [/@controls.tabsPanel]

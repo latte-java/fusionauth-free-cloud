@@ -4,6 +4,7 @@
 [#-- @ftlvariable name="messengers" type="java.util.List<io.fusionauth.domain.messenger.BaseMessengerConfiguration>" --]
 [#-- @ftlvariable name="type" type="io.fusionauth.domain.messenger.MessengerType" --]
 
+[#import "../../_components/layout.ftl" as componentLayout/]
 [#import "../../_utils/admin-button.ftl" as button/]
 [#import "../../_utils/form.ftl" as form/]
 [#import "../../_utils/message.ftl" as message/]
@@ -104,10 +105,12 @@
 
       [#-- Don't display the auth token on edit, only allow an update --]
       [#if action == "edit"]
-        [@control.checkbox name="editAuthTokenOption" value="update" uncheckedValue="useExisting" data_slide_open="password-fields" tooltip=message.inline("{tooltip}editAuthTokenOption")/]
-        <div id="password-fields" class="slide-open [#if editAuthTokenOption == "update"]open[#else]hidden[/#if]">
+        [@componentLayout.switchPanel]
+          [@control.checkbox name="editAuthTokenOption" value="update" uncheckedValue="useExisting" data_slide_open="password-fields" tooltip=message.inline("{tooltip}editAuthTokenOption")/]
+          <div id="password-fields" class="slide-open [#if editAuthTokenOption == "update"]open[#else]hidden[/#if]">
           [@control.text name="messenger.authToken" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" required=true tooltip=message.inline('{tooltip}messenger.authToken')/]
-        </div>
+          </div>
+        [/@componentLayout.switchPanel]
       [#else]
         [@control.text name="messenger.authToken" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" required=true tooltip=message.inline('{tooltip}messenger.authToken')/]
       [/#if]

@@ -458,14 +458,13 @@
     [/@form.inputFieldSet]
 
     [@form.inputFieldSet legendKey="username-settings" descKey="{description}username-settings" tooltipKey="{tooltip}username-settings"]
-        [@control.checkbox name="tenant.usernameConfiguration.unique.enabled" value="true" uncheckedValue="false" tooltip=function.message("{tooltip}tenant.usernameConfiguration.unique.enabled") data_slide_open="username-unique-config"/]
-    [/@form.inputFieldSet]
-
-  <div id="username-unique-config" class="mt-3 slide-open grid grid-cols-1 lg:grid-cols-3 gap-3 [#if tenant.usernameConfiguration.unique.enabled] open[#else] hidden[/#if]">
+        [@componentLayout.switchGroup name="tenant.usernameConfiguration.unique.enabled" dataSlideOpen="username-unique-config"
+            open=(tenant.usernameConfiguration.unique.enabled) tooltip=function.message("{tooltip}tenant.usernameConfiguration.unique.enabled") class="mt-3  grid grid-cols-1 lg:grid-cols-3 gap-3"]
       [@control.select name="tenant.usernameConfiguration.unique.strategy" items=uniqueUsernameStrategies tooltip=message.inline("{tooltip}tenant.usernameConfiguration.unique.strategy")/]
       [@control.select name="tenant.usernameConfiguration.unique.numberOfDigits" items=[3,4,5,6,7,8,9,10] tooltip=message.inline("{tooltip}tenant.usernameConfiguration.unique.numberOfDigits")/]
       [@control.text name="tenant.usernameConfiguration.unique.separator" required=true maxlength=1 placeholder=message.inline("{placeholder}tenant.usernameConfiguration.unique.separator") tooltip=message.inline("{tooltip}tenant.usernameConfiguration.unique.separator")/]
-  </div>
+        [/@componentLayout.switchGroup]
+      [/@form.inputFieldSet]
 [/#macro]
 
 [#macro identityConfiguration]
@@ -593,7 +592,7 @@
     [#assign noneSelected = disablesFeature?seq_contains(templateName)?then("none-selected-email-template-disabled", "none-selected-template")/]
     [#if hasEmail || hasPhone]
       <div class="mt-3 lg:mt-0 [&>div]:mb-0">
-        [@wrappers.controlLabel id="tenant-identityConfiguration-${templateName}" tooltipKey="{tooltip}tenant.identityConfiguration.${templateName}"]
+        [@wrappers.controlLabel id="tenant-identityConfiguration-${templateName}" includeFor=false tooltipKey="{tooltip}tenant.identityConfiguration.${templateName}"]
           [@message.print key="tenant.identityConfiguration.${templateName}"/]
         [/@wrappers.controlLabel]
       </div>
@@ -601,7 +600,8 @@
     [#if hasEmail]
       <div class="min-w-0">
         <span class="lg:hidden text-sm font-medium">[@message.print key="email"/]</span>
-        [@control.select name="tenant.emailConfiguration.${emailTemplateName}" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n=noneSelected labelKey="empty" includeFormRow=false/]
+        [@form.identityTemplateSelect name="tenant.emailConfiguration.${emailTemplateName}" items=emailTemplates
+                                      eventKey="tenant.identityConfiguration.${templateName}" channelKey="email" headerKey=noneSelected/]
       </div>
     [#else]
       [@control.hidden name="tenant.emailConfiguration.${emailTemplateName}"/]
@@ -609,7 +609,8 @@
     [#if hasPhone]
       <div class="min-w-0">
         <span class="lg:hidden text-sm font-medium">[@message.print key="phone"/]</span>
-        [@control.select name="tenant.phoneConfiguration.${templateName}" items=smsMessageTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n=noneSelected labelKey="empty" includeFormRow=false includeFor=false/]
+        [@form.identityTemplateSelect name="tenant.phoneConfiguration.${templateName}" items=smsMessageTemplates
+                                      eventKey="tenant.identityConfiguration.${templateName}" channelKey="phone" headerKey=noneSelected/]
       </div>
     [#else]
       [@control.hidden name="tenant.phoneConfiguration.${templateName}"/]
@@ -625,10 +626,12 @@
             [@control.text name="tenant.emailConfiguration.port" /]
             [@control.text name="tenant.emailConfiguration.username" autocomplete="username"/]
             [#if action == "edit"]
-                [@control.checkbox name="editPasswordOption" value="update" uncheckedValue="useExisting" data_slide_open="password-fields" tooltip=message.inline("{tooltip}editPasswordOption")/]
-              <div id="password-fields" class="slide-open [#if editPasswordOption == "update"]open[#else]hidden[/#if]">
+                [@componentLayout.switchPanel]
+                  [@control.checkbox name="editPasswordOption" value="update" uncheckedValue="useExisting" data_slide_open="password-fields" tooltip=message.inline("{tooltip}editPasswordOption")/]
+                  <div id="password-fields" class="slide-open [#if editPasswordOption == "update"]open[#else]hidden[/#if]">
                   [@control.password name="tenant.emailConfiguration.password" value="" required=true autocomplete="new-password" /]
-              </div>
+                  </div>
+                [/@componentLayout.switchPanel]
             [#else]
             [#-- Add - just show the password field, it is optional --]
                 [@control.password name="tenant.emailConfiguration.password" value="" required=false autocomplete="new-password" /]
@@ -649,28 +652,30 @@
         [@form.inputFieldSet]
             [@form.legend descKey="{description}family-settings"][@message.print key="family-settings"/][/@form.legend]
 
-            [@control.checkbox name="tenant.familyConfiguration.enabled" value="true" uncheckedValue="false" data_slide_open="family-configuration-options"/]
-          <div id="family-configuration-options" class="slide-open [#if tenant.familyConfiguration.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.familyConfiguration.enabled" dataSlideOpen="family-configuration-options"
+                open=(tenant.familyConfiguration.enabled)]
               [@form.inputFieldSet ]
                   [@control.text name="tenant.familyConfiguration.maximumChildAge" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.maximumChildAge')/]
                   [@control.text name="tenant.familyConfiguration.minimumOwnerAge" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.minimumOwnerAge')/]
-                  [@control.checkbox name="tenant.familyConfiguration.allowChildRegistrations" value="true" uncheckedValue="false" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.allowChildRegistrations') data_slide_open="child-registration" data_slide_closed="no-child-registration"/]
-                <div id="no-child-registration" class="slide-open [#if !tenant.familyConfiguration.allowChildRegistrations]open[#else]hidden[/#if]">
+                  [@componentLayout.switchPanel]
+                    [@control.checkbox name="tenant.familyConfiguration.allowChildRegistrations" value="true" uncheckedValue="false" required=true tooltip=function.message('{tooltip}tenant.familyConfiguration.allowChildRegistrations') data_slide_open="child-registration" data_slide_closed="no-child-registration"/]
+                    <div id="no-child-registration" class="slide-open [#if !tenant.familyConfiguration.allowChildRegistrations]open[#else]hidden[/#if]">
                     [@control.select name="tenant.familyConfiguration.familyRequestEmailTemplateId" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-email-template-disabled" tooltip=function.message('{tooltip}tenant.familyConfiguration.familyRequestEmailTemplateId')/]
                 </div>
-                <div id="child-registration" class="slide-open [#if tenant.familyConfiguration.allowChildRegistrations]open[#else]hidden[/#if]">
+                    <div id="child-registration" class="slide-open [#if tenant.familyConfiguration.allowChildRegistrations]open[#else]hidden[/#if]">
                     [@form.inputFieldSet ]
                         [@control.select name="tenant.familyConfiguration.confirmChildEmailTemplateId" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-email-template-disabled" tooltip=function.message('{tooltip}tenant.familyConfiguration.confirmChildEmailTemplateId')/]
                         [@control.select name="tenant.familyConfiguration.parentRegistrationEmailTemplateId" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-email-template-disabled" tooltip=function.message('{tooltip}tenant.familyConfiguration.parentRegistrationEmailTemplateId')/]
                         [@control.checkbox name="tenant.familyConfiguration.parentEmailRequired" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.familyConfiguration.parentEmailRequired')/]
                     [/@form.inputFieldSet]
-                </div>
-                  [@control.checkbox name="tenant.familyConfiguration.deleteOrphanedAccounts" value="true" uncheckedValue="false" data_slide_open="delete-orphaned-settings" tooltip=function.message("{tooltip}tenant.familyConfiguration.deleteOrphanedAccounts")/]
-                <div id="delete-orphaned-settings" class="slide-open [#if tenant.familyConfiguration.deleteOrphanedAccounts]open[#else]hidden[/#if]">
+                    </div>
+                  [/@componentLayout.switchPanel]
+                  [@componentLayout.switchGroup name="tenant.familyConfiguration.deleteOrphanedAccounts" dataSlideOpen="delete-orphaned-settings"
+                      open=(tenant.familyConfiguration.deleteOrphanedAccounts) tooltip=function.message("{tooltip}tenant.familyConfiguration.deleteOrphanedAccounts")]
                     [@control.text name="tenant.familyConfiguration.deleteOrphanedAccountsDays" rightAddonText="${function.message('DAYS')}" autocapitalize="none" autocorrect="off" required=true tooltip=function.message("{tooltip}tenant.familyConfiguration.deleteOrphanedAccountsDays")/]
-                </div>
+                  [/@componentLayout.switchGroup]
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
     [/#macro]
 
@@ -687,32 +692,32 @@
 
         [@form.inputFieldSet legendKey="multi-factor-email-settings" descKey="{description}multi-factor-email-settings" tooltipKey="{tooltip}multi-factor-email-settings"]
 
-            [@control.checkbox name="tenant.multiFactorConfiguration.email.enabled" value="true" uncheckedValue="false" data_slide_open="multi-factor-email" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.email.enabled")/]
-          <div id="multi-factor-email" class="slide-open [#if tenant.multiFactorConfiguration.email.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.multiFactorConfiguration.email.enabled" dataSlideOpen="multi-factor-email"
+                open=(tenant.multiFactorConfiguration.email.enabled) tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.email.enabled")]
               [@form.inputFieldSet ]
                   [@control.select name="tenant.multiFactorConfiguration.email.templateId" items=emailTemplates![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.email.templateId")/]
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="multi-factor-phone-settings" descKey="{description}multi-factor-phone-settings" tooltipKey="{tooltip}multi-factor-phone-settings"]
-            [@control.checkbox name="tenant.multiFactorConfiguration.sms.enabled" value="true" uncheckedValue="false" data_slide_open="multi-factor-sms" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.sms.enabled")/]
-          <div id="multi-factor-sms" class="slide-open [#if tenant.multiFactorConfiguration.sms.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.multiFactorConfiguration.sms.enabled" dataSlideOpen="multi-factor-sms"
+                open=(tenant.multiFactorConfiguration.sms.enabled) tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.sms.enabled")]
               [@form.inputFieldSet ]
                   [@control.select name="tenant.multiFactorConfiguration.sms.messengerId" items=smsMessengers![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.sms.messengerId")/]
                   [@control.select name="tenant.multiFactorConfiguration.sms.templateId" items=smsMessageTemplates![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.sms.templateId")/]
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
 
           <div class="border-t border-slate-200 my-3"></div>
 
-            [@control.checkbox name="tenant.multiFactorConfiguration.voice.enabled" value="true" uncheckedValue="false" data_slide_open="multi-factor-voice" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.voice.enabled")/]
-          <div id="multi-factor-voice" class="slide-open [#if tenant.multiFactorConfiguration.voice.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.multiFactorConfiguration.voice.enabled" dataSlideOpen="multi-factor-voice"
+                open=(tenant.multiFactorConfiguration.voice.enabled) tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.voice.enabled")]
               [@form.inputFieldSet ]
                   [@control.select name="tenant.multiFactorConfiguration.voice.messengerId" items=voiceMessengers![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.voice.messengerId")/]
                   [@control.select name="tenant.multiFactorConfiguration.voice.templateId" items=voiceMessageTemplates![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="selection-required" tooltip=function.message("{tooltip}tenant.multiFactorConfiguration.voice.templateId")/]
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
     [/#macro]
 
@@ -720,9 +725,8 @@
     [#-- Free license feature alert. Show alert when attempting to configure WebAuthn. --]
         [@message.freeLicenseFeatureAlert alertMessageKey="{free-license-feature}webauthn" fieldName="tenant.webAuthnConfiguration.enabled" errorCode="[notLicensed]tenant.webAuthnConfiguration.enabled"/]
         [@form.inputFieldSet legendKey="webauthn-settings" descKey="{description}webauthn-settings"]
-            [@control.checkbox name="tenant.webAuthnConfiguration.enabled" value="true" uncheckedValue="false" data_slide_open="additional-webauthn-options"/]
-        [/@form.inputFieldSet]
-      <div id="additional-webauthn-options" class="slide-open [#if tenant.webAuthnConfiguration.enabled]open[#else]hidden[/#if] mt-3">
+            [@componentLayout.switchGroup name="tenant.webAuthnConfiguration.enabled" dataSlideOpen="additional-webauthn-options"
+                open=(tenant.webAuthnConfiguration.enabled) class="mt-3"]
           [@form.inputFieldSet ]
               [@control.text name="tenant.webAuthnConfiguration.relyingPartyId" tooltip=message.inline("{tooltip}tenant.webAuthnConfiguration.relyingPartyId")/]
               [@control.text name="tenant.webAuthnConfiguration.relyingPartyName" placeholder="${tenant.issuer!''}" tooltip=message.inline("{tooltip}tenant.webAuthnConfiguration.relyingPartyName")/]
@@ -742,7 +746,8 @@
               [@control.select items=webauthnAuthenticatorAttachments name="tenant.webAuthnConfiguration.reauthenticationWorkflow.authenticatorAttachmentPreference" wideTooltip=function.message("{tooltip}tenant.webAuthnConfiguration.reauthenticationWorkflow.authenticatorAttachmentPreference") /]
               [@control.select items=webauthnUserVerificationRequirements name="tenant.webAuthnConfiguration.reauthenticationWorkflow.userVerificationRequirement" wideTooltip=function.message("{tooltip}tenant.webAuthnConfiguration.userVerificationRequirement") /]
           [/@form.inputFieldSet]
-      </div>
+            [/@componentLayout.switchGroup]
+          [/@form.inputFieldSet]
     [/#macro]
 
     [#macro oauthConfiguration]
@@ -812,8 +817,8 @@
 
         [@form.inputFieldSet legendKey="breached-password-detection-settings" description=desc tooltipKey="{tooltip}breached-password-detection-settings"]
 
-            [@control.checkbox name="tenant.passwordValidationRules.breachDetection.enabled" value="true" uncheckedValue="false"  data_slide_open="tenant_passwordBreach"/]
-          <div id="tenant_passwordBreach" class="slide-open [#if tenant.passwordValidationRules.breachDetection.enabled]open[#else]hidden[/#if] mb-3">
+            [@componentLayout.switchGroup name="tenant.passwordValidationRules.breachDetection.enabled" dataSlideOpen="tenant_passwordBreach"
+                open=(tenant.passwordValidationRules.breachDetection.enabled) class="mb-3"]
               [@form.inputFieldSet]
                   [@control.select items=breachMatchModes name="tenant.passwordValidationRules.breachDetection.matchMode" wideTooltip=function.message("{tooltip}tenant.passwordValidationRules.breachDetection.matchMode") /]
                   [@control.select items=breachActions name="tenant.passwordValidationRules.breachDetection.onLogin" data_slide_open="breach_action_notifyUser" data_slide_open_value="NotifyUser" tooltip=function.message("{tooltip}tenant.passwordValidationRules.breachDetection.onLogin")/]
@@ -821,7 +826,7 @@
                     [@control.select items=emailTemplates name="tenant.passwordValidationRules.breachDetection.notifyUserEmailTemplateId" valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-email-template-required" required=true tooltip=function.message("{tooltip}tenant.passwordValidationRules.breachDetection.notifyUserEmailTemplateId") /]
                 </div>
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="password-settings" descKey="{description}password-settings"]
@@ -830,19 +835,19 @@
             [@control.checkbox name="tenant.passwordValidationRules.requireMixedCase" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.passwordValidationRules.requireMixedCase')/]
             [@control.checkbox name="tenant.passwordValidationRules.requireNonAlpha" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.passwordValidationRules.requireNonAlpha')/]
             [@control.checkbox name="tenant.passwordValidationRules.requireNumber" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.passwordValidationRules.requireNumber')/]
-            [@control.checkbox name="tenant.minimumPasswordAge.enabled" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.minimumPasswordAge.enabled') data_slide_open="tenant_minimumPasswordAge"/]
-          <div id="tenant_minimumPasswordAge" class="slide-open [#if tenant.minimumPasswordAge.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.minimumPasswordAge.enabled" dataSlideOpen="tenant_minimumPasswordAge"
+                open=(tenant.minimumPasswordAge.enabled) tooltip=function.message('{tooltip}tenant.minimumPasswordAge.enabled')]
               [@control.text name="tenant.minimumPasswordAge.seconds" rightAddonText="${function.message('SECONDS')}" autocapitalize="none" autocorrect="off" required=true tooltip=function.message("{tooltip}tenant.minimumPasswordAge.seconds")/]
-          </div>
-            [@control.checkbox name="tenant.maximumPasswordAge.enabled" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.maximumPasswordAge.enabled') data_slide_open="tenant_maximumPasswordAge"/]
-          <div id="tenant_maximumPasswordAge" class="slide-open [#if tenant.maximumPasswordAge.enabled]open[#else]hidden[/#if]">
+            [/@componentLayout.switchGroup]
+            [@componentLayout.switchGroup name="tenant.maximumPasswordAge.enabled" dataSlideOpen="tenant_maximumPasswordAge"
+                open=(tenant.maximumPasswordAge.enabled) tooltip=function.message('{tooltip}tenant.maximumPasswordAge.enabled')]
               [@control.text name="tenant.maximumPasswordAge.days" rightAddonText="${function.message('DAYS')}" autocapitalize="none" autocorrect="off" required=true tooltip=function.message('{tooltip}tenant.maximumPasswordAge.days')/]
-          </div>
+            [/@componentLayout.switchGroup]
             [@control.checkbox name="tenant.passwordValidationRules.disallowUserLoginId" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.passwordValidationRules.disallowUserLoginId')/]
-            [@control.checkbox name="tenant.passwordValidationRules.rememberPreviousPasswords.enabled" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}tenant.passwordValidationRules.rememberPreviousPasswords.enabled') data_slide_open="tenant_passwordValidationRules_previousPasswords"/]
-          <div id="tenant_passwordValidationRules_previousPasswords" class="slide-open [#if tenant.passwordValidationRules.rememberPreviousPasswords.enabled]open[#else]hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.passwordValidationRules.rememberPreviousPasswords.enabled" dataSlideOpen="tenant_passwordValidationRules_previousPasswords"
+                open=(tenant.passwordValidationRules.rememberPreviousPasswords.enabled) tooltip=function.message('{tooltip}tenant.passwordValidationRules.rememberPreviousPasswords.enabled')]
               [@control.text name="tenant.passwordValidationRules.rememberPreviousPasswords.count" autocapitalize="none" autocorrect="off" required=true/]
-          </div>
+            [/@componentLayout.switchGroup]
             [@control.checkbox name="tenant.passwordValidationRules.validateOnLogin" value="true" uncheckedValue="false" tooltip=function.message("{tooltip}tenant.passwordValidationRules.validateOnLogin")/]
         [/@form.inputFieldSet]
         [@form.legend descKey="{description}password-encryption-settings"][@message.print key="password-encryption-settings"/][/@form.legend]
@@ -982,16 +987,16 @@
         [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="captcha-settings" tooltipKey="{tooltip}captcha-settings"]
-            [@control.checkbox name="tenant.captchaConfiguration.enabled" value="true" uncheckedValue="false" data_slide_open="threat-detection-captcha" tooltip=function.message("{tooltip}tenant.captchaConfiguration.enabled") /]
-        [/@form.inputFieldSet]
-      <div id="threat-detection-captcha" class="slide-open [#if tenant.captchaConfiguration.enabled]open[#else]hidden[/#if] mt-3">
+            [@componentLayout.switchGroup name="tenant.captchaConfiguration.enabled" dataSlideOpen="threat-detection-captcha"
+                open=(tenant.captchaConfiguration.enabled) tooltip=function.message("{tooltip}tenant.captchaConfiguration.enabled") class="mt-3"]
           [@form.inputFieldSet ]
               [@control.select name="tenant.captchaConfiguration.captchaMethod" items=captchaMethods tooltip=function.message('{tooltip}tenant.captchaConfiguration.captchaMethod')/]
               [@control.text name="tenant.captchaConfiguration.siteKey" required=true tooltip=function.message('{tooltip}tenant.captchaConfiguration.siteKey')/]
               [@control.text name="tenant.captchaConfiguration.secretKey" required=true tooltip=function.message('{tooltip}tenant.captchaConfiguration.secretKey')/]
               [@control.text name="tenant.captchaConfiguration.threshold" tooltip=function.message('{tooltip}tenant.captchaConfiguration.threshold')/]
           [/@form.inputFieldSet]
-      </div>
+            [/@componentLayout.switchGroup]
+          [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="device-trust-settings" tooltipKey="{tooltip}device-trust-settings"]
             [@control.text name="tenant.ssoConfiguration.deviceTrustTimeToLiveInSeconds" title="${helpers.approximateFromSeconds(tenant.ssoConfiguration.deviceTrustTimeToLiveInSeconds)}" rightAddonText="${function.message('SECONDS')}" required=true tooltip=function.message('{tooltip}tenant.ssoConfiguration.deviceTrustTimeToLiveInSeconds')/]
@@ -1003,8 +1008,8 @@
         [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="client-risk-configuration-settings" descKey="{description}client-risk-configuration-settings"]
-            [@control.checkbox name="tenant.clientRiskConfiguration.enabled" value="true" uncheckedValue="false" data_slide_open="client-risk-configuration-signals" tooltip=function.message("{tooltip}tenant.clientRiskConfiguration.enabled")/]
-          <div id="client-risk-configuration-signals" class="slide-open [#if tenant.clientRiskConfiguration.enabled]open[#else]hidden[/#if] mt-3">
+            [@componentLayout.switchGroup name="tenant.clientRiskConfiguration.enabled" dataSlideOpen="client-risk-configuration-signals"
+                open=(tenant.clientRiskConfiguration.enabled) tooltip=function.message("{tooltip}tenant.clientRiskConfiguration.enabled") class="mt-3"]
               [@controls.checkboxGroup id="tenant_clientRiskConfiguration_signals"]
                   [#list ["blocklistedIp", "botDetected", "dormantAccount", "dormantPassword", "impossibleTravel", "recentIdentityChange", "recentPasswordChange", "suspiciousUserAgent", "unrecognizedDevice", "untrustedDevice"] as signal]
                       [#local fqName = "tenant.clientRiskConfiguration." + signal/]
@@ -1012,7 +1017,7 @@
                       [@controls.checkbox id=fqName name=fqName checked=(("(tenant.clientRiskConfiguration." + signal + ")")?eval) value="true" uncheckedValue="false" labelKey=fqName tooltipKey=tooltipKey/]
                   [/#list]
               [/@controls.checkboxGroup]
-          </div>
+            [/@componentLayout.switchGroup]
         [/@form.inputFieldSet]
 
         [@form.inputFieldSet legendKey="rate-limit-settings" descKey="{description}rate-limit-settings" tooltipKey="{tooltip}rate-limit-settings"]
@@ -1057,8 +1062,8 @@
     [#macro scimConfiguration]
         [@form.inputFieldSet legendKey="scim-server-settings" descKey="{description}scim-server-settings" tooltipKey="{tooltip}scim-server-settings"]
 
-            [@control.checkbox name="tenant.scimServerConfiguration.enabled" value="true" uncheckedValue="false" data_slide_open="scim-server-config"/]
-          <div id="scim-server-config" class="slide-open [#if tenant.scimServerConfiguration.enabled] open[#else] hidden[/#if]">
+            [@componentLayout.switchGroup name="tenant.scimServerConfiguration.enabled" dataSlideOpen="scim-server-config"
+                open=(tenant.scimServerConfiguration.enabled)]
               [@form.inputFieldSet]
                   [@control.select name="tenant.scimServerConfiguration.clientEntityTypeId" items=entityTypes![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-scim-client-entity-type-required" tooltip=function.message('{tooltip}tenant.scimServerConfiguration.clientEntityTypeId') /]
                   [@control.select name="tenant.scimServerConfiguration.serverEntityTypeId" items=entityTypes![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-scim-server-entity-type-required" tooltip=function.message('{tooltip}tenant.scimServerConfiguration.serverEntityTypeId') /]
@@ -1070,7 +1075,7 @@
                   [@control.select name="tenant.lambdaConfiguration.scimGroupResponseConverterId" items=scimGroupResponseLambdas![] required=true valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-lambda-required" tooltip=function.message('{tooltip}tenant.lambdaConfiguration.scimGroupResponseConverterId') /]
                   [@control.textarea name="scimSchemas" placeholder=function.message('{placeholder}tenant.scimServerConfiguration.schemas') tooltip=function.message('{tooltip}tenant.scimServerConfiguration.schemas') /]
               [/@form.inputFieldSet]
-          </div>
+            [/@componentLayout.switchGroup]
 
         [/@form.inputFieldSet]
     [/#macro]

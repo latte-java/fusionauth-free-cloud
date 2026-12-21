@@ -43,7 +43,7 @@ the stock distribution. The sections that follow describe the overlay’s design
 
 - Listing cards align the first visible column with search and pagination at all widths. The table extends 7px into the card padding on each side to leave room for focus rings. Below 640px the card padding drops from 28px to 14px. Long log messages can shrink to keep actions visible in WebKit.
 - Main listing rows start at 49px and grow when needed. Headings use small gray capitals. Row hover highlights the background and name link. Select has a light outline, standalone View uses a white button, and verification key tables have compact Add and Delete controls.
-- `static/js/ui/TableRows.js` adds copy controls to eligible ID cells and links names or fallback text cells to enabled Edit actions. One observer handles new rows in search results and dialogs. The copy control appears on hover or focus, accepts Enter and Space, and announces the copied state.
+- `static/js/ui/TableRows.js` adds copy controls to eligible ID cells and links names or fallback text cells to enabled Edit actions. One observer handles new rows in search results and dialogs. The copy control appears on hover or focus, accepts Enter and Space, and announces the copied state. Manage User also shows the shared copy icon beside the profile ID.
 - Dense listings use the width of the named `listing` container, accounting for the sidebar and card padding. Matching header and cell classes progressively hide secondary columns on API Keys, Keys, application roles, fields, forms, entities, entity types, identity providers, CIMD domains, lambdas, messengers, webhooks and system logs.
 - API Keys puts Name first. Description, Key Manager, Expiration and Tenant disappear in that order as space narrows. The masked value and lock stay together in the listing and View dialog.
 - In Login Records, a disclosure appears when columns are hidden. Selecting the login identifier reveals those fields in a separate row, keeping the summary aligned. IDs sit below the user and application names when both are visible. On phones the details stack. Location still requires active threat detection.
@@ -57,9 +57,9 @@ the stock distribution. The sections that follow describe the overlay’s design
 - On devices with a coarse primary pointer, admin search and form fields use 16px text to reduce automatic zoom on focus. The pagination selector retains the table text size. Pinch zoom remains available. On narrow screens, fieldsets can shrink around scrollable tables and multi-value inputs fit their rows.
 - Identity provider application overrides reserve space only when expanded. Overrides and Login Records use a right-facing chevron that turns down when expanded. The rotation respects reduced motion.
 - Tenant → Email places Send test email after the SMTP settings, following the Twilio and Kafka test actions. It opens the existing recipient dialog.
-- Tenant → Identities shows each missing template channel once and keeps its hidden form values. Available email and phone selectors share a responsive grid with one label per event.
+- Tenant → Identities shows each missing template channel once and keeps its hidden form values. Available email and phone selectors share a responsive grid with one label per event. Tenant and Application template selectors have accessible names combining the event and channel.
 - CodeMirror editors, including Lambda bodies and email and message templates, use 13px monospace text and matching line numbers. The SCIM schema editor uses narrower line-number padding while retaining its JSON lint markers.
-- `static/js/ui/SlideOpen.js` measures panels at transition time and animates height over 300ms. It groups standalone switches with adjacent panels using stock switch styling, including SAML and breached password detection. Nested groups use a white background.
+- `static/js/ui/SlideOpen.js` measures panels at transition time and animates height over 300ms. The shared FreeMarker macros in `templates/_components/layout.ftl` group switches with their panels using stock switch styling, including SAML and breached password detection. Nested groups use a white background.
 - Application → Identities keeps the responsive grid. Base URL spans the grid and empty desktop template choices reserve the same height as a 35px select. Tenant → Connectors uses an inline “Tell me more” disclosure with a saved state.
 - Password rules start in a neutral color. Theme template links use the form label size. The message template dialog shows the template type.
 - Setup uses a branded background and a responsive card. First Time Setup uses the shared page heading, left-aligned steps and a 44rem content column. Steps move above the form on small screens. SMTP fields stack on phones. Send a test email uses a secondary button. Next Steps aligns its details and actions with the other steps.
@@ -68,7 +68,7 @@ the stock distribution. The sections that follow describe the overlay’s design
 
 - The dashboard uses a branded band, icon cards and change indicators. While First Time Setup is incomplete its progress panel gets the pattern and the figures use a plain gradient. Recent login IP addresses use the body font.
 - The line and bar controls appear on hover or keyboard focus for fine pointers with hover support. They stay visible otherwise. Report charts estimate available height at initialization with a 200px target minimum.
-- Report filters wrap and stack. Login report user search occupies a separate row. Its reset button shares the table search hover and focus styles. It clears the search text and selected user ID, closes suggestions and returns focus to the input. `static/js/ui/AutoComplete.js` retains the stock clear control for forms without a custom reset button.
+- Report filters wrap and stack. Login report user search occupies a separate row. Editing a selected user clears the old ID and refreshes the chart once while preserving the new text. Its reset button shares the table search hover and focus styles. It clears the search text and selected user ID, closes suggestions and returns focus to the input. `static/js/ui/AutoComplete.js` retains the stock clear control for forms without a custom reset button.
 - `static/js/ui/ChartTheme.js` sets Chart.js defaults for typography, whole counts, value-axis grid lines, smooth lines and filled bars up to 28px wide. Single-series charts omit the legend. Hovering a column shows the label and localized series counts.
 - Plan & Features groups Features and Support into collapsed sections with visible feature counts and tier labels where applicable. The layout stacks on small screens.
 - Get Started and Documentation retain their links and card grids with violet, teal and orange accents. Integration cards lift on hover and respect reduced motion.
@@ -78,7 +78,7 @@ the stock distribution. The sections that follow describe the overlay’s design
 
 The [admin UI browser checks](../../../../e2e/admin-ui-mobile.mjs) exercise dialog sizing and scrolling,
 form overflow, input sizes, touch tooltips, listing alignment, Login Records disclosures, pagination, report search and reset,
-the Add Form empty row, tenant template notices and the SMTP dialog. The checks open and cancel the
+Manage User ID copying, the Add Form empty row, template selector names, tenant template notices and the SMTP dialog. The checks open and cancel the
 dialog without sending email. See the [test commands and phone checklist](README.md#mobile-review)
 for local setup and the checks that need a physical phone.
 
@@ -101,9 +101,20 @@ new files. Review `src/main/tailwind/admin.css` for stylesheet changes. The comp
 )
 ```
 
-For an upstream PR, review individual fixes independently of shared styling. Use the upstream asset build and
-versioning for a source merge. The overlay imports the distributed stylesheet and stamps admin asset URLs
-with a hash. Non-production admin pages and pages using `templates/_layouts/user.ftl` also timestamp the CSS URL.
+## Adapting the overlay for an upstream PR
+
+Review individual fixes independently of shared styling. FusionAuth 1.72.0 ships compiled admin CSS without
+its Tailwind sources. Our [admin.css](../../tailwind/admin.css) imports that CSS and generates utilities again,
+so the distribution build contains duplicate rules. In the FusionAuth source tree, use the existing admin build.
+
+1. Skip the overlay imports, local `@source` paths and copied “FusionAuth's own tokens” block. Start with
+   “The account app's tokens” and merge the changed values into the upstream theme.
+2. Review the rules under “FusionAuth's own markup” against the upstream components. Put shared styles in
+   existing components and use utilities in templates where practical. Keep CSS for generated markup and
+   browser fixes that still need it.
+3. Use upstream asset versioning. Omit the overlay hash and the CSS timestamps in the admin and user layouts.
+4. Compile once with the upstream build and run the regression checks above. Check the resulting styles on
+   desktop and mobile because changing the CSS layer order can change which rules win.
 
 The added assets are four Inter fonts, the background pattern and four scripts under `static/js/ui/`.
 `AdminLayout.js` handles the sidebar, dialog selection, scrollbar gutter, tooltip positioning and touch input.

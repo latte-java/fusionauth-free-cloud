@@ -152,15 +152,16 @@
           [#assign emailTemplateName = templateName?replace("TemplateId", "EmailTemplateId")/]
         [/#if]
           <div class="mt-3 lg:mt-0 [&>div]:mb-0">
-            [@wrappers.controlLabel id="application-identityConfiguration-${templateName}" tooltipKey="{tooltip}application.identityConfiguration.${templateName}"]
+            [@wrappers.controlLabel id="application-identityConfiguration-${templateName}" includeFor=false tooltipKey="{tooltip}application.identityConfiguration.${templateName}"]
               [@message.print key="application.identityConfiguration.${templateName}"/]
             [/@wrappers.controlLabel]
           </div>
           [#if emailTemplates?? && emailTemplates?size gt 0]
             <div class="config-field w-full">
               <div class="config-control">
-                <div class="block lg:hidden">[@wrappers.controlLabel id="email"][@message.print key="email"/][/@wrappers.controlLabel]</div>
-                [@control.select name="application.emailConfiguration.${emailTemplateName}" items=emailTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-use-tenant" labelKey="empty" includeFormRow=false/]
+                <div class="block lg:hidden">[@wrappers.controlLabel includeFor=false][@message.print key="email"/][/@wrappers.controlLabel]</div>
+                [@form.identityTemplateSelect name="application.emailConfiguration.${emailTemplateName}" items=emailTemplates
+                                              eventKey="application.identityConfiguration.${templateName}" channelKey="email" headerKey="none-selected-use-tenant"/]
               </div>
             </div>
           [#else]
@@ -173,8 +174,9 @@
           [#if smsMessageTemplates?? && smsMessageTemplates?size gt 0]
             <div class="config-field w-full">
               <div class="config-control">
-                 <div class="block lg:hidden">[@wrappers.controlLabel id="phone"][@message.print key="phone"/][/@wrappers.controlLabel]</div>
-                [@control.select name="application.phoneConfiguration.${templateName}" items=smsMessageTemplates valueExpr="id" textExpr="name" headerValue="" headerL10n="none-selected-use-tenant" labelKey="empty" includeFormRow=false includeFor=false/]
+                 <div class="block lg:hidden">[@wrappers.controlLabel includeFor=false][@message.print key="phone"/][/@wrappers.controlLabel]</div>
+                [@form.identityTemplateSelect name="application.phoneConfiguration.${templateName}" items=smsMessageTemplates
+                                              eventKey="application.identityConfiguration.${templateName}" channelKey="phone" headerKey="none-selected-use-tenant"/]
               </div>
             </div>
           [#else]
@@ -261,11 +263,10 @@
           [/@form.inputFieldSet]
 
           [@form.inputFieldSet]
-            [@control.checkbox name="application.registrationDeletePolicy.unverified.enabled" value="true" uncheckedValue="false" data_slide_open="delete-unverified-settings" tooltip=function.message("{tooltip}application.registrationDeletePolicy.unverified.enabled")/]
-            <div id="delete-unverified-settings"
-                 class="slide-open [#if application.registrationDeletePolicy.unverified.enabled]open[#else]hidden[/#if]">
+            [@layout.switchGroup name="application.registrationDeletePolicy.unverified.enabled" dataSlideOpen="delete-unverified-settings"
+                open=(application.registrationDeletePolicy.unverified.enabled) tooltip=function.message("{tooltip}application.registrationDeletePolicy.unverified.enabled")]
                 [@control.text name="application.registrationDeletePolicy.unverified.numberOfDaysToRetain" rightAddonText="${function.message('DAYS')}" autocapitalize="none" autocorrect="off" required=true tooltip=function.message("{tooltip}application.registrationDeletePolicy.unverified.numberOfDaysToRetain")/]
-            </div>
+            [/@layout.switchGroup]
             [/@form.inputFieldSet]
         [/@layout.switchGroup]
     [#else]
@@ -535,8 +536,6 @@
 
 [#macro samlv2Configuration]
 <p class="mt-0 mb-4 text-sm">[@message.print key="{description}samlv2-settings"/]</p>
-[@control.checkbox name="application.samlv2Configuration.enabled" value="true" uncheckedValue="false" data_slide_open="samlv2-settings-body" tooltip=function.message("{tooltip}application.samlv2Configuration.enabled")/]
-
 [#-- If SAMLv2 is enabled, or we have an error to show. --]
 [#local showSAMLv2 = application.samlv2Configuration.enabled /]
 [#list fieldMessages?keys as fieldMessage]
@@ -545,7 +544,8 @@
     [#break]
   [/#if]
 [/#list]
-<div id="samlv2-settings-body" class="slide-open ${showSAMLv2?then('open', 'hidden')} mt-4 space-y-4">
+[@layout.switchGroup name="application.samlv2Configuration.enabled" dataSlideOpen="samlv2-settings-body"
+    open=(showSAMLv2) tooltip=function.message("{tooltip}application.samlv2Configuration.enabled") class="mt-4 space-y-4"]
   [@form.inputFieldSet]
     [@control.text name="application.samlv2Configuration.issuer" autocapitalize="none" autocomplete="off" autocorrect="off" placeholder="e.g. google.com" required=true tooltip=function.message('{tooltip}application.samlv2Configuration.issuer')/]
     [@control.text name="application.samlv2Configuration.audience" autocapitalize="none" autocomplete="off" autocorrect="off" placeholder=function.message('{placeholder}application.samlv2Configuration.audience') tooltip=function.message('{tooltip}application.samlv2Configuration.audience')/]
@@ -720,7 +720,7 @@
       [/@layout.switchGroup]
   [/@form.inputFieldSet]
 
-</div>
+[/@layout.switchGroup]
 [/#macro]
 
 [#macro cleanSpeakConfiguration]

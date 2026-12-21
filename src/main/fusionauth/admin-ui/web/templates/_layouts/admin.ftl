@@ -43,7 +43,7 @@
 [#-- The browser keeps the stylesheet and scripts for a week under ?version=<FusionAuth version>, and the overlay changes
      them within a version, so their addresses here also carry a hash of the overlay's static files. collect.sh writes
      the hash. --]
-[#local version = version + "-733396731eea"/]
+[#local version = version + "-1e0259acd8d5"/]
 [#assign layoutScript = request.contextPath + "/js/ui/AdminLayout.js?version=" + version/]
 <head>
   <link rel="preload" as="script" href="${layoutScript}">

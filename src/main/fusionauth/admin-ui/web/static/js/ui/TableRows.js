@@ -113,7 +113,7 @@
 
   // The copy icon is not a real button, so make Enter and Space work on it.
   document.addEventListener('keydown', function(event) {
-    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches && event.target.matches('.fa-copy-id [data-widget="copy-button"]')) {
+    if ((event.key === 'Enter' || event.key === ' ') && event.target.matches && event.target.matches('i[role="button"][data-widget="copy-button"]')) {
       event.preventDefault();
       event.target.click();
     }

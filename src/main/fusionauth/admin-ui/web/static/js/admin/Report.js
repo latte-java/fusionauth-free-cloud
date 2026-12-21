@@ -36,6 +36,14 @@ FusionAuth.Admin.Report = function(element, name) {
         .withSearchURI('/ajax/user/search.json')
         .withSelectCallback(this.refresh)
         .initialize();
+
+    // Editing the displayed name invalidates the selection. Keep the new search text.
+    this.search.addEventListener('input', function() {
+      if (this.searchWidget.getValue() !== null) {
+        this.searchWidget.setValue('');
+        this.refresh();
+      }
+    }.bind(this));
   }
 
   if (this.intervalSelect !== null) {

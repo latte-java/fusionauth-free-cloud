@@ -181,6 +181,26 @@ try {
   await clear.tap();
   await result.waitFor({ state: 'hidden' });
 
+  // Clearing via the keyboard must also invalidate the selected user in subsequent chart requests.
+  const nextReport = () => page.waitForRequest(request => new URL(request.url()).pathname === '/ajax/report/login');
+  await query.pressSequentially('admin');
+  const filtered = nextReport();
+  await result.tap();
+  assert.equal(new URL((await filtered).url()).searchParams.get('userId'), selectedId);
+  await query.selectText();
+  const cleared = nextReport();
+  await query.press('Backspace');
+  assert(!new URL((await cleared).url()).searchParams.has('userId'));
+  assert.equal(await userId.inputValue(), '');
+  const changed = nextReport();
+  await page.locator('.report-filters select[name=interval]').selectOption({ index: 1 });
+  assert(!new URL((await changed).url()).searchParams.has('userId'));
+  await query.pressSequentially('admin');
+  await result.tap();
+  await query.fill('replacement');
+  assert.equal(await userId.inputValue(), '');
+  assert.equal(await query.inputValue(), 'replacement');
+
   // A wide touch viewport still has no hover. Check the mouse state in a desktop context.
   const desktop = await browser.newPage({ storageState: await page.context().storageState() });
   desktop.setDefaultTimeout(5000);
@@ -196,11 +216,29 @@ try {
   await desktop.waitForFunction(color => getComputedStyle(document.querySelector('[data-clear-input="q"]')).backgroundColor === color, resting);
   await desktop.close();
 
+  await page.goto('user/');
+  const manage = page.locator('a[href*="/user/manage/"]').first();
+  await page.goto(await manage.getAttribute('href'));
+  await page.setViewportSize({ width: 320, height: 664 });
+  const id = await page.locator('#user-manage-script').getAttribute('data-user-id');
+  assert(id);
+  await checkWidth(page.locator('html'), 'Manage User at 320px');
+  // Exercise the actual copy widget without changing the developer's clipboard.
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async text => { window.copiedUserId = text; } }
+  }));
+  await page.locator('#upper-details-container [data-copy-source="managed-user-id"]').tap();
+  assert.equal(await page.evaluate(() => window.copiedUserId), id);
+
   await page.goto('form/add');
   await page.locator('#form-step-table .empty-row td').waitFor();
+  await page.goto('application/add');
+  await page.getByRole('tab', { name: 'Identities', exact: true }).tap();
+  await checkTemplateNames(page);
   await page.goto('tenant/');
   await page.locator('tbody a[href*="/tenant/edit/"]:visible').first().tap();
   await page.getByRole('tab', { name: 'Identities', exact: true }).tap();
+  await checkTemplateNames(page);
   for (const text of ['No email templates defined', 'No message templates defined']) {
     assert(await page.getByText(text, { exact: true }).count() <= 1, 'Repeated tenant notice: ' + text);
   }
@@ -226,4 +264,13 @@ try {
 async function checkWidth(locator, label) {
   const overflow = await locator.evaluate(el => el.scrollWidth - el.clientWidth);
   assert(overflow <= 1, `${label} overflows horizontally by ${overflow}px`);
+}
+
+// A fresh kickstart may have no templates. Check both channels whenever options are present.
+async function checkTemplateNames(page) {
+  const grid = page.locator('[name$=".forgotPasswordEmailTemplateId"]').first().locator('xpath=ancestor::fieldset[1]');
+  await grid.waitFor({ state: 'attached' });
+  const names = await grid.locator('select').evaluateAll(fields => fields.map(el => el.getAttribute('aria-label')));
+  assert(names.every(name => /.+, (Email|Phone)$/.test(name)), 'Expected event and channel on template selects');
+  assert.equal(new Set(names).size, names.length, 'Template controls need distinct names');
 }

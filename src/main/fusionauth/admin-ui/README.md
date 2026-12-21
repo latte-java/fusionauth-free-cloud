@@ -64,8 +64,9 @@ It checks first-column alignment and table overflow in Applications, Audit Log a
 It taps a field tooltip to open and dismiss it. At 320, 390 and 844px it expands a Login Records row,
 checks the summary height and text styles, and counts detail fields against hidden columns. It checks pagination
 and ID alignment at 844px and hides duplicate details at 1440px. The test needs one login record.
-It also selects and clears a Login report user and checks the reset button's hover style in a separate
-desktop context. It checks the Add Form empty cell and tenant template notices, then opens the SMTP
+It verifies that copying the Manage User ID writes only the UUID to a simulated clipboard.
+It also selects, edits and clears a Login report user and checks the reset button's hover style in a separate
+desktop context. It checks the Add Form empty cell and tenant template notices, verifies template selector names, then opens the SMTP
 recipient dialog from the button padding and closes it.
 It does not submit any admin changes or require the full cloud stack.
 
