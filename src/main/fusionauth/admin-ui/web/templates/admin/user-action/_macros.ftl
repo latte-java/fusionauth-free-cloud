@@ -25,7 +25,7 @@
     [@control.text name="userAction.name" autocapitalize="on" autocomplete="off" autocorrect="on" autofocus="autofocus" required=true/]
     [@control.select items=transactionTypes name="userAction.transactionType" required=true tooltip=function.message('{tooltip}userAction.transactionType')/]
     [@componentLayout.switchGroup name="userAction.temporal" dataSlideOpen="time-based-options"
-        open=((userAction.temporal)!false) tooltip=function.message('{tooltip}userAction.temporal') class="flex flex-col gap-3  h-0"]
+        open=((userAction.temporal)!false) tooltip=function.message('{tooltip}userAction.temporal') class="flex flex-col gap-3"]
       [@control.checkbox name="userAction.preventLogin" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}userAction.preventLogin')/]
       [@control.checkbox name="userAction.sendEndEvent" value="true" uncheckedValue="false" tooltip=function.message('{tooltip}userAction.sendEndEvent')/]
     [/@componentLayout.switchGroup]

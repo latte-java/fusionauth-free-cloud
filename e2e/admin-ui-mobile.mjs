@@ -236,7 +236,12 @@ try {
   for (const enabled of [true, false, true, false]) {
     await temporal.tap();
     assert.equal(await temporal.isChecked(), enabled);
-    await optionsPanel.waitFor({ state: enabled ? 'visible' : 'hidden' });
+    // Both directions should pass through a partial height before the switch unlocks.
+    await page.waitForFunction(() => {
+      const panel = document.getElementById('time-based-options');
+      return panel.offsetHeight > 0 && panel.offsetHeight < panel.scrollHeight;
+    });
+    await optionsPanel.and(page.locator(enabled ? '.open' : '.hidden')).waitFor({ state: 'attached' });
     assert.equal(await page.locator('#userAction_preventLogin').isEnabled(), enabled);
     assert.equal(await page.locator('#userAction_sendEndEvent').isEnabled(), enabled);
   }
